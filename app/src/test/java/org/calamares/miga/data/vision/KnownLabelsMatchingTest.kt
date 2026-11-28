@@ -21,6 +21,23 @@ class KnownLabelsMatchingTest {
     }
 
     @Test
+    fun `a new category is only created when the recipe fits none of the existing ones`() {
+        val categories = KnownLabels(listOf("Entrantes", "Pastas", "Postres", "Carnes"), emptyList())
+        fun categoryOf(name: String, source: String?) = RecipeVisionResultDto(name = name, categoryName = source).matchedTo(categories).categoryName
+        // The kind of dish in the name wins over a vague section of the source.
+        assertEquals("Pastas", categoryOf("Espaguetis con gambas", "Recetas de primeros platos"))
+        assertEquals("Pastas", categoryOf("Espaguetis con gambas", null))
+        // Without a clue in the name, the source's section means a built-in category.
+        assertEquals("Entrantes", categoryOf("Plato del día", "Recetas de primeros platos"))
+        assertEquals("Postres", categoryOf("La receta de mi abuela", "Dessert recipes"))
+        // An existing category of the source is kept.
+        assertEquals("Carnes", categoryOf("Espaguetis con albóndigas", "Carnes"))
+        // Only what fits nothing is created.
+        assertEquals("Navidad", categoryOf("Plato del día", "Navidad"))
+        assertNull(categoryOf("Plato del día", null))
+    }
+
+    @Test
     fun `only what does not exist yet is reported as new`() {
         val labels = newLabels("Bebidas", listOf("Horno", "Mandolina"), known)
         assertEquals("Bebidas", labels.category)

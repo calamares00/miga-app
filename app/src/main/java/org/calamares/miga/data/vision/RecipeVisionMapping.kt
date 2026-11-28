@@ -3,6 +3,7 @@ package org.calamares.miga.data.vision
 import org.calamares.miga.data.model.splitOptionalMarker
 import org.calamares.miga.L10n
 import org.calamares.miga.data.ai.KnownLabels
+import org.calamares.miga.data.model.BuiltInCategory
 import org.calamares.miga.data.model.CatalogMatching
 import org.calamares.miga.data.model.Difficulty
 import org.calamares.miga.data.model.Ingredient
@@ -99,11 +100,17 @@ fun List<RecipeVisionResultDto>.mergedIntoOne(): RecipeVisionResultDto {
  */
 fun RecipeVisionResultDto.matchedTo(known: KnownLabels): RecipeVisionResultDto {
     val parts = categoryName?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
-    val category = parts.firstOrNull()?.let { name ->
-        CatalogMatching.bestMatch(name, known.categories)
-            ?: RecipeCategories.builtInFor(name)?.let { builtIn -> known.categories.firstOrNull { RecipeCategories.named(it) == builtIn } }
-            ?: name
-    }
+    fun existing(builtIn: BuiltInCategory?) = builtIn?.let { known.categories.firstOrNull { RecipeCategories.named(it) == builtIn } }
+    // A category is only created when the recipe fits none of the user's: first the source's
+    // category as one of them, then the kind of dish its name says ("Espaguetis con gambas" from
+    // "Recetas de primeros platos" goes to Pastas), then the built-in category the source's means.
+    val byDish by lazy { existing(RecipeCategories.forRecipe(name, ingredientGroups.flatMap { group -> group.ingredients.map { it.name } })) }
+    val category = parts.firstOrNull()?.let { source ->
+        CatalogMatching.bestMatch(source, known.categories)
+            ?: byDish
+            ?: existing(RecipeCategories.builtInFor(source))
+            ?: source
+    } ?: byDish
     return copy(
         categoryName = (listOfNotNull(category) + parts.drop(1)).joinToString(", ").ifEmpty { null },
         utensils = utensils.map { name -> matchEquipment(name, known.equipment) }.distinctBy { KitchenEquipment.key(it) }

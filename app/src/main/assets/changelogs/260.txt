@@ -3,3 +3,4 @@ Novedades de la versión 1.1.2:
 • Agrupa por categorías, sin agrupar o por los pasillos de tu súper.
 • «Lo de siempre» y plantillas a un toque.
 • Widgets nuevos: tacha productos desde la pantalla de inicio y añade sin abrir la app.
+• Las recetas importadas se colocan en tus categorías antes de crear una nueva.
