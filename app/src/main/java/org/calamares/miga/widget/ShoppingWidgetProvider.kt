@@ -6,17 +6,14 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
-import org.calamares.miga.MainActivity
 import org.calamares.miga.R
-import org.calamares.miga.data.share.ShoppingIntents
 
-/** Home screen widget: one tap opens the shopping list with the add field ready. */
+/** Small home screen widget: one tap opens the quick add sheet over the home screen. */
 class ShoppingWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        val intent = Intent(context, MainActivity::class.java).apply {
-            action = ShoppingIntents.ACTION_QUICK_ADD
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        val intent = Intent(context, QuickAddActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         }
         val pendingIntent = PendingIntent.getActivity(
             context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

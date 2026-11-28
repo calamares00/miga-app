@@ -215,7 +215,6 @@
     <string name="undo">"Deshacer"</string>
     <string name="uninstall">"Desinstalar"</string>
     <string name="uninstall_pack">"Desinstalar pack"</string>
-    <string name="swipe_tick_x_x">"Desliza → para marcar · %1$s/%2$s"</string>
     <string name="expand_x">"Desplegar %1$s"</string>
     <string name="then_add_open_food_facts">"Después podrás añadirle productos de Open Food Facts, escaneados o escritos."</string>
     <string name="error_details">"Detalle del error"</string>
@@ -381,7 +380,6 @@
     <string name="my_templates">"Mis plantillas"</string>
     <string name="moderate">"Moderada"</string>
     <string name="cooking_mode">"Modo cocina"</string>
-    <string name="shop_mode">"Modo tienda"</string>
     <string name="edit_item">"Editar artículo"</string>
     <string name="edit_x">"Editar %1$s"</string>
     <string name="quantity">"Cantidad"</string>
@@ -472,7 +470,6 @@
     <string name="offensive_inappropriate">"Ofensivo o inapropiado"</string>
     <string name="open_food_facts_responded_code">"Open Food Facts respondió con el código %1$s"</string>
     <string name="aisle_order">"Orden de pasillos"</string>
-    <string name="sort_shop">"Orden por tienda"</string>
     <string name="source">"Fuente"</string>
     <string name="source_book_website_etc">"Fuente (libro, web, etc.)"</string>
     <string name="dark">"Oscuro"</string>
@@ -577,7 +574,6 @@
     <string name="salt">"Sal"</string>
     <string name="leave">"Salir"</string>
     <string name="leave_2">"¿Salir?"</string>
-    <string name="leave_shop_mode">"Salir del modo tienda"</string>
     <string name="skip">"Saltar"</string>
     <string name="healthy">"Saludable"</string>
     <string name="keep_editing">"Seguir editando"</string>
@@ -606,7 +602,6 @@
     <string name="no_response_server">"Sin respuesta del servidor"</string>
     <string name="no_results">"Sin resultados"</string>
     <string name="no_known_risk">"sin riesgo conocido"</string>
-    <string name="no_shop_category">"Sin tienda (por categorías)"</string>
     <string name="sync">"Sincronización"</string>
     <string name="synced">"Sincronizada"</string>
     <string name="synced_server">"Sincronizado con el servidor"</string>
@@ -1900,7 +1895,7 @@
     <string name="tour_shopping_body">"Una lista que se ordena sola como tu supermercado."</string>
     <string name="tour_shopping_point_recipe">"Añade todos los ingredientes de una receta con un toque."</string>
     <string name="tour_shopping_point_scan">"Escribe, dicta o escanea el código de barras de un producto."</string>
-    <string name="tour_shopping_point_aisles">"Varias listas, plantillas, modo tienda y widget."</string>
+    <string name="tour_shopping_point_aisles">"Varias listas, plantillas, modo súper y widgets."</string>
     <string name="tour_kicker_health">"Salud · Opcional"</string>
     <string name="tour_health_title">"Cocina para quien tienes en la mesa"</string>
     <string name="tour_health_body">"Miga lee los ingredientes de cada receta, sin conexión y sin el asistente."</string>
@@ -2141,4 +2136,44 @@
     <string name="extra_tips_save">"Guardar"</string>
     <string name="extra_tips_skip">"Ahora no"</string>
     <string name="extra_tips_saved">"Consejos guardados: %1$d"</string>
+    <string name="list_mode">"Lista"</string>
+    <string name="at_the_shop">"En el súper"</string>
+    <string name="group_list">"Agrupar la lista"</string>
+    <string name="by_category">"Por categorías"</string>
+    <string name="by_category_desc">"Fruta, lácteos, carne… en el orden de siempre"</string>
+    <string name="ungrouped">"Sin agrupar"</string>
+    <string name="ungrouped_desc">"Todo seguido, en el orden en que lo añadiste"</string>
+    <string name="by_my_shop_aisles">"Por pasillos de mi súper"</string>
+    <string name="manage_supermarkets">"Gestionar supermercados…"</string>
+    <string name="grouping_x">"Agrupar: %1$s"</string>
+    <string name="usual_items">"Lo de siempre"</string>
+    <string name="nothing_left_to_buy">"No queda nada por comprar"</string>
+    <string name="all_in_trolley">"¡Todo en el carrito!"</string>
+    <string name="x_in_trolley">"%1$d en el carrito"</string>
+    <string name="next_x">"siguiente: %1$s"</string>
+    <string name="not_available">"No lo había"</string>
+    <string name="look_again">"Volver a buscarlo"</string>
+    <string name="x_to_trolley">"%1$s, al carrito"</string>
+    <string name="finish_shopping">"Terminar compra"</string>
+    <string name="finish_shopping_q">"¿Terminar la compra?"</string>
+    <string name="finish_shopping_text">"Lo que hay en el carrito (%1$d) se quita de la lista."</string>
+    <string name="finish_shopping_missing">"Lo que no había (%1$d) se queda en la lista para la próxima vez."</string>
+    <string name="keep_shopping">"Seguir comprando"</string>
+    <string name="shopping_finished">"Compra terminada"</string>
+    <string name="add_to_x">"Añadir a «%1$s»"</string>
+    <string name="add_x_items">"Añadir %1$d"</string>
+    <string name="widget_list_label">"Lista de la compra"</string>
+    <string name="widget_list_description">"Tacha productos y añade más sin abrir Miga."</string>
+    <string name="unlock_miga_to_see_list">"El bloqueo está activado: abre Miga para ver la lista."</string>
+    <string name="list_is_empty_tap_add">"La lista está vacía. Toca + para añadir."</string>
+    <plurals name="x_left">
+        <item quantity="one">"Queda %1$d"</item>
+        <item quantity="many">"Quedan %1$d"</item>
+        <item quantity="other">"Quedan %1$d"</item>
+    </plurals>
+    <plurals name="out_of_stock_x">
+        <item quantity="one">"%1$d no lo había"</item>
+        <item quantity="many">"%1$d no los había"</item>
+        <item quantity="other">"%1$d no los había"</item>
+    </plurals>
 </resources>

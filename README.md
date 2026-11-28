@@ -30,8 +30,10 @@ Website: **https://miga.calamares.org** · Sync server:
   server. Without a key it makes no network calls.
 - Optional **biometric lock** (fingerprint, face or device PIN).
 - Light, dark or system **theme**, with several colour themes.
-- **Shopping list** with product scanner (Open Food Facts), templates,
-  several lists and order by supermarket.
+- **Shopping list** with an "at the shop" view (big rows, tap to tick,
+  "they didn't have it", finish shopping), product scanner (Open Food Facts),
+  templates, usual items, several lists, grouping by category or by a
+  supermarket's aisles, and home screen widgets to tick and add items.
 - Optional **sync** with your own server (miga-server).
 
 Two builds of the same app differ only in how they learn about a new version:

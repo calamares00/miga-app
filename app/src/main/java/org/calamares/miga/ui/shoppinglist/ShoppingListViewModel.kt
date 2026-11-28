@@ -11,7 +11,9 @@ import org.calamares.miga.data.model.Ingredient
 import org.calamares.miga.data.model.IngredientCatalogItem
 import org.calamares.miga.data.model.ParsedShoppingEntry
 import org.calamares.miga.data.model.ShoppingEntryParser
+import org.calamares.miga.data.model.ShoppingGrouping
 import org.calamares.miga.data.model.ShoppingListGroup
+import org.calamares.miga.data.model.ShoppingSections
 import org.calamares.miga.data.model.DEFAULT_SHOPPING_LIST_UID
 import org.calamares.miga.data.model.ShoppingListInfo
 import org.calamares.miga.data.model.ShoppingListItem
@@ -190,8 +192,55 @@ class ShoppingListViewModel(
         .map { list -> list.map { it.name } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val grouping: StateFlow<ShoppingGrouping> = settingsRepository.observeShoppingGrouping()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ShoppingGrouping.CATEGORIES)
+
+    /** Uids marked "they didn't have it" during the current shop. */
+    private val missingUids: StateFlow<Set<String>> = settingsRepository.observeShoppingMissing()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+
+    /** The list as shown: to buy (grouped as chosen), not available and in the trolley. */
+    val sections: StateFlow<ShoppingSections> = combine(groups, grouping, selectedStore, missingUids) { groups, grouping, store, missing ->
+        ShoppingSections.of(groups, grouping, store?.aisleOrder.orEmpty(), missing)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ShoppingSections(emptyList(), emptyList(), emptyList()))
+
+    /** "Usual items" offered under the add field. */
+    val usualItems: StateFlow<List<ShoppingSuggestion>> = combine(history, groups) { history, groups -> ShoppingSections.usualItems(history, groups) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /** Picks a supermarket's aisle order (always grouped by category). */
     fun selectStore(id: Long) {
-        viewModelScope.launch { settingsRepository.setShoppingStoreId(id) }
+        viewModelScope.launch {
+            settingsRepository.setShoppingStoreId(id)
+            settingsRepository.setShoppingGrouping(ShoppingGrouping.CATEGORIES)
+        }
+    }
+
+    /** Groups by category or not at all, without a supermarket. */
+    fun selectGrouping(grouping: ShoppingGrouping) {
+        viewModelScope.launch {
+            settingsRepository.setShoppingStoreId(0L)
+            settingsRepository.setShoppingGrouping(grouping)
+        }
+    }
+
+    /** Marks (or unmarks) an item as "they didn't have it": it stays on the list for next time. */
+    fun setMissing(item: ShoppingListItem, missing: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.updateShoppingMissing { if (missing) it + item.uid else it - item.uid }
+        }
+    }
+
+    /**
+     * Ends the shop: the trolley leaves the list and what they didn't have goes back to the items
+     * to buy.
+     */
+    fun finishShopping() {
+        viewModelScope.launch {
+            val listUids = repository.shopping.observeShoppingList().first().flatMap { it.items }.mapTo(HashSet()) { it.uid }
+            settingsRepository.updateShoppingMissing { it - listUids }
+            repository.shopping.clearCheckedShoppingListItems()
+        }
     }
 
     fun saveStore(store: ShoppingStore, select: Boolean) {
@@ -314,8 +363,12 @@ class ShoppingListViewModel(
         viewModelScope.launch { repository.shopping.deleteShoppingTemplate(id) }
     }
 
-    fun setChecked(id: Long, checked: Boolean) {
-        viewModelScope.launch { repository.shopping.setShoppingListItemChecked(id, checked) }
+    fun setChecked(item: ShoppingListItem, checked: Boolean) {
+        viewModelScope.launch {
+            repository.shopping.setShoppingListItemChecked(item.id, checked)
+            // Found after all: it is no longer missing.
+            if (item.uid in missingUids.value) settingsRepository.updateShoppingMissing { it - item.uid }
+        }
     }
 
     /** Saves the item editor (see ShoppingItemEditorSheet); [aisle] null means no aisle. */

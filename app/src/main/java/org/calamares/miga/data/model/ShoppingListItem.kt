@@ -38,7 +38,9 @@ data class ShoppingListItem(
     val addedBy: String? = null,
     val updatedBy: String? = null,
     /** Open Food Facts product sheet when the item was added with the barcode scanner. */
-    val productInfo: ProductInfo? = null
+    val productInfo: ProductInfo? = null,
+    /** When it was added to the list (used by the ungrouped view, which keeps that order). */
+    val createdAt: Long = 0L
 )
 
 /** A shopping list: the default one or an extra list created by the user. */

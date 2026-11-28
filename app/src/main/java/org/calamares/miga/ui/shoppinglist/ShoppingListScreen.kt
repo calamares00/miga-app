@@ -1,5 +1,14 @@
 package org.calamares.miga.ui.shoppinglist
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import org.calamares.miga.ui.components.GRID_CONTENT_WIDTH
@@ -15,11 +24,9 @@ import android.speech.SpeechRecognizer
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -36,7 +43,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -44,7 +50,6 @@ import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.Bookmarks
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.HideImage
@@ -54,14 +59,12 @@ import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Store
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
@@ -90,7 +93,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalView
@@ -104,9 +106,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.calamares.miga.data.model.DEFAULT_SHOPPING_LIST_UID
 import org.calamares.miga.data.model.ParsedShoppingEntry
-import org.calamares.miga.data.model.ShoppingAisleOrder
 import org.calamares.miga.data.model.ShoppingEntryParser
-import org.calamares.miga.data.model.ShoppingListGroup
 import org.calamares.miga.data.model.ShoppingListItem
 import org.calamares.miga.data.model.ShoppingStore
 import org.calamares.miga.data.model.ShoppingSuggestions
@@ -148,12 +148,16 @@ fun ShoppingListScreen(viewModel: ShoppingListViewModel) {
     val selectedListUid by viewModel.selectedListUid.collectAsStateWithLifecycle()
     val author by viewModel.author.collectAsStateWithLifecycle()
     val intentEvent by ShoppingIntents.event.collectAsStateWithLifecycle()
+    val sections by viewModel.sections.collectAsStateWithLifecycle()
+    val grouping by viewModel.grouping.collectAsStateWithLifecycle()
+    val usualItems by viewModel.usualItems.collectAsStateWithLifecycle()
     val currentListName = lists.firstOrNull { it.uid == selectedListUid }?.name ?: L10n.str(R.string.shopping)
 
     var quickText by remember { mutableStateOf("") }
-    var shopMode by remember { mutableStateOf(false) }
+    var shopMode by rememberSaveable { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
-    var showStoreMenu by remember { mutableStateOf(false) }
+    var showQuickAdd by remember { mutableStateOf(false) }
+    var showFinish by remember { mutableStateOf(false) }
     var addSheetTab by remember { mutableStateOf<AddTab?>(null) }
     var addSheetQuery by remember { mutableStateOf("") }
     var showLists by remember { mutableStateOf(false) }
@@ -182,13 +186,15 @@ fun ShoppingListScreen(viewModel: ShoppingListViewModel) {
         view.keepScreenOn = shopMode
         onDispose { view.keepScreenOn = false }
     }
-    val pendingGroups = remember(groups, selectedStore) {
-        val pending = groups.map { group -> ShoppingListGroup(group.categoryName, group.items.filter { !it.checked }) }.filter { it.items.isNotEmpty() }
-        ShoppingAisleOrder.sort(pending, selectedStore?.aisleOrder.orEmpty())
+    val totalCount = sections.totalCount
+    // At the shop the trolley starts folded: what matters is what is left.
+    LaunchedEffect(shopMode) {
+        collapsed = if (shopMode) collapsed + CART_KEY else collapsed - CART_KEY
     }
-    val cartItems = remember(groups) { groups.flatMap { it.items }.filter { it.checked }.sortedBy { it.name.lowercase() } }
-    val pendingCount = pendingGroups.sumOf { it.items.size }
-    val totalCount = cartItems.size + pendingCount
+    // An emptied list goes back to preparing it.
+    LaunchedEffect(totalCount == 0) {
+        if (totalCount == 0) shopMode = false
+    }
     val pendingNames = remember(groups) {
         groups.flatMap { it.items }.filter { !it.checked }.map { it.name.trim().lowercase() }.toSet()
     }
@@ -201,6 +207,7 @@ fun ShoppingListScreen(viewModel: ShoppingListViewModel) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val haptics = LocalHapticFeedback.current
 
     fun showMessage(message: String) {
         scope.launch { snackbarHostState.showSnackbar(message) }
@@ -216,6 +223,21 @@ fun ShoppingListScreen(viewModel: ShoppingListViewModel) {
             scope.launch {
                 val result = snackbarHostState.showSnackbar(L10n.str(R.string.item_removed), actionLabel = L10n.str(R.string.undo))
                 if (result == SnackbarResult.ActionPerformed) viewModel.restoreItem(item)
+            }
+        }
+    }
+
+    /** Ticks or unticks; at the shop, a tick gives feedback and can be undone. */
+    fun setChecked(item: ShoppingListItem, checked: Boolean) {
+        viewModel.setChecked(item, checked)
+        if (shopMode) {
+            haptics.performHapticFeedback(if (checked) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+            if (checked) {
+                scope.launch {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    val result = snackbarHostState.showSnackbar(L10n.str(R.string.x_to_trolley, item.name), actionLabel = L10n.str(R.string.undo), duration = SnackbarDuration.Short)
+                    if (result == SnackbarResult.ActionPerformed) viewModel.setChecked(item, false)
+                }
             }
         }
     }
@@ -254,6 +276,7 @@ fun ShoppingListScreen(viewModel: ShoppingListViewModel) {
                 if (entries.isEmpty()) showMessage(L10n.str(R.string.no_items_were_recognised_shared)) else scannedEntries = entries
                 ShoppingIntents.consume()
             }
+            ShoppingIntentEvent.Open -> ShoppingIntents.consume()
             ShoppingIntentEvent.QuickAdd -> {
                 shopMode = false
                 delay(200) // gives the add field time to be composed again
@@ -362,9 +385,21 @@ fun ShoppingListScreen(viewModel: ShoppingListViewModel) {
                     }
                 },
                 actions = {
-                    IconButton(onClick = { showShare = true }) { Icon(Icons.Filled.Share, contentDescription = L10n.str(R.string.share_2)) }
+                    GroupingButton(
+                        grouping = grouping,
+                        selectedStore = selectedStore,
+                        stores = stores,
+                        onSelectGrouping = { viewModel.selectGrouping(it) },
+                        onSelectStore = { viewModel.selectStore(it) },
+                        onManageStores = { showStores = true }
+                    )
                     IconButton(onClick = { showMenu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = L10n.str(R.string.more_options)) }
                     DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                        DropdownMenuItem(
+                            text = { Text(L10n.str(R.string.share_2)) },
+                            leadingIcon = { Icon(Icons.Filled.Share, null) },
+                            onClick = { showMenu = false; showShare = true }
+                        )
                         DropdownMenuItem(
                             text = { Text(L10n.str(R.string.templates)) },
                             leadingIcon = { Icon(Icons.Filled.Bookmarks, null) },
@@ -399,14 +434,13 @@ fun ShoppingListScreen(viewModel: ShoppingListViewModel) {
                 }
             )
         },
-        floatingActionButton = {
-            // Shop mode: bigger rows, swipe to tick, screen kept on.
-            if (totalCount > 0) {
-                ExtendedFloatingActionButton(
-                    onClick = { shopMode = !shopMode },
-                    icon = { Icon(if (shopMode) Icons.Filled.Check else Icons.Filled.ShoppingBag, contentDescription = null) },
-                    text = { Text(if (shopMode) L10n.str(R.string.leave_shop_mode) else L10n.str(R.string.shop_mode)) },
-                    containerColor = if (shopMode) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.primaryContainer
+        bottomBar = {
+            // At the shop: add without leaving and finish the shop.
+            if (shopMode && totalCount > 0) {
+                ShopBottomBar(
+                    canFinish = sections.cart.isNotEmpty() || sections.missing.isNotEmpty(),
+                    onAdd = { showQuickAdd = true },
+                    onFinish = { showFinish = true }
                 )
             }
         }
@@ -432,7 +466,28 @@ fun ShoppingListScreen(viewModel: ShoppingListViewModel) {
                     VerticalDivider()
                 }
                 Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                    if (!shopMode) {
+                    // Two ways to use the list: preparing it at home and ticking it off at the shop
+                    // (bigger rows, tap to tick, screen kept on).
+                    if (totalCount > 0) {
+                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                            SegmentedButton(
+                                selected = !shopMode,
+                                onClick = { shopMode = false },
+                                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                                icon = { SegmentedButtonDefaults.Icon(active = !shopMode) { Icon(Icons.Filled.EditNote, null, modifier = Modifier.size(18.dp)) } }
+                            ) { Text(L10n.str(R.string.list_mode)) }
+                            SegmentedButton(
+                                selected = shopMode,
+                                onClick = { shopMode = true },
+                                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                                icon = { SegmentedButtonDefaults.Icon(active = shopMode) { Icon(Icons.Filled.ShoppingCart, null, modifier = Modifier.size(18.dp)) } }
+                            ) { Text(L10n.str(R.string.at_the_shop)) }
+                        }
+                    }
+                    if (shopMode && totalCount > 0) {
+                        ShopCounter(sections = sections, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                    }
+                    if (!shopMode || totalCount == 0) {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -473,7 +528,17 @@ fun ShoppingListScreen(viewModel: ShoppingListViewModel) {
                             }
                         }
 
-                        if (quickText.isNotBlank()) {
+                        if (quickText.isBlank()) {
+                            QuickPicks(
+                                usualItems = usualItems,
+                                templates = templates,
+                                onAddUsual = { viewModel.addSuggestion(it, null) },
+                                onApplyTemplate = { template ->
+                                    viewModel.applyTemplate(template)
+                                    announce(L10n.str(R.string.added_x_items_x, template.items.size, template.name))
+                                }
+                            )
+                        } else {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -499,46 +564,12 @@ fun ShoppingListScreen(viewModel: ShoppingListViewModel) {
                         }
                     }
 
-                    if (totalCount > 0) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = if (shopMode) L10n.str(R.string.swipe_tick_x_x, cartItems.size, totalCount) else L10n.str(R.string.x_buy_x_trolley, pendingCount, cartItems.size),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Box {
-                                TextButton(onClick = { if (stores.isEmpty()) showStores = true else showStoreMenu = true }) {
-                                    selectedStore?.let { store ->
-                                        Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(Color(store.argb)))
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                    }
-                                    Text(selectedStore?.name ?: L10n.str(R.string.sort_shop), style = MaterialTheme.typography.labelLarge)
-                                    Icon(Icons.Filled.ArrowDropDown, contentDescription = null, modifier = Modifier.size(18.dp))
-                                }
-                                DropdownMenu(expanded = showStoreMenu, onDismissRequest = { showStoreMenu = false }) {
-                                    DropdownMenuItem(
-                                        text = { Text(L10n.str(R.string.no_shop_category)) },
-                                        onClick = { showStoreMenu = false; viewModel.selectStore(0L) },
-                                        trailingIcon = { if (selectedStore == null) Icon(Icons.Filled.Check, null) }
-                                    )
-                                    stores.forEach { store ->
-                                        DropdownMenuItem(
-                                            text = { Text(store.name) },
-                                            leadingIcon = { Box(modifier = Modifier.size(12.dp).clip(CircleShape).background(Color(store.argb))) },
-                                            trailingIcon = { if (store.id == selectedStore?.id) Icon(Icons.Filled.Check, null) },
-                                            onClick = { showStoreMenu = false; viewModel.selectStore(store.id) }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        LinearProgressIndicator(
-                            progress = { cartItems.size.toFloat() / totalCount },
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                    if (!shopMode && totalCount > 0) {
+                        Text(
+                            text = L10n.str(R.string.x_buy_x_trolley, sections.pendingCount + sections.missing.size, sections.cart.size),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp)
                         )
                     }
 
@@ -551,6 +582,7 @@ fun ShoppingListScreen(viewModel: ShoppingListViewModel) {
                             onScan = { launchProductScan() }
                         )
                     } else {
+                        val missingIds = remember(sections) { sections.missing.mapTo(HashSet()) { it.id } }
                         fun rowFor(shoppingItem: ShoppingListItem): @Composable () -> Unit = {
                             ShoppingListRow(
                                 item = shoppingItem,
@@ -559,16 +591,18 @@ fun ShoppingListScreen(viewModel: ShoppingListViewModel) {
                                 note = authorNote(shoppingItem, author),
                                 onOpenProduct = if (shoppingItem.productInfo != null) ({ productDetail = shoppingItem }) else null,
                                 onEdit = { editingItem = shoppingItem },
-                                onCheckedChange = { viewModel.setChecked(shoppingItem.id, it) },
-                                onDelete = { deleteWithUndo(shoppingItem) }
+                                onCheckedChange = { setChecked(shoppingItem, it) },
+                                onDelete = { deleteWithUndo(shoppingItem) },
+                                missing = shoppingItem.id in missingIds,
+                                onMissingChange = if (shopMode && !shoppingItem.checked) ({ viewModel.setMissing(shoppingItem, it) }) else null
                             )
                         }
                         ShoppingItemsList(
-                            pendingGroups = pendingGroups,
-                            cartItems = cartItems,
+                            sections = sections,
                             collapsed = collapsed,
                             onToggleCollapsed = { toggleCollapsed(it) },
-                            onClearCart = { viewModel.clearChecked() },
+                            // At the shop the trolley is emptied with "Finish shopping".
+                            onClearCart = if (shopMode) null else ({ viewModel.clearChecked() }),
                             modifier = Modifier.fillMaxWidth().weight(1f),
                             row = { rowFor(it)() }
                         )
@@ -787,6 +821,33 @@ fun ShoppingListScreen(viewModel: ShoppingListViewModel) {
                 }) { Text(L10n.str(R.string.clear_2), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = { TextButton(onClick = { showClearAllConfirm = false }) { Text(L10n.str(R.string.cancel)) } }
+        )
+    }
+
+    if (showQuickAdd) {
+        QuickAddSheet(
+            listName = currentListName,
+            usualItems = usualItems,
+            onAdd = { entries ->
+                viewModel.addParsedEntries(entries)
+                showQuickAdd = false
+                showMessage(if (entries.size == 1) L10n.str(R.string.added_x, entries.single().name) else L10n.str(R.string.added_x_items, entries.size))
+            },
+            onDismiss = { showQuickAdd = false }
+        )
+    }
+
+    if (showFinish) {
+        FinishShoppingDialog(
+            cartCount = sections.cart.size,
+            missingCount = sections.missing.size,
+            onFinish = {
+                showFinish = false
+                viewModel.finishShopping()
+                shopMode = false
+                showMessage(L10n.str(R.string.shopping_finished))
+            },
+            onDismiss = { showFinish = false }
         )
     }
 

@@ -9,8 +9,11 @@ sealed interface ShoppingIntentEvent {
     /** Text shared to Miga from another app (notes, messages...), parsed as items. */
     data class SharedText(val text: String) : ShoppingIntentEvent
 
-    /** Open the list with the add field ready to type (widget button). */
+    /** Open the list with the add field ready to type (app shortcut). */
     data object QuickAdd : ShoppingIntentEvent
+
+    /** Just open the list (title of the list widget). */
+    data object Open : ShoppingIntentEvent
 }
 
 /**
@@ -21,6 +24,7 @@ sealed interface ShoppingIntentEvent {
 object ShoppingIntents {
 
     const val ACTION_QUICK_ADD = "org.calamares.miga.action.SHOPPING_QUICK_ADD"
+    const val ACTION_OPEN = "org.calamares.miga.action.SHOPPING_OPEN"
     private const val MAX_SHARED_CHARS = 20_000
 
     private val _event = MutableStateFlow<ShoppingIntentEvent?>(null)
@@ -33,6 +37,7 @@ object ShoppingIntents {
         intent ?: return false
         when {
             intent.action == ACTION_QUICK_ADD -> _event.value = ShoppingIntentEvent.QuickAdd
+            intent.action == ACTION_OPEN -> _event.value = ShoppingIntentEvent.Open
             intent.action == Intent.ACTION_SEND && intent.type?.startsWith("text/") == true -> {
                 val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()?.take(MAX_SHARED_CHARS)
                 if (text.isNullOrEmpty()) return false

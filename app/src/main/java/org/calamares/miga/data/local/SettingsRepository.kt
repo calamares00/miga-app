@@ -20,6 +20,7 @@ import org.calamares.miga.data.model.ColorTheme
 import org.calamares.miga.data.model.PhotoFrame
 import org.calamares.miga.data.model.RecipeListViewMode
 import org.calamares.miga.data.model.ThemeMode
+import org.calamares.miga.data.model.ShoppingGrouping
 import org.calamares.miga.data.remote.DEFAULT_PACKS_CATALOG
 import org.calamares.miga.data.ai.defaultModelFor
 import org.calamares.miga.data.ai.guessModelReadsImages
@@ -73,6 +74,8 @@ class SettingsRepository(private val context: Context) {
     private val newCategoriesSetUpKey = booleanPreferencesKey("new_categories_set_up_v1")
     private val shoppingImagesKey = booleanPreferencesKey("shopping_images_enabled")
     private val shoppingStoreKey = longPreferencesKey("shopping_store_id")
+    private val shoppingGroupingKey = stringPreferencesKey("shopping_grouping")
+    private val shoppingMissingKey = stringSetPreferencesKey("shopping_missing_uids")
     private val shoppingListUidKey = stringPreferencesKey("shopping_list_uid")
     private val shoppingAuthorKey = stringPreferencesKey("shopping_author_name")
     private val recipeListViewModeKey = stringPreferencesKey("recipe_list_view_mode")
@@ -210,6 +213,22 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setShoppingStoreId(id: Long) {
         context.settingsDataStore.edit { prefs -> prefs[shoppingStoreKey] = id }
+    }
+
+    /** How the shopping list is grouped when no supermarket is selected. */
+    fun observeShoppingGrouping(): Flow<ShoppingGrouping> =
+        context.settingsDataStore.data.map { prefs -> ShoppingGrouping.fromKey(prefs[shoppingGroupingKey]) }
+
+    suspend fun setShoppingGrouping(grouping: ShoppingGrouping) {
+        context.settingsDataStore.edit { prefs -> prefs[shoppingGroupingKey] = grouping.key }
+    }
+
+    /** Uids of the items marked "they didn't have it" during the current shop. */
+    fun observeShoppingMissing(): Flow<Set<String>> =
+        context.settingsDataStore.data.map { prefs -> prefs[shoppingMissingKey].orEmpty() }
+
+    suspend fun updateShoppingMissing(transform: (Set<String>) -> Set<String>) {
+        context.settingsDataStore.edit { prefs -> prefs[shoppingMissingKey] = transform(prefs[shoppingMissingKey].orEmpty()) }
     }
 
     /** Off by default: showing product photos downloads images from Open Food Facts. */

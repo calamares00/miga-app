@@ -25,7 +25,7 @@ MODO COCINA
 LISTA DE LA COMPRA
 • Añade los ingredientes de una receta de una vez, escribiendo, dictando o escaneando el código de barras.
 • Ordenada por los pasillos de tu supermercado. Varias listas y plantillas.
-• Modo tienda: desliza para marcar y la pantalla no se apaga. Widget y lista compartida por QR.
+• En el súper: filas grandes, toca para tachar y la pantalla no se apaga. Widgets para tachar y añadir desde la pantalla de inicio, y lista compartida por QR.
 • Ficha del producto de Open Food Facts: Nutri-Score, NOVA, alérgenos y aditivos.
 
 ALÉRGENOS Y SALUD (OPCIONAL)
