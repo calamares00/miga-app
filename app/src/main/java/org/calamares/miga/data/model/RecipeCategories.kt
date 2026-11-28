@@ -305,8 +305,27 @@ object RecipeCategories {
         named(name)?.let { return it }
         val key = normalize(name)
         if (key.isEmpty()) return null
-        return ALL.firstOrNull { category -> category.synonyms.any { sameWords(normalize(it), key) } }
+        // Web sections often say "Recetas de postres" or "Dessert recipes".
+        return listOf(key, withoutRecipeWords(key)).distinct().filter { it.isNotEmpty() }.firstNotNullOfOrNull { candidate ->
+            named(candidate) ?: ALL.firstOrNull { category -> category.synonyms.any { sameWords(normalize(it), candidate) } }
+        }
     }
+
+    private val RECIPE_PREFIXES = listOf("recetas de ", "recetas con ", "recetas para ", "recetas ", "platos de ", "recipes for ", "recipes with ")
+    private val RECIPE_SUFFIXES = listOf(" recipes", " recipe", " recetas")
+
+    private fun withoutRecipeWords(key: String): String {
+        var text = key
+        RECIPE_PREFIXES.firstOrNull { text.startsWith(it) }?.let { text = text.removePrefix(it) }
+        RECIPE_SUFFIXES.firstOrNull { text.endsWith(it) }?.let { text = text.removeSuffix(it) }
+        return text.trim()
+    }
+
+    /**
+     * The kind of dish the recipe called [name] clearly is, among every built-in category ("Espaguetis
+     * con gambas" is a pasta), or null when its name gives no clue. See [classify].
+     */
+    fun forRecipe(name: String, ingredients: List<String> = emptyList()): BuiltInCategory? = classify(name, EVERY_DISH, ingredients)
 
     /** How a category of the user's that is not a built-in one should be split. */
     sealed interface Split {

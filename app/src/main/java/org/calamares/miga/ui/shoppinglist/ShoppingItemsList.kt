@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -14,24 +15,25 @@ import androidx.compose.ui.unit.dp
 import org.calamares.miga.L10n
 import org.calamares.miga.R
 import org.calamares.miga.data.model.CategoryStyle
-import org.calamares.miga.data.model.ShoppingListGroup
 import org.calamares.miga.data.model.ShoppingListItem
+import org.calamares.miga.data.model.ShoppingSections
 import org.calamares.miga.data.model.ShoppingVisuals
 import org.calamares.miga.data.model.displayCategoryName
 
-private const val CART_KEY = "__cart__"
+internal const val CART_KEY = "__cart__"
+internal const val MISSING_KEY = "__missing__"
 
 /**
- * The items still to buy, grouped by aisle in the supermarket's order, then the trolley. Each group
- * folds away; [collapsed] holds the folded aisle names ([CART_KEY] for the trolley).
+ * The items still to buy (grouped as chosen; an ungrouped list has no headers), then what they
+ * didn't have and the trolley. Each group folds away; [collapsed] holds the folded group names
+ * ([CART_KEY] and [MISSING_KEY] for the last two).
  */
 @Composable
 internal fun ShoppingItemsList(
-    pendingGroups: List<ShoppingListGroup>,
-    cartItems: List<ShoppingListItem>,
+    sections: ShoppingSections,
     collapsed: Set<String>,
     onToggleCollapsed: (String) -> Unit,
-    onClearCart: () -> Unit,
+    onClearCart: (() -> Unit)?,
     modifier: Modifier = Modifier,
     row: @Composable (ShoppingListItem) -> Unit
 ) {
@@ -40,35 +42,50 @@ internal fun ShoppingItemsList(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        pendingGroups.forEach { group ->
-            item(key = "header_${group.categoryName}") {
-                CategoryHeader(
-                    title = displayCategoryName(group.categoryName),
-                    count = group.items.size,
-                    style = ShoppingVisuals.categoryStyle(group.categoryName),
-                    collapsed = group.categoryName in collapsed,
-                    onToggle = { onToggleCollapsed(group.categoryName) }
-                )
+        sections.pending.forEach { group ->
+            if (group.categoryName != ShoppingSections.UNGROUPED) {
+                item(key = "header_${group.categoryName}") {
+                    CategoryHeader(
+                        title = displayCategoryName(group.categoryName),
+                        count = group.items.size,
+                        style = ShoppingVisuals.categoryStyle(group.categoryName),
+                        collapsed = group.categoryName in collapsed,
+                        onToggle = { onToggleCollapsed(group.categoryName) }
+                    )
+                }
             }
             if (group.categoryName !in collapsed) {
                 items(group.items, key = { it.id }) { shoppingItem -> row(shoppingItem) }
             }
         }
-        if (cartItems.isNotEmpty()) {
-            item(key = "header_cart") {
-                CategoryHeader(
-                    title = L10n.str(R.string.trolley),
-                    count = cartItems.size,
-                    style = CategoryStyle("🛒", 0xFF7B8794),
-                    collapsed = CART_KEY in collapsed,
-                    onToggle = { onToggleCollapsed(CART_KEY) },
-                    trailing = { TextButton(onClick = onClearCart) { Text(L10n.str(R.string.remove)) } }
-                )
-            }
-            if (CART_KEY !in collapsed) {
-                items(cartItems, key = { it.id }) { shoppingItem -> row(shoppingItem) }
-            }
-        }
-        item { Spacer(modifier = Modifier.height(96.dp)) } // room for the shop mode button
+        section(MISSING_KEY, L10n.str(R.string.not_available), CategoryStyle("🚫", 0xFFC1633D), sections.missing, collapsed, onToggleCollapsed, null, row)
+        section(CART_KEY, L10n.str(R.string.trolley), CategoryStyle("🛒", 0xFF7B8794), sections.cart, collapsed, onToggleCollapsed, onClearCart, row)
+        item { Spacer(modifier = Modifier.height(24.dp)) }
+    }
+}
+
+private fun LazyListScope.section(
+    key: String,
+    title: String,
+    style: CategoryStyle,
+    items: List<ShoppingListItem>,
+    collapsed: Set<String>,
+    onToggleCollapsed: (String) -> Unit,
+    onClear: (() -> Unit)?,
+    row: @Composable (ShoppingListItem) -> Unit
+) {
+    if (items.isEmpty()) return
+    item(key = "header_$key") {
+        CategoryHeader(
+            title = title,
+            count = items.size,
+            style = style,
+            collapsed = key in collapsed,
+            onToggle = { onToggleCollapsed(key) },
+            trailing = { if (onClear != null) TextButton(onClick = onClear) { Text(L10n.str(R.string.remove)) } }
+        )
+    }
+    if (key !in collapsed) {
+        items(items, key = { it.id }) { shoppingItem -> row(shoppingItem) }
     }
 }

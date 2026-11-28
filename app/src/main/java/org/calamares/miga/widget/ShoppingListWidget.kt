@@ -1,0 +1,238 @@
+package org.calamares.miga.widget
+
+import android.content.Context
+import android.content.Intent
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.glance.GlanceId
+import androidx.glance.GlanceModifier
+import androidx.glance.GlanceTheme
+import androidx.glance.ImageProvider
+import androidx.glance.action.ActionParameters
+import androidx.glance.action.actionParametersOf
+import androidx.glance.action.clickable
+import androidx.glance.appwidget.CheckBox
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.action.ActionCallback
+import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.appwidget.appWidgetBackground
+import androidx.glance.appwidget.components.CircleIconButton
+import androidx.glance.appwidget.cornerRadius
+import androidx.glance.appwidget.lazy.LazyColumn
+import androidx.glance.appwidget.lazy.items
+import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.updateAll
+import androidx.glance.background
+import androidx.glance.layout.Alignment
+import androidx.glance.layout.Column
+import androidx.glance.layout.Row
+import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.padding
+import androidx.glance.material3.ColorProviders
+import androidx.glance.text.FontWeight
+import androidx.glance.text.Text
+import androidx.glance.text.TextDecoration
+import androidx.glance.text.TextStyle
+import android.util.Log
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.launch
+import org.calamares.miga.L10n
+import org.calamares.miga.MainActivity
+import org.calamares.miga.MigaApp
+import org.calamares.miga.R
+import org.calamares.miga.data.model.ShoppingSections
+import org.calamares.miga.data.model.formatIngredientText
+import org.calamares.miga.data.repository.ShoppingChangeSignal
+import org.calamares.miga.data.share.ShoppingIntents
+import org.calamares.miga.ui.theme.darkColorSchemeFor
+import org.calamares.miga.ui.theme.lightColorSchemeFor
+
+/** Most rows the widget lists; the rest is in the app. */
+private const val MAX_ROWS = 100
+
+/** What the list widget shows, read once per refresh. */
+private data class WidgetList(
+    val locked: Boolean,
+    val name: String,
+    val pendingCount: Int,
+    val rows: List<WidgetRow>
+)
+
+private data class WidgetRow(val id: Long, val label: String, val checked: Boolean)
+
+/**
+ * Home screen widget with the current list: tick items without opening the app, add with the +
+ * button (QuickAddActivity) and open the list with the title. It follows the list's grouping and
+ * supermarket order; with the app lock on it shows nothing of the list.
+ */
+class ShoppingListWidget : GlanceAppWidget() {
+
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val app = context.applicationContext as MigaApp
+        val settings = app.settingsRepository
+        val colorTheme = settings.observeColorTheme().first()
+        val list = load(app)
+        provideContent {
+            GlanceTheme(colors = ColorProviders(light = lightColorSchemeFor(colorTheme), dark = darkColorSchemeFor(colorTheme))) {
+                Content(context, list)
+            }
+        }
+    }
+
+    private suspend fun load(app: MigaApp): WidgetList {
+        val settings = app.settingsRepository
+        val shopping = app.repository.shopping
+        val uid = settings.observeShoppingListUid().first()
+        val name = shopping.observeShoppingLists().first().firstOrNull { it.uid == uid }?.name ?: L10n.str(R.string.shopping)
+        if (settings.observeBiometricLockEnabled().first()) return WidgetList(locked = true, name = name, pendingCount = 0, rows = emptyList())
+        val storeId = settings.observeShoppingStoreId().first()
+        val store = shopping.observeShoppingStores().first().firstOrNull { it.id == storeId }
+        val sections = ShoppingSections.of(
+            shopping.observeShoppingList().first(),
+            settings.observeShoppingGrouping().first(),
+            store?.aisleOrder.orEmpty(),
+            settings.observeShoppingMissing().first()
+        )
+        val rows = (sections.pending.flatMap { it.items } + sections.missing + sections.cart)
+            .take(MAX_ROWS)
+            .map { WidgetRow(it.id, formatIngredientText(it.name, it.quantity, it.unit), it.checked) }
+        return WidgetList(locked = false, name = name, pendingCount = sections.pendingCount + sections.missing.size, rows = rows)
+    }
+
+    @Composable
+    private fun Content(context: Context, list: WidgetList) {
+        val openList = actionStartActivity(
+            Intent(context, MainActivity::class.java)
+                .setAction(ShoppingIntents.ACTION_OPEN)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        )
+        Column(
+            modifier = GlanceModifier
+                .fillMaxSize()
+                .appWidgetBackground()
+                .cornerRadius(24.dp)
+                .background(GlanceTheme.colors.background)
+                .padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)
+        ) {
+            Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = GlanceModifier.defaultWeight().clickable(openList)) {
+                    Text(
+                        text = list.name,
+                        maxLines = 1,
+                        style = TextStyle(fontWeight = FontWeight.Bold, fontSize = 16.sp, color = GlanceTheme.colors.onBackground)
+                    )
+                    if (!list.locked) {
+                        Text(
+                            text = if (list.pendingCount == 0) L10n.str(R.string.nothing_left_to_buy) else L10n.plural(R.plurals.x_left, list.pendingCount),
+                            style = TextStyle(fontSize = 12.sp, color = GlanceTheme.colors.onSurfaceVariant)
+                        )
+                    }
+                }
+                CircleIconButton(
+                    imageProvider = ImageProvider(R.drawable.ic_widget_add),
+                    contentDescription = L10n.str(R.string.widget_shopping_label),
+                    onClick = actionStartActivity(
+                        Intent(context, QuickAddActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                    )
+                )
+            }
+            when {
+                list.locked -> Message(L10n.str(R.string.unlock_miga_to_see_list), GlanceModifier.clickable(openList))
+                list.rows.isEmpty() -> Message(L10n.str(R.string.list_is_empty_tap_add), GlanceModifier.clickable(openList))
+                else -> LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
+                    items(list.rows, itemId = { it.id }) { row ->
+                        CheckBox(
+                            checked = row.checked,
+                            onCheckedChange = actionRunCallback<ToggleShoppingItemAction>(
+                                actionParametersOf(ToggleShoppingItemAction.ItemId to row.id, ToggleShoppingItemAction.Checked to !row.checked)
+                            ),
+                            text = row.label,
+                            maxLines = 2,
+                            style = TextStyle(
+                                fontSize = 15.sp,
+                                color = if (row.checked) GlanceTheme.colors.onSurfaceVariant else GlanceTheme.colors.onBackground,
+                                textDecoration = if (row.checked) TextDecoration.LineThrough else TextDecoration.None
+                            ),
+                            modifier = GlanceModifier.fillMaxWidth().padding(vertical = 2.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun Message(text: String, modifier: GlanceModifier) {
+        Text(
+            text = text,
+            style = TextStyle(fontSize = 14.sp, color = GlanceTheme.colors.onSurfaceVariant),
+            modifier = modifier.fillMaxWidth().padding(top = 12.dp, end = 6.dp)
+        )
+    }
+}
+
+/** Ticks or unticks an item from the widget. */
+class ToggleShoppingItemAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val id = parameters[ItemId] ?: return
+        val checked = parameters[Checked] ?: return
+        (context.applicationContext as MigaApp).repository.shopping.setShoppingListItemChecked(id, checked)
+        ShoppingListWidget().update(context, glanceId)
+    }
+
+    companion object {
+        val ItemId = ActionParameters.Key<Long>("itemId")
+        val Checked = ActionParameters.Key<Boolean>("checked")
+    }
+}
+
+class ShoppingListWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = ShoppingListWidget()
+}
+
+/** Keeps the list widgets up to date with the lists and the settings that change what they show. */
+object ShoppingWidgets {
+
+    fun start(app: MigaApp, scope: CoroutineScope) {
+        val settings = app.settingsRepository
+        scope.launch {
+            merge(
+                ShoppingChangeSignal.changes,
+                settings.observeShoppingListUid().drop(1).map { },
+                settings.observeShoppingStoreId().drop(1).map { },
+                settings.observeShoppingGrouping().drop(1).map { },
+                settings.observeShoppingMissing().drop(1).map { },
+                settings.observeBiometricLockEnabled().drop(1).map { },
+                settings.observeColorTheme().drop(1).map { }
+            ).collectLatest {
+                delay(400) // one refresh for a burst of changes
+                refresh(app)
+            }
+        }
+    }
+
+    private suspend fun refresh(context: Context) {
+        try {
+            if (GlanceAppWidgetManager(context).getGlanceIds(ShoppingListWidget::class.java).isNotEmpty()) {
+                ShoppingListWidget().updateAll(context)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // A widget that cannot refresh keeps its last content; the app is not affected.
+            Log.w("ShoppingWidgets", "Could not refresh the list widget", e)
+        }
+    }
+}

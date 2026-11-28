@@ -90,12 +90,12 @@ En una receta con pasos, pulsa **Modo cocina** para verlos uno a uno en pantalla
 ## 🛒 Lista de la compra
 
 - Añade artículos escribiendo, **dictando** o **escaneando el código de barras**. Desde una receta puedes añadir todos sus ingredientes de una vez, y el botón de explorar abre el **catálogo** de productos y la búsqueda en Open Food Facts.
-- Los artículos se agrupan por categoría y se ordenan según los **pasillos de tu supermercado**.
+- El botón de arriba elige cómo se **agrupa** la lista: por categorías (lo normal), sin agrupar (en el orden en que añadiste las cosas) o por los **pasillos de tu supermercado**.
 - Puedes tener **varias listas** y guardar **plantillas** para la compra de cada semana. En tablets y pantallas grandes, las listas se ven a la izquierda y los Ajustes muestran cada apartado al lado de la lista.
-- **Desliza** un artículo a la derecha para marcarlo y a la izquierda para quitarlo.
-- El **modo tienda** deja solo lo necesario para comprar y no deja que la pantalla se apague.
+- **Desliza** un artículo a la derecha para marcarlo y a la izquierda para quitarlo. Debajo del campo para añadir tienes **Lo de siempre** y tus plantillas a un toque.
+- En **En el súper** las filas son grandes y se tachan tocándolas (con «Deshacer»), arriba ves cuánto queda y la pantalla no se apaga. Si algo no lo había, deslízalo a la izquierda: **No lo había**. Al acabar, **Terminar compra** quita lo del carrito y deja lo que no había para la próxima vez.
 - La **ficha del producto** (Open Food Facts) muestra Nutri-Score, NOVA, Eco-Score, alérgenos, aditivos y una puntuación orientativa.
-- Comparte la lista por texto o con un **código QR**, y usa el **widget** para añadir cosas sin abrir la app.
+- Comparte la lista por texto o con un **código QR**, y usa los **widgets**: el pequeño añade cosas sin abrir la app y el de la lista te deja tacharlas desde la pantalla de inicio.
 
 ## ✨ Ideas {ai}
 

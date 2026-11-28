@@ -90,12 +90,12 @@ In a recipe with steps, tap **Cooking mode** to see them one at a time in full s
 ## 🛒 Shopping list
 
 - Add items by typing, **dictating** or **scanning the barcode**. From a recipe you can add all its ingredients at once, and the explore button opens the product **catalogue** and the Open Food Facts search.
-- Items are grouped by category and sorted by **your supermarket's aisles**.
+- The button at the top chooses how the list is **grouped**: by category (the usual way), ungrouped (in the order you added things) or by **your supermarket's aisles**.
 - You can have **several lists** and save **templates** for the weekly shop. On tablets and large screens the lists show on the left, and Settings shows each section next to its list.
-- **Swipe** an item right to tick it and left to remove it.
-- **Shop mode** keeps only what you need while shopping and stops the screen from turning off.
+- **Swipe** an item right to tick it and left to remove it. Under the add field you have your **usual items** and templates in one tap.
+- **At the shop** the rows are big and you tick them with a tap (with "Undo"), the top shows what is left and the screen stays on. If they didn't have something, swipe it left: **They didn't have it**. When you are done, **Finish shopping** clears the trolley and keeps what they didn't have for next time.
 - The **product sheet** (Open Food Facts) shows Nutri-Score, NOVA, Eco-Score, allergens, additives and an indicative score.
-- Share the list as text or with a **QR code**, and use the **widget** to add things without opening the app.
+- Share the list as text or with a **QR code**, and use the **widgets**: the small one adds things without opening the app and the list one lets you tick them from the home screen.
 
 ## ✨ Ideas {ai}
 

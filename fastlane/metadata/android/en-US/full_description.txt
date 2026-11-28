@@ -25,7 +25,7 @@ COOKING MODE
 SHOPPING LIST
 • Add a recipe's ingredients at once, or type, dictate or scan the barcode.
 • Sorted by the aisles of your supermarket. Several lists and templates.
-• Shop mode: swipe to tick items and the screen stays on. Widget, and the list shared by QR code.
+• At the shop: big rows, tap to tick and the screen stays on. Widgets to tick and add from the home screen, and the list shared by QR code.
 • Open Food Facts product sheet: Nutri-Score, NOVA, allergens and additives.
 
 ALLERGENS AND HEALTH (OPTIONAL)

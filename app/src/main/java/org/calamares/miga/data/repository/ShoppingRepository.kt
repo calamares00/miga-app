@@ -101,7 +101,8 @@ class ShoppingRepository internal constructor(
                     uid = entity.uid,
                     addedBy = entity.addedBy,
                     updatedBy = entity.updatedBy,
-                    productInfo = ProductInfoCodec.decode(entity.productInfo)
+                    productInfo = ProductInfoCodec.decode(entity.productInfo),
+                    createdAt = entity.createdAt
                 )
             }
                 .groupBy { it.categoryName }
@@ -427,6 +428,7 @@ class ShoppingRepository internal constructor(
      * outbox).
      */
     private suspend fun notifyShoppingListChanged() {
+        ShoppingChangeSignal.notifyChanged()
         syncConnectionDao.getShoppingSyncConnection()?.let { onSyncChangeEnqueued(it.id) }
         purgeShoppingTombstonesIfNotShared()
     }
@@ -512,6 +514,7 @@ class ShoppingRepository internal constructor(
      * its local items.
      */
     suspend fun applyRemoteShoppingLists(lists: List<ShoppingListSyncDto>) = db.withTransaction {
+        ShoppingChangeSignal.notifyChanged()
         lists.forEach { dto ->
             if (dto.uid == DEFAULT_SHOPPING_LIST_UID) return@forEach
             val local = shoppingListsDao.findByUid(dto.uid)
@@ -536,6 +539,7 @@ class ShoppingRepository internal constructor(
      * change that has not been uploaded yet is kept; it will be uploaded and win on the server.
      */
     suspend fun applyRemoteShoppingItems(items: List<ShoppingItemSyncDto>) = db.withTransaction {
+        ShoppingChangeSignal.notifyChanged()
         items.forEach { dto ->
             val local = shoppingListDao.findByUid(dto.uid)
             if (local != null && local.syncDirty && local.updatedAt > dto.updatedAt) return@forEach

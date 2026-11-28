@@ -57,7 +57,9 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.BookmarkAdd
+import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Bookmarks
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckBox
 import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
@@ -233,9 +235,14 @@ internal fun ShoppingListRow(
     onOpenProduct: (() -> Unit)?,
     onEdit: () -> Unit,
     onCheckedChange: (Boolean) -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    /** At the shop, swiping left marks the item as not available (or back to buy if it is). */
+    missing: Boolean = false,
+    onMissingChange: ((Boolean) -> Unit)? = null
 ) {
     val style = ShoppingVisuals.categoryStyle(item.categoryName)
+    val currentOnMissingChange = rememberUpdatedState(onMissingChange)
+    val currentMissing = rememberUpdatedState(missing)
     val emoji = ShoppingVisuals.itemEmoji(item.name, item.categoryName)
     val currentChecked = rememberUpdatedState(item.checked)
     val currentOnCheckedChange = rememberUpdatedState(onCheckedChange)
@@ -248,20 +255,28 @@ internal fun ShoppingListRow(
                 .background(MaterialTheme.colorScheme.background)
                 .toggleable(value = item.checked, role = Role.Checkbox, onValueChange = onCheckedChange)
                 // Removing is a gesture (swipe), so it is also offered as an accessibility action.
-                .semantics { customActions = listOf(CustomAccessibilityAction(L10n.str(R.string.remove_x, item.name)) { onDelete(); true }) }
-                .padding(vertical = if (shopMode) 12.dp else 6.dp),
+                .semantics {
+                    customActions = listOfNotNull(
+                        CustomAccessibilityAction(L10n.str(R.string.remove_x, item.name)) { onDelete(); true },
+                        onMissingChange?.let { change ->
+                            CustomAccessibilityAction(if (missing) L10n.str(R.string.look_again) else L10n.str(R.string.not_available)) { change(!missing); true }
+                        }
+                    )
+                }
+                .then(if (shopMode) Modifier.heightIn(min = 64.dp) else Modifier)
+                .padding(vertical = if (shopMode) 10.dp else 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = if (item.checked) Icons.Filled.CheckBox else Icons.Filled.CheckBoxOutlineBlank,
                 contentDescription = null,
                 tint = if (item.checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(if (shopMode) 26.dp else 20.dp)
+                modifier = Modifier.size(if (shopMode) 30.dp else 20.dp)
             )
             Spacer(modifier = Modifier.width(12.dp))
             Box(
                 modifier = Modifier
-                    .alpha(if (item.checked) 0.5f else 1f)
+                    .alpha(if (item.checked || missing) 0.5f else 1f)
                     .then(if (onOpenProduct != null) Modifier.clip(CircleShape).clickable(onClickLabel = L10n.str(R.string.view_product_details), onClick = onOpenProduct) else Modifier)
             ) {
                 val badgeSize = if (shopMode) 44 else 34
@@ -280,12 +295,13 @@ internal fun ShoppingListRow(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = formatIngredientText(item.name, item.quantity, item.unit),
-                    style = if (shopMode) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
+                    style = if (shopMode) MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp, lineHeight = 24.sp) else MaterialTheme.typography.bodyLarge,
                     textDecoration = if (item.checked) TextDecoration.LineThrough else TextDecoration.None,
                     color = if (item.checked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
                 )
-                if (note != null) {
-                    Text(note, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val rowNote = if (missing) L10n.str(R.string.not_available) else note
+                if (rowNote != null) {
+                    Text(rowNote, style = MaterialTheme.typography.labelSmall, color = if (missing) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             val nutriLetter = ProductLabels.gradeLetter(item.productInfo?.nutriScore)
@@ -306,8 +322,8 @@ internal fun ShoppingListRow(
         }
     }
 
-    // Swipe right to tick, left to remove, in both modes. The row springs back afterwards; if it
-    // changes section, Compose moves it.
+    // Swipe right to tick; left removes it, or at the shop marks it as not available. The row
+    // springs back afterwards; if it changes section, Compose moves it.
     val swipeState = rememberSwipeToDismissBoxState()
     val swipeScope = rememberCoroutineScope()
     SwipeToDismissBox(
@@ -315,7 +331,7 @@ internal fun ShoppingListRow(
         onDismiss = { direction ->
             when (direction) {
                 SwipeToDismissBoxValue.StartToEnd -> currentOnCheckedChange.value(!currentChecked.value)
-                SwipeToDismissBoxValue.EndToStart -> currentOnDelete.value()
+                SwipeToDismissBoxValue.EndToStart -> currentOnMissingChange.value?.invoke(!currentMissing.value) ?: currentOnDelete.value()
                 SwipeToDismissBoxValue.Settled -> Unit
             }
             swipeScope.launch { swipeState.reset() }
@@ -328,7 +344,7 @@ internal fun ShoppingListRow(
                     .background(
                         when (direction) {
                             SwipeToDismissBoxValue.StartToEnd -> MaterialTheme.colorScheme.primaryContainer
-                            SwipeToDismissBoxValue.EndToStart -> MaterialTheme.colorScheme.errorContainer
+                            SwipeToDismissBoxValue.EndToStart -> if (onMissingChange != null) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.errorContainer
                             SwipeToDismissBoxValue.Settled -> Color.Transparent
                         }
                     )
@@ -338,7 +354,19 @@ internal fun ShoppingListRow(
                 when (direction) {
                     // On the container colours: the default content colour is unreadable on the dark themes' bright accent.
                     SwipeToDismissBoxValue.StartToEnd -> Icon(Icons.Filled.CheckBox, contentDescription = L10n.str(R.string.tick), tint = MaterialTheme.colorScheme.onPrimaryContainer)
-                    SwipeToDismissBoxValue.EndToStart -> Icon(Icons.Filled.Delete, contentDescription = L10n.str(R.string.remove), tint = MaterialTheme.colorScheme.onErrorContainer)
+                    SwipeToDismissBoxValue.EndToStart -> if (onMissingChange != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                if (missing) L10n.str(R.string.look_again) else L10n.str(R.string.not_available),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Icon(if (missing) Icons.AutoMirrored.Filled.Undo else Icons.Filled.Block, contentDescription = null, tint = MaterialTheme.colorScheme.onTertiaryContainer)
+                        }
+                    } else {
+                        Icon(Icons.Filled.Delete, contentDescription = L10n.str(R.string.remove), tint = MaterialTheme.colorScheme.onErrorContainer)
+                    }
                     SwipeToDismissBoxValue.Settled -> Unit
                 }
             }

@@ -1,0 +1,6 @@
+What's new in version 1.1.2:
+• Redesigned shopping list: an "At the shop" mode with big rows, tap to tick, a count of what is left, "They didn't have it" and "Finish shopping".
+• Group by category, ungrouped or by your supermarket's aisles.
+• Usual items and templates in one tap.
+• New widgets: tick items from the home screen and add without opening the app.
+• Imported recipes go into your categories before a new one is created.

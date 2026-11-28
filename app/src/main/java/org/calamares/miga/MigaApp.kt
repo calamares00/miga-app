@@ -1,5 +1,6 @@
 package org.calamares.miga
 
+import org.calamares.miga.widget.ShoppingWidgets
 import android.content.Context
 import android.app.Application
 import androidx.room.Room
@@ -56,6 +57,7 @@ open class MigaApp : Application() {
         // Installed first so that a crash during the rest of the startup is also captured.
         CrashReporter.install(this)
         AiKeepAlive.init(this)
+        ShoppingWidgets.start(this, applicationScope)
         applicationScope.launch {
             settingsRepository.encryptStoredApiKeys()
             repository.sync.ensurePhotoUids()

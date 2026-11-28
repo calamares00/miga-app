@@ -520,7 +520,7 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: org.calamares.miga
           releaseFiles: dist/miga-v${{ needs.build.outputs.version }}-release.aab
-          track: ${{ vars.PLAY_TRACK || 'internal' }}
+          tracks: ${{ vars.PLAY_TRACK || 'internal' }}
           status: completed
           whatsNewDirectory: play/whatsnew
           mappingFile: play/mapping.txt
