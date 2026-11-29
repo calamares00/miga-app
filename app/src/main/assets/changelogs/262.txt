@@ -1,0 +1,4 @@
+Novedades de la versión 1.1.4:
+• Widget de la lista con ajustes (botón de ajustes o mantener pulsado): fondo claro u oscuro, opacidad, tamaño de texto, iconos, agrupar por categorías o pasillos y mostrar o no el carrito.
+• Marcar productos desde el widget vuelve a funcionar.
+• Lo que escribes o dictas se ordena solo: mayúscula inicial y cantidad delante («tomates 1 kilo» pasa a «1 kg de Tomates»).

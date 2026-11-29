@@ -8,4 +8,5 @@
     android:minResizeHeight="80dp"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
+    android:configure="org.calamares.miga.widget.WidgetSettingsActivity"
     android:widgetCategory="home_screen" />

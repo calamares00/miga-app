@@ -1,0 +1,4 @@
+What's new in version 1.1.4:
+• List widget settings (settings button or long press): light or dark background, opacity, text size, icons, grouping by category or aisle and showing the trolley or not.
+• Ticking items from the widget works again.
+• Items you type or dictate are tidied up: capital letter and quantity first ("tomatoes 1 kilo" becomes "1 kg Tomatoes").
