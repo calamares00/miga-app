@@ -102,6 +102,18 @@
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.Miga.QuickAdd" />
 
+        <!-- List widget settings: launcher "widget settings" (APPWIDGET_CONFIGURE needs exported). -->
+        <activity
+            android:name=".widget.WidgetSettingsActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Miga">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <receiver
             android:name=".widget.ShoppingListWidgetReceiver"
             android:exported="false"
