@@ -1,2 +1,3 @@
 Novedades de la versión 1.1.4:
 • Marcar o desmarcar productos desde el widget de la lista de la compra vuelve a funcionar.
+• Los productos que escribes o dictas se ordenan solos: nombre con mayúscula, cantidad delante («tomates 1 kilo» pasa a «1 kg de Tomates») y 1000 g pasan a 1 kg.

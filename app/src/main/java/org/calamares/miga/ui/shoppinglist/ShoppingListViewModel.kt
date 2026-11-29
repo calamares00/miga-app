@@ -411,7 +411,7 @@ class ShoppingListViewModel(
     fun addSuggestion(suggestion: ShoppingSuggestion, typed: ParsedShoppingEntry?) {
         val quantity = typed?.quantity ?: suggestion.quantity
         val unit = typed?.unit ?: if (typed?.quantity == null) suggestion.unit else null
-        addParsedEntries(listOf(ParsedShoppingEntry(suggestion.name, quantity, unit)))
+        addParsedEntries(listOf(ParsedShoppingEntry(ShoppingEntryParser.capitalize(suggestion.name), quantity, unit)))
     }
 
     /** Pending (unchecked) items, as shared by QR code. */

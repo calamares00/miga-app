@@ -5,7 +5,8 @@ data class ParsedShoppingEntry(val name: String, val quantity: Double?, val unit
 /**
  * Parses free text that was typed, pasted or dictated ("2 kg tomatoes, milk; 3 eggs") into shopping
  * list entries. It splits the text into items and detects a leading quantity and unit in each one.
- * Pure logic, so it can be unit tested.
+ * Shopping entries ([parse]) are also tidied so the list reads the same however they were written:
+ * see [tidy]. Pure logic, so it can be unit tested.
  */
 object ShoppingEntryParser {
 
@@ -62,10 +63,18 @@ object ShoppingEntryParser {
      */
     private val WORD_NUMBERS: Map<String, Double> = mapOf(
         "un" to 1.0, "una" to 1.0, "uno" to 1.0, "dos" to 2.0, "tres" to 3.0, "cuatro" to 4.0, "cinco" to 5.0,
-        "seis" to 6.0, "siete" to 7.0, "ocho" to 8.0, "nueve" to 9.0, "diez" to 10.0, "medio" to 0.5, "media" to 0.5,
+        "seis" to 6.0, "siete" to 7.0, "ocho" to 8.0, "nueve" to 9.0, "diez" to 10.0, "once" to 11.0, "doce" to 12.0,
+        "medio" to 0.5, "media" to 0.5,
         "a" to 1.0, "an" to 1.0, "one" to 1.0, "two" to 2.0, "three" to 3.0, "four" to 4.0, "five" to 5.0,
-        "six" to 6.0, "seven" to 7.0, "eight" to 8.0, "nine" to 9.0, "ten" to 10.0, "half" to 0.5
+        "six" to 6.0, "seven" to 7.0, "eight" to 8.0, "nine" to 9.0, "ten" to 10.0, "eleven" to 11.0,
+        "twelve" to 12.0, "half" to 0.5
     )
+
+    /** "huevos x12", "leche x 2", "leche 2x" is not taken (2x1 offers). */
+    private val TRAILING_TIMES = Regex("""^(.*\S)\s+[x×]\s?(\d+(?:[.,]\d+)?)$""", RegexOption.IGNORE_CASE)
+
+    /** "tomates 2 kg", "harina 500g", "leche 1,5 litros": a name, then a number and a unit. */
+    private val TRAILING_UNIT = Regex("""^(.*\S)\s+(\d+(?:[.,]\d+)?|½|¼|¾)\s?(\p{L}+\.?)$""")
 
     private val NUMBER_PREFIX = Regex("""^(\d+/\d+|\d+(?:[.,]\d+)?|½|¼|¾)(\s*)(.*)$""")
 
@@ -84,7 +93,72 @@ object ShoppingEntryParser {
         val chunks = text.split(SEPARATORS).flatMap { chunk ->
             if (splitOnY) chunk.split(CONJUNCTION) else listOf(chunk)
         }
-        return chunks.map { it.trim() }.filter { it.isNotEmpty() }.map { parseOne(it) }
+        return chunks.map { clean(it) }.filter { it.isNotEmpty() }.map { tidy(parseShoppingEntry(it)) }
+    }
+
+    /**
+     * The same item written in different ways ends up alike: "tomates 1 kilo", "un kilo de
+     * tomates" and "kilo de tomates" are all 1 kg of "Tomates". The name starts with a capital
+     * letter (the rest is kept, so "iPhone" style brands are only touched in their first letter),
+     * 1000 g or more become kg and 1000 ml or more become l.
+     */
+    fun tidy(entry: ParsedShoppingEntry): ParsedShoppingEntry {
+        var quantity = entry.quantity
+        var unit = entry.unit
+        when {
+            quantity != null && unit == "g" && quantity >= 1000 -> { quantity /= 1000; unit = "kg" }
+            quantity != null && unit == "ml" && quantity >= 1000 -> { quantity /= 1000; unit = "l" }
+        }
+        return ParsedShoppingEntry(capitalize(clean(stripLeadingDe(entry.name))), quantity, unit)
+    }
+
+    /** Capitalizes the first letter of a shopping item name ("leche" -> "Leche"). */
+    fun capitalize(name: String): String =
+        if (name.firstOrNull()?.isLowerCase() == true) name.substring(0, 1).uppercase() + name.substring(1) else name
+
+    /** Collapses spaces and drops the full stop or other end punctuation dictation adds. */
+    private fun clean(text: String): String = text.trim().replace(Regex("""\s+"""), " ").trimEnd('.', '!', '?', '¡', '¿', ':').trim()
+
+    /**
+     * One shopping entry: a leading quantity as in [parseLine], or the ways people say it in a
+     * shop list: "dos tomates", "una lechuga" (the article is dropped), "kilo de tomates" and
+     * "tomates 2 kg" / "leche x2".
+     */
+    private fun parseShoppingEntry(entry: String): ParsedShoppingEntry {
+        val parsed = parseOne(entry)
+        if (parsed.quantity != null) return parsed
+        return parseTrailingQuantity(entry) ?: parseUnitWithoutNumber(entry) ?: parseWordNumberAlone(entry) ?: parsed
+    }
+
+    /** "tomates 2 kg", "leche 2 litros", "huevos x12", "leche x 2". */
+    private fun parseTrailingQuantity(entry: String): ParsedShoppingEntry? {
+        TRAILING_TIMES.matchEntire(entry)?.let { match ->
+            val quantity = parseNumber(match.groupValues[2]) ?: return null
+            return if (quantity > 0) ParsedShoppingEntry(match.groupValues[1].trim(), quantity, null) else null
+        }
+        val match = TRAILING_UNIT.matchEntire(entry) ?: return null
+        val unit = UNIT_ALIASES[match.groupValues[3].lowercase().trimEnd('.')] ?: return null
+        val quantity = parseNumber(match.groupValues[2]) ?: return null
+        return if (quantity > 0) ParsedShoppingEntry(match.groupValues[1].trim(), quantity, unit) else null
+    }
+
+    /** "kilo de tomates", "docena de huevos": a unit and "de"/"of" means one of it. */
+    private fun parseUnitWithoutNumber(entry: String): ParsedShoppingEntry? {
+        val words = entry.split(' ', limit = 3)
+        if (words.size < 3 || words[1].lowercase() !in setOf("de", "del", "of")) return null
+        val unit = UNIT_ALIASES[words[0].lowercase().trimEnd('.')] ?: return null
+        return ParsedShoppingEntry(words[2], 1.0, unit)
+    }
+
+    /**
+     * "dos tomates" -> 2 tomates. "una lechuga" / "a lettuce" -> "lechuga": one of something is
+     * the same as no quantity on a shopping list.
+     */
+    private fun parseWordNumberAlone(entry: String): ParsedShoppingEntry? {
+        val words = entry.split(' ', limit = 2)
+        if (words.size < 2) return null
+        val quantity = WORD_NUMBERS[words[0].lowercase()] ?: return null
+        return ParsedShoppingEntry(words[1], quantity.takeIf { it != 1.0 }, null)
     }
 
     /** One item already split from the rest: "200 g harina" -> 200, g, harina. */
