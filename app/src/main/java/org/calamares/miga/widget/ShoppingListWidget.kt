@@ -3,6 +3,9 @@ package org.calamares.miga.widget
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -42,7 +45,10 @@ import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -82,33 +88,40 @@ class ShoppingListWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val app = context.applicationContext as MigaApp
         val settings = app.settingsRepository
-        val colorTheme = settings.observeColorTheme().first()
-        val list = load(app)
+        // Read once so the first frame is right, then followed live while the widget's session
+        // lasts: an update to a running session only recomposes it, it does not call this again.
+        val initialTheme = settings.observeColorTheme().first()
+        val initialList = observe(app).first()
         provideContent {
+            val colorTheme by remember { settings.observeColorTheme() }.collectAsState(initialTheme)
+            val list by remember { observe(app) }.collectAsState(initialList)
             GlanceTheme(colors = ColorProviders(light = lightColorSchemeFor(colorTheme), dark = darkColorSchemeFor(colorTheme))) {
                 Content(context, list)
             }
         }
     }
 
-    private suspend fun load(app: MigaApp): WidgetList {
+    /** The widget's content, following the list, its grouping and the app lock. */
+    private fun observe(app: MigaApp): Flow<WidgetList> {
         val settings = app.settingsRepository
         val shopping = app.repository.shopping
-        val uid = settings.observeShoppingListUid().first()
-        val name = shopping.observeShoppingLists().first().firstOrNull { it.uid == uid }?.name ?: L10n.str(R.string.shopping)
-        if (settings.observeBiometricLockEnabled().first()) return WidgetList(locked = true, name = name, pendingCount = 0, rows = emptyList())
-        val storeId = settings.observeShoppingStoreId().first()
-        val store = shopping.observeShoppingStores().first().firstOrNull { it.id == storeId }
-        val sections = ShoppingSections.of(
-            shopping.observeShoppingList().first(),
-            settings.observeShoppingGrouping().first(),
-            store?.aisleOrder.orEmpty(),
-            settings.observeShoppingMissing().first()
-        )
-        val rows = (sections.pending.flatMap { it.items } + sections.missing + sections.cart)
-            .take(MAX_ROWS)
-            .map { WidgetRow(it.id, formatIngredientText(it.name, it.quantity, it.unit), it.checked) }
-        return WidgetList(locked = false, name = name, pendingCount = sections.pendingCount + sections.missing.size, rows = rows)
+        val name = combine(settings.observeShoppingListUid(), shopping.observeShoppingLists()) { uid, lists ->
+            lists.firstOrNull { it.uid == uid }?.name ?: L10n.str(R.string.shopping)
+        }
+        val store = combine(settings.observeShoppingStoreId(), shopping.observeShoppingStores()) { id, stores -> stores.firstOrNull { it.id == id } }
+        val sections = combine(shopping.observeShoppingList(), settings.observeShoppingGrouping(), store, settings.observeShoppingMissing()) { groups, grouping, selected, missing ->
+            ShoppingSections.of(groups, grouping, selected?.aisleOrder.orEmpty(), missing)
+        }
+        return combine(name, settings.observeBiometricLockEnabled(), sections) { listName, locked, current ->
+            if (locked) {
+                WidgetList(locked = true, name = listName, pendingCount = 0, rows = emptyList())
+            } else {
+                val rows = (current.pending.flatMap { it.items } + current.missing + current.cart)
+                    .take(MAX_ROWS)
+                    .map { WidgetRow(it.id, formatIngredientText(it.name, it.quantity, it.unit), it.checked) }
+                WidgetList(locked = false, name = listName, pendingCount = current.pendingCount + current.missing.size, rows = rows)
+            }
+        }.distinctUntilChanged()
     }
 
     @Composable
