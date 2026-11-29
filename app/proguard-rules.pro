@@ -42,3 +42,9 @@
 -keepclassmembers class **$WhenMappings {
     <fields>;
 }
+
+# Glance creates widget ActionCallbacks by reflection from their class name. Its own rule keeps the
+# class but not the constructor, which R8 full mode then removes: taps in the widget do nothing.
+-keepclassmembers class * implements androidx.glance.appwidget.action.ActionCallback {
+    public <init>();
+}
