@@ -3,7 +3,7 @@ package org.calamares.miga.widget
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -32,6 +34,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -50,6 +53,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,7 +68,10 @@ import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.calamares.miga.L10n
 import org.calamares.miga.MigaApp
@@ -71,6 +79,7 @@ import org.calamares.miga.R
 import org.calamares.miga.data.model.ColorTheme
 import org.calamares.miga.data.model.ShoppingGrouping
 import org.calamares.miga.data.model.ShoppingListGroup
+import org.calamares.miga.data.model.ShoppingListInfo
 import org.calamares.miga.data.model.ThemeMode
 import org.calamares.miga.data.model.displayCategoryName
 import org.calamares.miga.ui.theme.MigaTheme
@@ -86,6 +95,7 @@ import kotlin.math.roundToInt
  */
 class WidgetSettingsActivity : ComponentActivity() {
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val appWidgetId = intent?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
@@ -104,15 +114,23 @@ class WidgetSettingsActivity : ComponentActivity() {
         setContent {
             val themeMode by settings.observeThemeMode().collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
             val colorTheme by settings.observeColorTheme().collectAsStateWithLifecycle(initialValue = ColorTheme.DEFAULT)
-            val preview by remember {
+            var style by remember { mutableStateOf<WidgetStyle?>(null) }
+            val lists by remember { shopping.observeShoppingLists() }.collectAsStateWithLifecycle(initialValue = emptyList())
+            val shared by remember { shopping.observeShoppingShared() }.collectAsStateWithLifecycle(initialValue = false)
+            val chosenList = style?.listUid
+            val preview by remember(chosenList) {
                 val aisleOrder = combine(settings.observeShoppingStoreId(), shopping.observeShoppingStores()) { id, stores ->
                     stores.firstOrNull { it.id == id }?.aisleOrder.orEmpty()
                 }
-                combine(shopping.observeShoppingList(), settings.observeShoppingGrouping(), aisleOrder, settings.observeShoppingMissing()) { groups, grouping, order, missing ->
-                    PreviewData(groups, grouping, order, missing)
+                val target = combine(settings.observeShoppingListUid(), shopping.observeShoppingLists()) { appUid, all ->
+                    val uid = widgetListUid(chosenList, all.map { it.uid }, appUid)
+                    uid to (all.firstOrNull { it.uid == uid }?.name ?: L10n.str(R.string.shopping))
+                }
+                val groups = target.flatMapLatest { (uid, name) -> shopping.observeShoppingGroups(uid).map { name to it } }
+                combine(groups, settings.observeShoppingGrouping(), aisleOrder, settings.observeShoppingMissing()) { (name, items), grouping, order, missing ->
+                    PreviewData(name, items, grouping, order, missing)
                 }
             }.collectAsStateWithLifecycle(initialValue = null)
-            var style by remember { mutableStateOf<WidgetStyle?>(null) }
             LaunchedEffect(glanceId) {
                 style = WidgetStyle.from(getAppWidgetState<Preferences>(this@WidgetSettingsActivity, PreferencesGlanceStateDefinition, glanceId))
             }
@@ -132,6 +150,9 @@ class WidgetSettingsActivity : ComponentActivity() {
                     }
                     SettingsScreen(
                         style = current,
+                        lists = lists,
+                        previewTitle = preview?.name.orEmpty(),
+                        shared = shared,
                         previewScheme = if (widgetDark) darkColorSchemeFor(colorTheme) else lightColorSchemeFor(colorTheme),
                         previewLines = preview?.let { data ->
                             WidgetLines.build(
@@ -158,6 +179,7 @@ class WidgetSettingsActivity : ComponentActivity() {
     }
 
     private data class PreviewData(
+        val name: String,
         val groups: List<ShoppingListGroup>,
         val grouping: ShoppingGrouping,
         val aisleOrder: List<String>,
@@ -169,7 +191,7 @@ class WidgetSettingsActivity : ComponentActivity() {
             Intent(context, WidgetSettingsActivity::class.java)
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
                 // One task per widget, so the gear of another widget does not reuse this screen.
-                .setData(Uri.parse("miga-widget://settings/$appWidgetId"))
+                .setData("miga-widget://settings/$appWidgetId".toUri())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
     }
 }
@@ -177,6 +199,9 @@ class WidgetSettingsActivity : ComponentActivity() {
 @Composable
 private fun SettingsScreen(
     style: WidgetStyle,
+    lists: List<ShoppingListInfo>,
+    previewTitle: String,
+    shared: Boolean,
     previewScheme: ColorScheme,
     previewLines: List<WidgetLine>,
     onChange: (WidgetStyle) -> Unit,
@@ -191,13 +216,23 @@ private fun SettingsScreen(
                 .padding(24.dp),
             contentAlignment = Alignment.Center
         ) {
-            WidgetPreview(style, previewScheme, previewLines)
+            WidgetPreview(style, previewScheme, previewLines, previewTitle, shared)
         }
         Column(
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text(L10n.str(R.string.widget_settings), style = MaterialTheme.typography.titleLarge)
+            Column {
+                Text(L10n.str(R.string.widget_list), style = MaterialTheme.typography.titleSmall)
+                ListOption(L10n.str(R.string.widget_list_open_in_app), style.listUid == null) { onChange(style.copy(listUid = null)) }
+                lists.forEach { list ->
+                    ListOption(list.name, style.listUid == list.uid) { onChange(style.copy(listUid = list.uid)) }
+                }
+                if (shared) {
+                    Text(L10n.str(R.string.widget_lists_shared), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             Choice(
                 L10n.str(R.string.widget_background),
                 listOf(WidgetTheme.APP to L10n.str(R.string.widget_follow_app), WidgetTheme.LIGHT to L10n.str(R.string.light), WidgetTheme.DARK to L10n.str(R.string.dark)),
@@ -249,6 +284,17 @@ private fun <T> Choice(title: String, options: List<Pair<T, String>>, selected: 
 }
 
 @Composable
+private fun ListOption(title: String, selected: Boolean, onSelect: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
+    ) {
+        RadioButton(selected = selected, onClick = null, modifier = Modifier.padding(end = 8.dp, top = 10.dp, bottom = 10.dp))
+        Text(title, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+@Composable
 private fun Toggle(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
@@ -256,9 +302,16 @@ private fun Toggle(title: String, checked: Boolean, onChange: (Boolean) -> Unit)
     }
 }
 
+@Composable
+private fun PreviewButton(icon: Int, background: Color, tint: Color) {
+    Box(modifier = Modifier.size(40.dp).clip(CircleShape).background(background), contentAlignment = Alignment.Center) {
+        Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+    }
+}
+
 /** A look-alike of the widget with the current list, drawn with Compose. */
 @Composable
-private fun WidgetPreview(style: WidgetStyle, scheme: ColorScheme, lines: List<WidgetLine>) {
+private fun WidgetPreview(style: WidgetStyle, scheme: ColorScheme, lines: List<WidgetLine>, title: String, shared: Boolean) {
     val scale = style.textSize.scale
     Column(
         modifier = Modifier
@@ -267,13 +320,23 @@ private fun WidgetPreview(style: WidgetStyle, scheme: ColorScheme, lines: List<W
             .background(scheme.background.copy(alpha = style.opacity / 100f))
             .padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 10.dp)
     ) {
-        Text(L10n.str(R.string.shopping), fontWeight = FontWeight.Bold, fontSize = (16 * scale).sp, color = scheme.onBackground)
-        val pending = lines.count { it is WidgetLine.Item && !it.checked }
-        Text(
-            if (pending == 0) L10n.str(R.string.nothing_left_to_buy) else L10n.plural(R.plurals.x_left, pending),
-            fontSize = (12 * scale).sp,
-            color = scheme.onSurfaceVariant
-        )
+        val buttonAlpha = 0.45f + 0.55f * style.opacity / 100f
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(title, fontWeight = FontWeight.Bold, fontSize = (16 * scale).sp, maxLines = 1, color = scheme.onBackground)
+                val pending = lines.count { it is WidgetLine.Item && !it.checked }
+                val left = if (pending == 0) L10n.str(R.string.nothing_left_to_buy) else L10n.plural(R.plurals.x_left, pending)
+                Text(
+                    if (shared) "👥 ${L10n.str(R.string.widget_shared)} · $left" else left,
+                    fontSize = (12 * scale).sp,
+                    maxLines = 1,
+                    color = scheme.onSurfaceVariant
+                )
+            }
+            PreviewButton(R.drawable.ic_widget_settings, scheme.surfaceVariant.copy(alpha = buttonAlpha), scheme.onSurfaceVariant)
+            Spacer(Modifier.width(8.dp))
+            PreviewButton(R.drawable.ic_widget_add, scheme.primaryContainer.copy(alpha = buttonAlpha), scheme.onPrimaryContainer)
+        }
         if (lines.isEmpty()) {
             Text(L10n.str(R.string.list_is_empty_tap_add), fontSize = (14 * scale).sp, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
         }
@@ -294,9 +357,12 @@ private fun WidgetPreview(style: WidgetStyle, scheme: ColorScheme, lines: List<W
                         tint = if (line.checked) scheme.primary else scheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(12.dp))
+                    if (style.icons) {
+                        Text(line.emoji.orEmpty(), fontSize = (16 * scale).sp, modifier = Modifier.width((28 * scale).dp))
+                    }
                     Text(
-                        listOfNotNull(line.emoji, line.label).joinToString("  "),
+                        line.label,
                         fontSize = (15 * scale).sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

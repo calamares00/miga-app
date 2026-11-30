@@ -1,0 +1,6 @@
+What's new in version 1.1.5:
+• Each widget can show a specific list or the one open in the app; its + adds to that list.
+• The widget shows when your lists are shared (👥).
+• Nicer widget: buttons that match the background, aligned names and more icons.
+• Recipes from social media get the dish name as title, not the video caption.
+• Imported recipes are no longer filed under Drinks because of a stray word.

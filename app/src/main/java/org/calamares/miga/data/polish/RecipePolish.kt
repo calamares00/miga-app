@@ -163,9 +163,16 @@ internal fun buildPolishPrompt(recipe: Recipe): String {
           set or by a note such as "(optional)", "if you like" or "for garnish, optional"; that
           note is then removed from the name. Keep true the ones already optional.
 
-        Name and notes: fix only spelling and capitalisation of the name. Improve the notes like the
-        steps, with the same rules for bold, keeping all their information; leave them empty if
-        they are empty.
+        Name: it must be the name of the dish, as in a cookbook ("Ternera a la jardinera"), with
+        only the first letter and proper nouns in capitals. If it is a dish name, fix only its
+        spelling and capitalisation. If it is a sentence or a social media caption instead ("Hoy
+        te enseño otro clásico, ternera a la jardinera, un guiso sencillo y rápido"), replace it
+        with the dish's name taken from it, or from the notes and ingredients when it does not say;
+        no greetings, adjectives about the video, emojis, hashtags or @mentions. Keep the name as it
+        is when the dish cannot be told.
+
+        Notes: improve them like the steps, with the same rules for bold, keeping all their
+        information; leave them empty if they are empty.
 
         In "changes" list, in $appLanguage, at most 6 short sentences with the kinds of improvement
         made (for example "Spelling fixed in 3 steps"). Empty when nothing needed improving.

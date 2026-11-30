@@ -2093,6 +2093,10 @@
     <string name="widget_list_label">"Shopping list"</string>
     <string name="widget_list_description">"Tick items and add more without opening Miga."</string>
     <string name="widget_settings">"Widget settings"</string>
+    <string name="widget_list">"List"</string>
+    <string name="widget_list_open_in_app">"The one open in the app"</string>
+    <string name="widget_shared">"Shared"</string>
+    <string name="widget_lists_shared">"👥 Your lists are shared: the widget shows it and what others add appears in it."</string>
     <string name="widget_background">"Background"</string>
     <string name="widget_follow_app">"Like the app"</string>
     <string name="widget_opacity">"Opacity"</string>

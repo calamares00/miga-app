@@ -39,10 +39,12 @@ enum class WidgetTextSize(val key: String, val scale: Float) {
 }
 
 /**
- * The look of one list widget, chosen in [WidgetSettingsActivity] and kept in that widget's Glance
- * state, so two widgets can look different.
+ * The settings of one list widget, chosen in [WidgetSettingsActivity] and kept in that widget's
+ * Glance state, so two widgets can show different lists and look different.
  */
 data class WidgetStyle(
+    /** List shown; null follows the list open in the app. */
+    val listUid: String? = null,
     val theme: WidgetTheme = WidgetTheme.APP,
     /** Background opacity, 0 to 100. */
     val opacity: Int = 100,
@@ -53,6 +55,7 @@ data class WidgetStyle(
     val showTrolley: Boolean = true
 ) {
     fun writeTo(prefs: MutablePreferences) {
+        if (listUid == null) prefs.remove(LIST) else prefs[LIST] = listUid
         prefs[THEME] = theme.key
         prefs[OPACITY] = opacity
         prefs[TEXT_SIZE] = textSize.key
@@ -62,6 +65,7 @@ data class WidgetStyle(
     }
 
     companion object {
+        private val LIST = stringPreferencesKey("listUid")
         private val THEME = stringPreferencesKey("theme")
         private val OPACITY = intPreferencesKey("opacity")
         private val TEXT_SIZE = stringPreferencesKey("textSize")
@@ -72,6 +76,7 @@ data class WidgetStyle(
         fun from(prefs: Preferences?): WidgetStyle {
             if (prefs == null) return WidgetStyle()
             return WidgetStyle(
+                listUid = prefs[LIST],
                 theme = WidgetTheme.fromKey(prefs[THEME]),
                 opacity = (prefs[OPACITY] ?: 100).coerceIn(0, 100),
                 textSize = WidgetTextSize.fromKey(prefs[TEXT_SIZE]),
@@ -82,6 +87,10 @@ data class WidgetStyle(
         }
     }
 }
+
+/** The list a widget shows: its own choice while that list exists, else the one open in the app. */
+fun widgetListUid(chosen: String?, existing: List<String>, appListUid: String): String =
+    chosen?.takeIf { it in existing } ?: appListUid
 
 /** A line of the widget list: a section header or an item. */
 sealed interface WidgetLine {
@@ -126,7 +135,7 @@ object WidgetLines {
                 items++
                 lines += WidgetLine.Item(
                     key = item.id,
-                    emoji = if (style.icons) ShoppingVisuals.itemEmoji(item.name, item.categoryName) else null,
+                    emoji = if (style.icons) ShoppingVisuals.itemEmojiOrNull(item.name, item.categoryName) else null,
                     label = formatIngredientText(item.name, item.quantity, item.unit),
                     checked = item.checked,
                     missing = missing

@@ -109,7 +109,7 @@ object ShoppingVisuals {
         listOf("champinon", "champinones", "seta", "setas") to "🍄",
         listOf("pollo", "pavo") to "🍗",
         listOf("jamon", "bacon", "panceta", "beicon") to "🥓",
-        listOf("ternera", "cerdo", "carne", "filete", "chuleta", "lomo") to "🥩",
+        listOf("ternera", "cerdo", "cordero", "carne", "filete", "chuleta", "lomo") to "🥩",
         listOf("salmon", "atun", "merluza", "bacalao", "pescado", "lubina", "dorada") to "🐟",
         listOf("gamba", "gambas", "langostino", "langostinos", "marisco") to "🦐",
         listOf("arroz") to "🍚",
@@ -118,12 +118,15 @@ object ShoppingVisuals {
         listOf("cafe") to "☕",
         listOf("te", "infusion") to "🍵",
         listOf("cerveza", "cervezas") to "🍺",
+        listOf("cava", "champan", "champagne") to "🍾",
         listOf("vino") to "🍷",
         listOf("zumo", "refresco") to "🧃",
         listOf("aceite") to "🫒",
         listOf("sal") to "🧂",
         listOf("azucar", "miel") to "🍯",
         listOf("chocolate") to "🍫",
+        listOf("turron", "turrones", "polvoron", "polvorones", "mantecado", "mantecados", "mazapan", "caramelos", "golosinas") to "🍬",
+        listOf("almendra", "almendras", "nuez", "nueces", "anacardo", "anacardos", "cacahuete", "cacahuetes", "pistacho", "pistachos", "avellana", "avellanas", "secos") to "🥜",
         listOf("galleta", "galletas") to "🍪",
         listOf("yogur", "yogures") to "🥣",
         listOf("helado", "helados") to "🍨",
@@ -170,12 +173,15 @@ object ShoppingVisuals {
         listOf("coffee") to "☕",
         listOf("tea") to "🍵",
         listOf("beer", "beers") to "🍺",
+        listOf("champagne", "prosecco") to "🍾",
         listOf("wine") to "🍷",
         listOf("juice", "soda") to "🧃",
         listOf("oil") to "🫒",
         listOf("salt") to "🧂",
         listOf("sugar", "honey") to "🍯",
         listOf("biscuits", "biscuit", "cookies", "cookie") to "🍪",
+        listOf("sweets", "candy", "marzipan", "nougat") to "🍬",
+        listOf("nuts", "almonds", "walnuts", "cashews", "peanuts", "pistachios", "hazelnuts") to "🥜",
         listOf("yoghurt", "yogurt") to "🥣",
         listOf("ice") to "🍨",
         listOf("napkins", "tissues", "paper") to "🧻",
@@ -192,6 +198,19 @@ object ShoppingVisuals {
             if (words.any { it in keywords }) return emoji
         }
         return categoryStyle(categoryName).emoji
+    }
+
+    /**
+     * Like [itemEmoji], but null for an item that matches no word and has no category of its own,
+     * where the generic trolley would only repeat itself (the home screen widget).
+     */
+    fun itemEmojiOrNull(name: String, categoryName: String): String? {
+        val words = normalize(name).split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }
+        for ((keywords, emoji) in itemEmojis) {
+            if (words.any { it in keywords }) return emoji
+        }
+        val style = categoryStyle(categoryName)
+        return if (style == categoryStyles.getValue("otros")) null else style.emoji
     }
 
     private fun normalize(text: String): String =

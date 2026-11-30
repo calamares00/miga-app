@@ -29,6 +29,7 @@ import org.calamares.miga.data.sync.ShoppingListSyncDto
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
@@ -75,7 +76,8 @@ class ShoppingRepository internal constructor(
     fun observeShoppingListSnapshots(): Flow<Pair<String, List<ShoppingListGroup>>> =
         shoppingContext.listUid.flatMapLatest { listUid -> observeShoppingGroups(listUid).map { listUid to it } }
 
-    private fun observeShoppingGroups(listUid: String): Flow<List<ShoppingListGroup>> =
+    /** A given list grouped like [observeShoppingList], whichever list is open in the app (widgets). */
+    fun observeShoppingGroups(listUid: String): Flow<List<ShoppingListGroup>> =
         combine(shoppingListDao.observeAll(listUid), ingredientCatalogDao.observeAll(), ingredientCategoryDao.observeAll()) { items, catalog, categories ->
             val categoryNameById = categories.associateBy({ it.id }, { it.name })
             val categoryIdByIngredientName = catalog.associate { it.name.trim().lowercase() to it.categoryId }
@@ -115,13 +117,13 @@ class ShoppingRepository internal constructor(
      * an existing one with the same normalised name and unit when both have a quantity; otherwise a
      * new row is inserted.
      */
-    suspend fun addIngredientsToShoppingList(ingredients: List<Ingredient>, recordHistory: Boolean = false) {
-        addIngredientsToShoppingListInTransaction(ingredients, recordHistory)
+    suspend fun addIngredientsToShoppingList(ingredients: List<Ingredient>, recordHistory: Boolean = false, listUid: String? = null) {
+        addIngredientsToShoppingListInTransaction(ingredients, recordHistory, listUid)
         notifyShoppingListChanged()
     }
 
-    private suspend fun addIngredientsToShoppingListInTransaction(ingredients: List<Ingredient>, recordHistory: Boolean) {
-        val listUid = currentShoppingListUid()
+    private suspend fun addIngredientsToShoppingListInTransaction(ingredients: List<Ingredient>, recordHistory: Boolean, toList: String?) {
+        val listUid = toList ?: currentShoppingListUid()
         val author = currentShoppingAuthor()
         db.withTransaction {
             val now = System.currentTimeMillis()
@@ -171,8 +173,8 @@ class ShoppingRepository internal constructor(
      * Items typed, dictated or imported by the user. Same as recipe ingredients, but they also feed
      * the suggestion history.
      */
-    suspend fun addShoppingListEntries(ingredients: List<Ingredient>) {
-        addIngredientsToShoppingList(ingredients, recordHistory = true)
+    suspend fun addShoppingListEntries(ingredients: List<Ingredient>, listUid: String? = null) {
+        addIngredientsToShoppingList(ingredients, recordHistory = true, listUid = listUid)
     }
 
     fun observeShoppingHistory(): Flow<List<ShoppingSuggestion>> =
@@ -443,6 +445,9 @@ class ShoppingRepository internal constructor(
             shoppingListsDao.purgeAllTombstones()
         }
     }
+
+    /** Whether the lists are shared through a sync server (it shares all of them or none). */
+    fun observeShoppingShared(): Flow<Boolean> = syncConnectionDao.observeShoppingShared().distinctUntilChanged()
 
     /** Id of the connection that shares the shopping lists, or null when there is none. */
     suspend fun getShoppingSyncConnectionId(): Long? = syncConnectionDao.getShoppingSyncConnection()?.id

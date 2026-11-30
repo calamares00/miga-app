@@ -248,7 +248,7 @@ object SocialPostRecipe {
         if (ingredients.size < 2 || steps.isEmpty()) return null
 
         val intro = lines.subList(0, ingredientsAt).map(::plain).filter { it.isNotEmpty() }
-        val title = intro.firstOrNull()?.let(::sentenceCase)?.take(MAX_TITLE) ?: return null
+        val title = intro.firstOrNull()?.let(::dishTitle)?.let(::sentenceCase)?.take(MAX_TITLE) ?: return null
         val servings = (listOf(lines[ingredientsAt]) + intro).firstNotNullOfOrNull { line ->
             SERVINGS.find(line)?.let { match -> (match.groupValues[1].ifEmpty { match.groupValues[2] }).toIntOrNull() }
         }
@@ -266,6 +266,45 @@ object SocialPostRecipe {
     }
 
     private const val MAX_TITLE = 120
+
+    /** Words that open a clause about the post rather than the dish ("Hoy te enseño…"). */
+    private val CHATTY_OPENERS = setOf(
+        "hoy", "hola", "buenas", "aqui", "mira", "vamos", "si", "quieres", "como", "ya", "otra", "otro", "mi", "esta", "este",
+        "un", "una", "unos", "unas", "nada", "que", "con", "para", "de", "en", "y", "pero", "porque",
+        "today", "hi", "hello", "here", "this", "my", "i", "we", "you", "how", "a", "an", "another", "if", "so", "with", "for", "of", "in", "and", "but"
+    )
+
+    /** Words of a clause that speaks to the follower ("os traigo", "te dejo", "I'm sharing"). */
+    private val CHATTY_WORDS = setOf(
+        "te", "os", "les", "ensenar", "enseno", "traigo", "comparto", "dejo", "preparo", "hago", "hacemos", "preparamos",
+        "show", "showing", "share", "sharing", "made", "making", "love"
+    )
+
+    /**
+     * The dish in a caption's first line when it is a sentence: "Hoy te enseño otro clásico,
+     * ternera a la jardinera, un guiso sencillo y rápido." gives "ternera a la jardinera". The
+     * first clause that names something without speaking to the follower; the line as it is when
+     * none does or it is already short.
+     */
+    internal fun dishTitle(line: String): String {
+        val clean = line.replace(Regex("""[#@][\p{L}\p{N}_.]+"""), "").replace(Regex("""\s+"""), " ").trim().ifEmpty { return line }
+        val clauses = clean.split(Regex("""[,.;:!?¡¿—–|()]+""")).map { it.trim() }.filter { it.isNotEmpty() }
+        if (clauses.size <= 1 && clean.split(' ').size <= 6) return clean
+        // "lentejas con chorizo que siempre me pedís 😍" names "lentejas con chorizo".
+        fun cut(text: String) = text.split(Regex("""(?i)\s+(?:que|that|which)\s+""")).first()
+            .replace(Regex("""[^\p{L}\p{N})]+$"""), "").trim()
+        val dish = clauses.map(::cut).filter { it.isNotEmpty() }.firstNotNullOfOrNull { clause ->
+            val words = key(clause).split(' ').filter { it.isNotEmpty() }
+            val recipeOf = Regex("""(?i)^(?:la\s+)?receta\s+(?:de|del)\s+(.+)$""").find(clause)?.groupValues?.get(1)
+            when {
+                recipeOf != null -> recipeOf
+                words.isEmpty() || words.size > 8 -> null
+                words.first() in CHATTY_OPENERS || words.any { it in CHATTY_WORDS } -> null
+                else -> clause
+            }
+        } ?: return clean
+        return dish.replaceFirstChar { it.titlecase() }
+    }
 
     /** "TARTA INVISIBLE DE MANZANA" reads "Tarta invisible de manzana"; other titles stay. */
     private fun sentenceCase(title: String): String {

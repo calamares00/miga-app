@@ -5,7 +5,7 @@ import org.calamares.miga.data.model.RecipeCategories
 
 /** JSON format of every prompt that produces a full recipe; decoded into RecipeVisionResultDto. */
 internal const val RECIPE_JSON_FORMAT = """{
-  "name": "string",
+  "name": "the dish's name as in a cookbook (Ternera a la jardinera), first letter in capitals; never a sentence or social media caption around it (greetings, 'today I show you', opinions), emojis, hashtags or @mentions",
   "categoryName": "string or null",
   "difficulty": "EASY" | "MEDIUM" | "HARD",
   "prepTimeMinutes": whole number of minutes or null,

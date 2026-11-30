@@ -276,7 +276,10 @@ fun ShoppingListScreen(viewModel: ShoppingListViewModel) {
                 if (entries.isEmpty()) showMessage(L10n.str(R.string.no_items_were_recognised_shared)) else scannedEntries = entries
                 ShoppingIntents.consume()
             }
-            ShoppingIntentEvent.Open -> ShoppingIntents.consume()
+            is ShoppingIntentEvent.Open -> {
+                event.listUid?.let { viewModel.openListIfExists(it) }
+                ShoppingIntents.consume()
+            }
             ShoppingIntentEvent.QuickAdd -> {
                 shopMode = false
                 delay(200) // gives the add field time to be composed again

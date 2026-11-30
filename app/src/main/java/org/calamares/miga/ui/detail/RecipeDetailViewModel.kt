@@ -20,6 +20,9 @@ import org.calamares.miga.data.health.RecipeHealthResult
 import org.calamares.miga.data.health.analyzeHealthiness
 import org.calamares.miga.data.local.SettingsRepository
 import org.calamares.miga.data.model.Recipe
+import org.calamares.miga.data.ai.KnownLabels
+import org.calamares.miga.data.vision.categoryByDish
+import org.calamares.miga.data.search.SocialPostRecipe
 import org.calamares.miga.data.model.RecipeBookSummary
 import org.calamares.miga.data.nutrition.RecipeNutritionResult
 import org.calamares.miga.data.nutrition.analyzeNutrition
@@ -364,9 +367,11 @@ class RecipeDetailViewModel(
         viewModelScope.launch {
             beforePolish = current
             val polished = ready.polished
+            val categories = repository.observeCategories().first().map { it.name }
             repository.saveRecipe(
                 current.toDraft().copy(
                     name = polished.name,
+                    categoryName = categoryAfterRename(current, polished.name, categories),
                     notes = polished.notes,
                     ingredientGroups = polished.ingredientGroups,
                     stepGroups = polished.stepGroups
@@ -374,6 +379,22 @@ class RecipeDetailViewModel(
             )
             onApplied()
         }
+    }
+
+    /**
+     * When the polish renames a recipe, the category follows the new name if it came from the old
+     * one: the old name suggests it, or the old name was a social media caption, whose category
+     * was guessed from a sentence ("Hoy te enseño… ternera…" once read as a drink). Otherwise,
+     * or when the new name gives no clue, the category stays.
+     */
+    private fun categoryAfterRename(current: Recipe, newName: String, categories: List<String>): String? {
+        val category = current.categoryName ?: return null
+        if (newName == current.name) return category
+        val known = KnownLabels(categories, emptyList())
+        val ingredients = current.ingredientGroups.flatMap { group -> group.ingredients.map { it.name } }
+        val wasCaption = SocialPostRecipe.dishTitle(current.name) != current.name.trim()
+        if (!wasCaption && categoryByDish(current.name, ingredients, known) != category) return category
+        return categoryByDish(newName, ingredients, known) ?: category
     }
 
     fun undoPolish() {

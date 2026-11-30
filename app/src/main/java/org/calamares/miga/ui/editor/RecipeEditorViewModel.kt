@@ -64,6 +64,7 @@ import org.calamares.miga.data.ai.AiImage
 import org.calamares.miga.data.vision.extractRecipes
 import org.calamares.miga.data.vision.findDishPhotos
 import org.calamares.miga.data.vision.matchedTo
+import org.calamares.miga.data.vision.categoryByDish
 import org.calamares.miga.data.vision.newLabels
 import org.calamares.miga.data.vision.NewLabels
 import org.calamares.miga.data.ai.KnownLabels
@@ -85,6 +86,7 @@ import kotlinx.coroutines.launch
 class WebPolish(
     val changes: List<String>,
     val name: String,
+    val categoryName: String?,
     val notes: String,
     val ingredientGroups: List<IngredientGroup>,
     val stepGroups: List<StepGroup>
@@ -749,8 +751,12 @@ class RecipeEditorViewModel(
     var webPolishError by mutableStateOf<String?>(null)
         private set
 
+    /** The category was not given by the source but guessed from the recipe's name. */
+    private var categoryFromDishName = false
+
     private fun applyVisionResult(found: RecipeVisionResultDto, byAi: Boolean = true) {
         filledByAi = byAi
+        categoryFromDishName = found.categoryName.isNullOrBlank()
         val recipe = found.matchedTo(known)
         // Some books title a section with several comma-separated categories ("Rice, pulses,
         // potatoes and pasta"). Only the first one becomes the recipe category (the data model
@@ -785,11 +791,18 @@ class RecipeEditorViewModel(
         webPolish = WebPolish(
             changes = polished.changes,
             name = name,
+            categoryName = categoryName,
             notes = notes,
             ingredientGroups = ingredientGroups.map { it.toDomain() },
             stepGroups = stepGroups.map { it.toDomain() }
         )
         filledByAi = true
+        // A category guessed from a caption ("Hoy te enseño… ternera…") is guessed again from the
+        // dish's name the polish gives; one the source stated stays.
+        if (categoryFromDishName && polished.name != name) {
+            categoryName = categoryByDish(polished.name, polished.ingredientGroups.flatMap { group -> group.ingredients.map { it.name } }, known)
+                ?: categoryName
+        }
         name = polished.name
         notes = polished.notes
         ingredientGroups.clear(); ingredientGroups.addAll(polished.ingredientGroups.map { it.toUi() }.ifEmpty { listOf(IngredientGroupUi()) })
@@ -800,6 +813,7 @@ class RecipeEditorViewModel(
     fun undoWebPolish() {
         val original = webPolish ?: return
         name = original.name
+        categoryName = original.categoryName
         notes = original.notes
         ingredientGroups.clear(); ingredientGroups.addAll(original.ingredientGroups.map { it.toUi() }.ifEmpty { listOf(IngredientGroupUi()) })
         stepGroups.clear(); stepGroups.addAll(original.stepGroups.map { it.toUi() }.ifEmpty { listOf(StepGroupUi()) })

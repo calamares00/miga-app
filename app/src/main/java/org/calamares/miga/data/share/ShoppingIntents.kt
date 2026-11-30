@@ -12,8 +12,8 @@ sealed interface ShoppingIntentEvent {
     /** Open the list with the add field ready to type (app shortcut). */
     data object QuickAdd : ShoppingIntentEvent
 
-    /** Just open the list (title of the list widget). */
-    data object Open : ShoppingIntentEvent
+    /** Open the list, [listUid] when given (title of the list widget). */
+    data class Open(val listUid: String?) : ShoppingIntentEvent
 }
 
 /**
@@ -25,6 +25,8 @@ object ShoppingIntents {
 
     const val ACTION_QUICK_ADD = "org.calamares.miga.action.SHOPPING_QUICK_ADD"
     const val ACTION_OPEN = "org.calamares.miga.action.SHOPPING_OPEN"
+    /** List to open or add to, from a list widget. */
+    const val EXTRA_LIST_UID = "org.calamares.miga.extra.LIST_UID"
     private const val MAX_SHARED_CHARS = 20_000
 
     private val _event = MutableStateFlow<ShoppingIntentEvent?>(null)
@@ -37,7 +39,7 @@ object ShoppingIntents {
         intent ?: return false
         when {
             intent.action == ACTION_QUICK_ADD -> _event.value = ShoppingIntentEvent.QuickAdd
-            intent.action == ACTION_OPEN -> _event.value = ShoppingIntentEvent.Open
+            intent.action == ACTION_OPEN -> _event.value = ShoppingIntentEvent.Open(intent.getStringExtra(EXTRA_LIST_UID))
             intent.action == Intent.ACTION_SEND && intent.type?.startsWith("text/") == true -> {
                 val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()?.take(MAX_SHARED_CHARS)
                 if (text.isNullOrEmpty()) return false
