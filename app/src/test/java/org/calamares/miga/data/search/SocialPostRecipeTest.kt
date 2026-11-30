@@ -205,4 +205,19 @@ class SocialPostRecipeTest {
         assertEquals("https://www.instagram.com/reel/ABC123/", post.url)
         assertNull(SocialPostRecipe.readInstagramEmbed("<html>Sin datos</html>"))
     }
+
+    @Test
+    fun `a caption sentence as first line gives the dish name`() {
+        assertEquals("Ternera a la jardinera", SocialPostRecipe.dishTitle("Hoy te enseño otro clásico, ternera a la jardinera, un guiso sencillo y rápido."))
+        assertEquals("Lentejas con chorizo", SocialPostRecipe.dishTitle("La receta de lentejas con chorizo que siempre me pedís 😍 #lentejas"))
+        assertEquals("Bizcocho de yogur", SocialPostRecipe.dishTitle("Bizcocho de yogur"))
+        assertEquals("Tarta de queso al horno", SocialPostRecipe.dishTitle("Tarta de queso al horno #tarta @cocinadeprueba"))
+        assertEquals("Banana bread", SocialPostRecipe.dishTitle("Today I'm sharing my favourite: banana bread!"))
+    }
+
+    @Test
+    fun `a sentence with no dish in it stays as it is`() {
+        val line = "Hoy os traigo algo que os va a encantar, de verdad que sí"
+        assertEquals(line, SocialPostRecipe.dishTitle(line))
+    }
 }
