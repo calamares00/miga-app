@@ -1,0 +1,3 @@
+What's new in version 1.1.5:
+• Each list widget can show a specific shopping list or the one open in the app (in its settings). Its + adds to that list and tapping the title opens it.
+• If your lists are shared, the widget says so with 👥 Shared.

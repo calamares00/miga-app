@@ -116,6 +116,13 @@ class ShoppingListViewModel(
     val author: StateFlow<String> = settingsRepository.observeShoppingAuthor()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
 
+    /** Opens [uid] from a list widget, unless the list was deleted meanwhile (the open one stays). */
+    fun openListIfExists(uid: String) {
+        viewModelScope.launch {
+            if (repository.shopping.observeShoppingLists().first().any { it.uid == uid }) settingsRepository.setShoppingListUid(uid)
+        }
+    }
+
     fun selectList(uid: String) {
         viewModelScope.launch { settingsRepository.setShoppingListUid(uid) }
     }

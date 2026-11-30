@@ -80,4 +80,21 @@ class WidgetLinesTest {
         assertEquals(lines.size, lines.map { it.key }.toSet().size)
         assertNull(lines.filterIsInstance<WidgetLine.Header>().firstOrNull { it.key >= 0 })
     }
+
+    @Test
+    fun `widget list is its own choice while it exists, else the app's`() {
+        val lists = listOf("main", "party")
+        assertEquals("party", widgetListUid("party", lists, appListUid = "main"))
+        assertEquals("main", widgetListUid(null, lists, appListUid = "main"))
+        assertEquals("main", widgetListUid("deleted", lists, appListUid = "main"))
+    }
+
+    @Test
+    fun `chosen list is kept in the widget state`() {
+        val prefs = androidx.datastore.preferences.core.mutablePreferencesOf()
+        WidgetStyle(listUid = "party", opacity = 60).writeTo(prefs)
+        assertEquals(WidgetStyle(listUid = "party", opacity = 60), WidgetStyle.from(prefs))
+        WidgetStyle(listUid = null).writeTo(prefs)
+        assertNull(WidgetStyle.from(prefs).listUid)
+    }
 }

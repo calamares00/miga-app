@@ -37,6 +37,9 @@ interface SyncConnectionDao {
     @Query("SELECT * FROM sync_connections WHERE syncShopping = 1 LIMIT 1")
     suspend fun getShoppingSyncConnection(): SyncConnectionEntity?
 
+    @Query("SELECT EXISTS(SELECT 1 FROM sync_connections WHERE syncShopping = 1)")
+    fun observeShoppingShared(): Flow<Boolean>
+
     @Query("UPDATE sync_connections SET syncShopping = 0, shoppingPulled = 0")
     suspend fun clearShoppingSync()
 

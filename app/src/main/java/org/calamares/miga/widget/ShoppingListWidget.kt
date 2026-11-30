@@ -2,6 +2,7 @@ package org.calamares.miga.widget
 
 import android.content.Context
 import android.content.Intent
+import androidx.core.net.toUri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -32,6 +33,8 @@ import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.state.getAppWidgetState
+import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.appwidget.updateAll
 import androidx.glance.background
 import androidx.glance.layout.Alignment
@@ -54,7 +57,9 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
@@ -75,7 +80,11 @@ import org.calamares.miga.ui.theme.lightColorSchemeFor
 /** What the list widget shows, before its own style is applied. */
 private data class WidgetData(
     val locked: Boolean,
+    /** The list shown (see [widgetListUid]) and its name. */
+    val listUid: String,
     val name: String,
+    /** The lists are shared through a sync server. */
+    val shared: Boolean,
     val groups: List<ShoppingListGroup>,
     val appGrouping: ShoppingGrouping,
     val aisleOrder: List<String>,
@@ -97,10 +106,11 @@ class ShoppingListWidget : GlanceAppWidget() {
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
         // Read once so the first frame is right, then followed live while the widget's session
         // lasts: an update to a running session only recomposes it, it does not call this again.
-        val initial = observe(app).first()
+        val initialStyle = WidgetStyle.from(getAppWidgetState<Preferences>(context, PreferencesGlanceStateDefinition, id))
+        val initial = observe(app, initialStyle.listUid).first()
         provideContent {
-            val data by remember { observe(app) }.collectAsState(initial)
             val style = WidgetStyle.from(currentState<Preferences>())
+            val data by remember(style.listUid) { observe(app, style.listUid) }.collectAsState(initial)
             val light = lightColorSchemeFor(data.colorTheme)
             val dark = darkColorSchemeFor(data.colorTheme)
             val theme = if (style.theme == WidgetTheme.APP) {
@@ -129,23 +139,37 @@ class ShoppingListWidget : GlanceAppWidget() {
         }
     }
 
-    /** The list, its grouping, supermarket, the app lock and the theme, followed live. */
-    private fun observe(app: MigaApp): Flow<WidgetData> {
+    /**
+     * The list [chosenList] (or the one open in the app), its grouping, supermarket, sharing, the
+     * app lock and the theme, followed live.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun observe(app: MigaApp, chosenList: String?): Flow<WidgetData> {
         val settings = app.settingsRepository
         val shopping = app.repository.shopping
-        val name = combine(settings.observeShoppingListUid(), shopping.observeShoppingLists()) { uid, lists ->
-            lists.firstOrNull { it.uid == uid }?.name ?: L10n.str(R.string.shopping)
-        }
+        val target = combine(settings.observeShoppingListUid(), shopping.observeShoppingLists()) { appUid, lists ->
+            val uid = widgetListUid(chosenList, lists.map { it.uid }, appUid)
+            uid to (lists.firstOrNull { it.uid == uid }?.name ?: L10n.str(R.string.shopping))
+        }.distinctUntilChanged()
+        val groups = target.flatMapLatest { (uid, _) -> shopping.observeShoppingGroups(uid) }
         val aisleOrder = combine(settings.observeShoppingStoreId(), shopping.observeShoppingStores()) { id, stores ->
             stores.firstOrNull { it.id == id }?.aisleOrder.orEmpty()
         }
         val theme = combine(settings.observeThemeMode(), settings.observeColorTheme()) { mode, colors -> mode to colors }
-        val list = combine(shopping.observeShoppingList(), settings.observeShoppingGrouping(), aisleOrder, settings.observeShoppingMissing()) { groups, grouping, order, missing ->
-            WidgetData(false, "", groups, grouping, order, missing, ThemeMode.SYSTEM, ColorTheme.DEFAULT)
+        val list = combine(groups, settings.observeShoppingGrouping(), aisleOrder, settings.observeShoppingMissing()) { items, grouping, order, missing ->
+            WidgetData(false, "", "", false, items, grouping, order, missing, ThemeMode.SYSTEM, ColorTheme.DEFAULT)
         }
-        return combine(name, settings.observeBiometricLockEnabled(), list, theme) { listName, locked, current, (mode, colors) ->
-            if (locked) current.copy(locked = true, name = listName, groups = emptyList(), themeMode = mode, colorTheme = colors)
-            else current.copy(name = listName, themeMode = mode, colorTheme = colors)
+        val lock = combine(settings.observeBiometricLockEnabled(), shopping.observeShoppingShared()) { locked, shared -> locked to shared }
+        return combine(target, lock, list, theme) { (uid, listName), (locked, shared), current, (mode, colors) ->
+            current.copy(
+                locked = locked,
+                listUid = uid,
+                name = listName,
+                shared = shared,
+                groups = if (locked) emptyList() else current.groups,
+                themeMode = mode,
+                colorTheme = colors
+            )
         }.distinctUntilChanged()
     }
 
@@ -155,6 +179,9 @@ class ShoppingListWidget : GlanceAppWidget() {
         val openList = actionStartActivity(
             Intent(context, MainActivity::class.java)
                 .setAction(ShoppingIntents.ACTION_OPEN)
+                // The data keeps the intents of widgets showing different lists apart.
+                .setData("miga-widget://list/${data.listUid}".toUri())
+                .putExtra(ShoppingIntents.EXTRA_LIST_UID, data.listUid)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         )
         Column(
@@ -174,8 +201,10 @@ class ShoppingListWidget : GlanceAppWidget() {
                     )
                     if (!data.locked) {
                         val pending = lines.count { it is WidgetLine.Item && !it.checked }
+                        val left = if (pending == 0) L10n.str(R.string.nothing_left_to_buy) else L10n.plural(R.plurals.x_left, pending)
                         Text(
-                            text = if (pending == 0) L10n.str(R.string.nothing_left_to_buy) else L10n.plural(R.plurals.x_left, pending),
+                            text = if (data.shared) "👥 ${L10n.str(R.string.widget_shared)} · $left" else left,
+                            maxLines = 1,
                             style = TextStyle(fontSize = (12 * scale).sp, color = GlanceTheme.colors.onSurfaceVariant)
                         )
                     }
@@ -191,7 +220,7 @@ class ShoppingListWidget : GlanceAppWidget() {
                     imageProvider = ImageProvider(R.drawable.ic_widget_add),
                     contentDescription = L10n.str(R.string.widget_shopping_label),
                     onClick = actionStartActivity(
-                        Intent(context, QuickAddActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                        QuickAddActivity.intent(context, data.listUid)
                     )
                 )
             }
@@ -286,7 +315,8 @@ object ShoppingWidgets {
                 settings.observeShoppingMissing().drop(1).map { },
                 settings.observeBiometricLockEnabled().drop(1).map { },
                 settings.observeColorTheme().drop(1).map { },
-                settings.observeThemeMode().drop(1).map { }
+                settings.observeThemeMode().drop(1).map { },
+                app.repository.shopping.observeShoppingShared().drop(1).map { }
             ).collectLatest {
                 delay(400) // one refresh for a burst of changes
                 refresh(app)
