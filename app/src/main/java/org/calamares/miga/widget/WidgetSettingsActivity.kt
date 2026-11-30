@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -52,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -300,6 +302,13 @@ private fun Toggle(title: String, checked: Boolean, onChange: (Boolean) -> Unit)
     }
 }
 
+@Composable
+private fun PreviewButton(icon: Int, background: Color, tint: Color) {
+    Box(modifier = Modifier.size(40.dp).clip(CircleShape).background(background), contentAlignment = Alignment.Center) {
+        Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+    }
+}
+
 /** A look-alike of the widget with the current list, drawn with Compose. */
 @Composable
 private fun WidgetPreview(style: WidgetStyle, scheme: ColorScheme, lines: List<WidgetLine>, title: String, shared: Boolean) {
@@ -311,14 +320,23 @@ private fun WidgetPreview(style: WidgetStyle, scheme: ColorScheme, lines: List<W
             .background(scheme.background.copy(alpha = style.opacity / 100f))
             .padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 10.dp)
     ) {
-        Text(title, fontWeight = FontWeight.Bold, fontSize = (16 * scale).sp, maxLines = 1, color = scheme.onBackground)
-        val pending = lines.count { it is WidgetLine.Item && !it.checked }
-        val left = if (pending == 0) L10n.str(R.string.nothing_left_to_buy) else L10n.plural(R.plurals.x_left, pending)
-        Text(
-            if (shared) "👥 ${L10n.str(R.string.widget_shared)} · $left" else left,
-            fontSize = (12 * scale).sp,
-            color = scheme.onSurfaceVariant
-        )
+        val buttonAlpha = 0.45f + 0.55f * style.opacity / 100f
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(title, fontWeight = FontWeight.Bold, fontSize = (16 * scale).sp, maxLines = 1, color = scheme.onBackground)
+                val pending = lines.count { it is WidgetLine.Item && !it.checked }
+                val left = if (pending == 0) L10n.str(R.string.nothing_left_to_buy) else L10n.plural(R.plurals.x_left, pending)
+                Text(
+                    if (shared) "👥 ${L10n.str(R.string.widget_shared)} · $left" else left,
+                    fontSize = (12 * scale).sp,
+                    maxLines = 1,
+                    color = scheme.onSurfaceVariant
+                )
+            }
+            PreviewButton(R.drawable.ic_widget_settings, scheme.surfaceVariant.copy(alpha = buttonAlpha), scheme.onSurfaceVariant)
+            Spacer(Modifier.width(8.dp))
+            PreviewButton(R.drawable.ic_widget_add, scheme.primaryContainer.copy(alpha = buttonAlpha), scheme.onPrimaryContainer)
+        }
         if (lines.isEmpty()) {
             Text(L10n.str(R.string.list_is_empty_tap_add), fontSize = (14 * scale).sp, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
         }
@@ -339,9 +357,12 @@ private fun WidgetPreview(style: WidgetStyle, scheme: ColorScheme, lines: List<W
                         tint = if (line.checked) scheme.primary else scheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(12.dp))
+                    if (style.icons) {
+                        Text(line.emoji.orEmpty(), fontSize = (16 * scale).sp, modifier = Modifier.width((28 * scale).dp))
+                    }
                     Text(
-                        listOfNotNull(line.emoji, line.label).joinToString("  "),
+                        line.label,
                         fontSize = (15 * scale).sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

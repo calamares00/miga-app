@@ -1,3 +1,4 @@
 Novedades de la versión 1.1.5:
 • Cada widget de la lista puede mostrar una lista de la compra concreta o la que tengas abierta en la app (en sus ajustes). El + añade a esa lista y al tocar el título se abre.
 • Si tus listas están compartidas, el widget lo indica con 👥 Compartida.
+• Widget más cuidado: botones a juego con el fondo (también con transparencia), casillas del color del tema, nombres alineados y más iconos (turrón, cava, frutos secos…).

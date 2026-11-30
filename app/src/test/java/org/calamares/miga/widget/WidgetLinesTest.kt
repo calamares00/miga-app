@@ -97,4 +97,13 @@ class WidgetLinesTest {
         WidgetStyle(listUid = null).writeTo(prefs)
         assertNull(WidgetStyle.from(prefs).listUid)
     }
+
+    @Test
+    fun `items with no icon of their own get none instead of the generic trolley`() {
+        val lines = WidgetLines.build(
+            listOf(ShoppingListGroup("Sin categoría", listOf(item("Velas", "Sin categoría"), item("Turrón", "Sin categoría")))),
+            ShoppingGrouping.NONE, emptyList(), emptySet(), WidgetStyle(), missingTitle = "Missing", trolleyTitle = "Trolley"
+        ).filterIsInstance<WidgetLine.Item>()
+        assertEquals(listOf(null, "🍬"), lines.map { it.emoji })
+    }
 }

@@ -28,7 +28,14 @@ import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
-import androidx.glance.appwidget.components.CircleIconButton
+import androidx.glance.ColorFilter
+import androidx.glance.Image
+import androidx.glance.action.Action
+import androidx.glance.appwidget.CheckboxDefaults
+import androidx.glance.layout.Box
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.size
+import androidx.glance.layout.width
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.lazy.items
@@ -124,6 +131,13 @@ class ShoppingListWidget : GlanceAppWidget() {
             val night = if (theme == WidgetTheme.LIGHT) light else dark
             val alpha = style.opacity / 100f
             val background = ColorProvider(day = day.background.copy(alpha = alpha), night = night.background.copy(alpha = alpha))
+            // Tonal buttons that stay a bit more solid than the background, so they read over the
+            // wallpaper without the dark blot a full-colour button makes on a see-through widget.
+            val buttonAlpha = 0.45f + 0.55f * alpha
+            val buttons = WidgetButtonColors(
+                add = ColorProvider(day = day.primaryContainer.copy(alpha = buttonAlpha), night = night.primaryContainer.copy(alpha = buttonAlpha)),
+                settings = ColorProvider(day = day.surfaceVariant.copy(alpha = buttonAlpha), night = night.surfaceVariant.copy(alpha = buttonAlpha))
+            )
             val lines = remember(data, style) {
                 if (data.locked) emptyList()
                 else WidgetLines.build(
@@ -134,7 +148,7 @@ class ShoppingListWidget : GlanceAppWidget() {
                 )
             }
             GlanceTheme(colors = ColorProviders(light = day, dark = night)) {
-                Content(context, appWidgetId, data, lines, style, background)
+                Content(context, appWidgetId, data, lines, style, background, buttons)
             }
         }
     }
@@ -174,7 +188,7 @@ class ShoppingListWidget : GlanceAppWidget() {
     }
 
     @Composable
-    private fun Content(context: Context, appWidgetId: Int, data: WidgetData, lines: List<WidgetLine>, style: WidgetStyle, background: ColorProvider) {
+    private fun Content(context: Context, appWidgetId: Int, data: WidgetData, lines: List<WidgetLine>, style: WidgetStyle, background: ColorProvider, buttons: WidgetButtonColors) {
         val scale = style.textSize.scale
         val openList = actionStartActivity(
             Intent(context, MainActivity::class.java)
@@ -209,19 +223,20 @@ class ShoppingListWidget : GlanceAppWidget() {
                         )
                     }
                 }
-                CircleIconButton(
-                    imageProvider = ImageProvider(R.drawable.ic_widget_settings),
-                    contentDescription = L10n.str(R.string.widget_settings),
-                    backgroundColor = null,
-                    contentColor = GlanceTheme.colors.onSurfaceVariant,
+                HeaderButton(
+                    icon = R.drawable.ic_widget_settings,
+                    description = L10n.str(R.string.widget_settings),
+                    background = buttons.settings,
+                    tint = GlanceTheme.colors.onSurfaceVariant,
                     onClick = actionStartActivity(WidgetSettingsActivity.intent(context, appWidgetId))
                 )
-                CircleIconButton(
-                    imageProvider = ImageProvider(R.drawable.ic_widget_add),
-                    contentDescription = L10n.str(R.string.widget_shopping_label),
-                    onClick = actionStartActivity(
-                        QuickAddActivity.intent(context, data.listUid)
-                    )
+                Spacer(GlanceModifier.width(8.dp))
+                HeaderButton(
+                    icon = R.drawable.ic_widget_add,
+                    description = L10n.str(R.string.widget_shopping_label),
+                    background = buttons.add,
+                    tint = GlanceTheme.colors.onPrimaryContainer,
+                    onClick = actionStartActivity(QuickAddActivity.intent(context, data.listUid))
                 )
             }
             when {
@@ -231,7 +246,7 @@ class ShoppingListWidget : GlanceAppWidget() {
                     items(lines, itemId = { it.key }) { line ->
                         when (line) {
                             is WidgetLine.Header -> Header(line, scale)
-                            is WidgetLine.Item -> ItemRow(line, scale)
+                            is WidgetLine.Item -> ItemRow(line, scale, style.icons)
                         }
                     }
                 }
@@ -254,22 +269,58 @@ class ShoppingListWidget : GlanceAppWidget() {
     }
 
     @Composable
-    private fun ItemRow(line: WidgetLine.Item, scale: Float) {
+    private fun HeaderButton(icon: Int, description: String, background: ColorProvider, tint: ColorProvider, onClick: Action) {
+        Box(
+            modifier = GlanceModifier.size(40.dp).cornerRadius(20.dp).background(background).clickable(onClick),
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                provider = ImageProvider(icon),
+                contentDescription = description,
+                colorFilter = ColorFilter.tint(tint),
+                modifier = GlanceModifier.size(22.dp)
+            )
+        }
+    }
+
+    /**
+     * Tick box, icon and text in columns, so names line up whether an item has an icon or not; the
+     * whole row ticks the item.
+     */
+    @Composable
+    private fun ItemRow(line: WidgetLine.Item, scale: Float, icons: Boolean) {
         val muted = line.checked || line.missing
-        CheckBox(
-            checked = line.checked,
-            onCheckedChange = actionRunCallback<ToggleShoppingItemAction>(
-                actionParametersOf(ToggleShoppingItemAction.ItemId to line.key, ToggleShoppingItemAction.Checked to !line.checked)
-            ),
-            text = listOfNotNull(line.emoji, line.label).joinToString("  "),
-            maxLines = 2,
-            style = TextStyle(
-                fontSize = (15 * scale).sp,
-                color = if (muted) GlanceTheme.colors.onSurfaceVariant else GlanceTheme.colors.onBackground,
-                textDecoration = if (line.checked) TextDecoration.LineThrough else TextDecoration.None
-            ),
-            modifier = GlanceModifier.fillMaxWidth().padding(vertical = 2.dp)
+        val toggle = actionRunCallback<ToggleShoppingItemAction>(
+            actionParametersOf(ToggleShoppingItemAction.ItemId to line.key, ToggleShoppingItemAction.Checked to !line.checked)
         )
+        Row(
+            modifier = GlanceModifier.fillMaxWidth().clickable(toggle),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            CheckBox(
+                checked = line.checked,
+                onCheckedChange = toggle,
+                colors = CheckboxDefaults.colors(checkedColor = GlanceTheme.colors.primary, uncheckedColor = GlanceTheme.colors.onSurfaceVariant)
+            )
+            if (icons) {
+                Text(
+                    text = line.emoji.orEmpty(),
+                    maxLines = 1,
+                    style = TextStyle(fontSize = (16 * scale).sp),
+                    modifier = GlanceModifier.width((28 * scale).dp)
+                )
+            }
+            Text(
+                text = line.label,
+                maxLines = 2,
+                style = TextStyle(
+                    fontSize = (15 * scale).sp,
+                    color = if (muted) GlanceTheme.colors.onSurfaceVariant else GlanceTheme.colors.onBackground,
+                    textDecoration = if (line.checked) TextDecoration.LineThrough else TextDecoration.None
+                ),
+                modifier = GlanceModifier.defaultWeight()
+            )
+        }
     }
 
     @Composable
@@ -281,6 +332,9 @@ class ShoppingListWidget : GlanceAppWidget() {
         )
     }
 }
+
+/** Header button backgrounds, from the widget's colours and opacity. */
+private data class WidgetButtonColors(val add: ColorProvider, val settings: ColorProvider)
 
 /** Ticks or unticks an item from the widget. */
 class ToggleShoppingItemAction : ActionCallback {

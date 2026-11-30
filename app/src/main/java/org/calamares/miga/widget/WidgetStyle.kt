@@ -135,7 +135,7 @@ object WidgetLines {
                 items++
                 lines += WidgetLine.Item(
                     key = item.id,
-                    emoji = if (style.icons) ShoppingVisuals.itemEmoji(item.name, item.categoryName) else null,
+                    emoji = if (style.icons) ShoppingVisuals.itemEmojiOrNull(item.name, item.categoryName) else null,
                     label = formatIngredientText(item.name, item.quantity, item.unit),
                     checked = item.checked,
                     missing = missing
