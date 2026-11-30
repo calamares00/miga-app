@@ -111,4 +111,13 @@ class RecipeCategoriesTest {
         assertEquals("Carnes", RecipeCategories.fileRecipe(theme, "Pastel de carne")?.es)
         assertEquals("Repostería", RecipeCategories.fileRecipe(theme, "Tarta de calabaza")?.es)
     }
+
+    @Test
+    fun `the pronoun te is not tea`() {
+        val caption = "Hoy te enseño otro clásico, ternera a la jardinera, un guiso sencillo y rápido."
+        assertTrue(RecipeCategories.forRecipe(caption) != RecipeCategories.DRINKS)
+        assertEquals(RecipeCategories.MEAT, RecipeCategories.forRecipe("Ternera a la jardinera"))
+        assertEquals(RecipeCategories.DRINKS, RecipeCategories.forRecipe("Té verde con menta"))
+        assertEquals(RecipeCategories.DRINKS, RecipeCategories.forRecipe("Té chai casero"))
+    }
 }

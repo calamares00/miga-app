@@ -104,7 +104,7 @@ fun RecipeVisionResultDto.matchedTo(known: KnownLabels): RecipeVisionResultDto {
     // A category is only created when the recipe fits none of the user's: first the source's
     // category as one of them, then the kind of dish its name says ("Espaguetis con gambas" from
     // "Recetas de primeros platos" goes to Pastas), then the built-in category the source's means.
-    val byDish by lazy { existing(RecipeCategories.forRecipe(name, ingredientGroups.flatMap { group -> group.ingredients.map { it.name } })) }
+    val byDish by lazy { categoryByDish(name, ingredientGroups.flatMap { group -> group.ingredients.map { it.name } }, known) }
     val category = parts.firstOrNull()?.let { source ->
         CatalogMatching.bestMatch(source, known.categories)
             ?: byDish
@@ -116,6 +116,13 @@ fun RecipeVisionResultDto.matchedTo(known: KnownLabels): RecipeVisionResultDto {
         utensils = utensils.map { name -> matchEquipment(name, known.equipment) }.distinctBy { KitchenEquipment.key(it) }
     )
 }
+
+/**
+ * The user's category for the kind of dish [name] says (see [RecipeCategories.forRecipe]), or
+ * null when it says none or the user has no such category.
+ */
+fun categoryByDish(name: String, ingredients: List<String>, known: KnownLabels): String? =
+    RecipeCategories.forRecipe(name, ingredients)?.let { builtIn -> known.categories.firstOrNull { RecipeCategories.named(it) == builtIn } }
 
 private fun matchEquipment(name: String, existing: List<String>): String {
     val byKey = existing.associateBy { KitchenEquipment.key(it) }

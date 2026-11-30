@@ -3,3 +3,4 @@ Novedades de la versión 1.1.5:
 • El widget indica si tus listas están compartidas (👥).
 • Widget más cuidado: botones a juego con el fondo, nombres alineados y más iconos.
 • Recetas de redes: el título es el nombre del plato, no la frase del vídeo («Ternera a la jardinera»).
+• Ya no van a Bebidas recetas cuyo texto dice «te» («Hoy te enseño…»).

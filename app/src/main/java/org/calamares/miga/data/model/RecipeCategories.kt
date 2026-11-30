@@ -227,7 +227,9 @@ object RecipeCategories {
         "Cócteles, infusiones, limonadas y bebidas calientes", "Cocktails, infusions, lemonades and hot drinks",
         synonyms = listOf("bebidas", "cocteles", "refrescos", "infusiones", "bebidas calientes", "drinks", "beverages", "cocktails", "hot drinks"),
         keywords = listOf(
-            "coctel", "cocteles", "mojito", "sangria", "limonada", "infusion", "te", "cafe", "chocolate caliente", "horchata",
+            "coctel", "cocteles", "mojito", "sangria", "limonada", "infusion",
+            // Not "te" alone: it is also the Spanish pronoun ("Hoy te enseño…").
+            "te verde", "te negro", "te rojo", "te blanco", "te chai", "te matcha", "te helado", "te frio", "te moruno", "te con leche", "cafe", "chocolate caliente", "horchata",
             "refresco", "tinto de verano", "agua de", "kombucha", "kefir de agua", "ponche", "margarita", "daiquiri", "pina colada",
             "gin tonic", "vermut", "licor", "orujo", "cocktail", "lemonade", "tea", "coffee", "punch", "hot chocolate", "latte",
             "chai", "eggnog", "mulled wine", "iced tea"
