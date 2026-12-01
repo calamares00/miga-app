@@ -2200,10 +2200,12 @@
     </plurals>
     <plurals name="cleanup_titles_fix_n">
         <item quantity="one">"Arreglar %1$d título"</item>
+        <item quantity="many">"Arreglar %1$d títulos"</item>
         <item quantity="other">"Arreglar %1$d títulos"</item>
     </plurals>
     <plurals name="cleanup_titles_fixed_n">
         <item quantity="one">"%1$d título arreglado"</item>
+        <item quantity="many">"%1$d títulos arreglados"</item>
         <item quantity="other">"%1$d títulos arreglados"</item>
     </plurals>
 </resources>

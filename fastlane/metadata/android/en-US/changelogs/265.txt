@@ -1,3 +1,8 @@
 What's new in version 1.1.7:
-• After an update, Miga shows what's new again, even when you open it from the shopping list widget.
-• In Favourites, swipe sideways to move between sections, as in Books.
+• What's new shows again after an update, even when you open Miga from the widget.
+• Favourites: swipe sideways to change section.
+• Shopping: a repeated item is joined ("Pears" + "2 kg pears").
+• Widgets in the theme colours, clearer empty list.
+• Meat or fish stews go to Stews.
+• Clean up fixes titles taken from social media.
+• Better with TalkBack and large text.

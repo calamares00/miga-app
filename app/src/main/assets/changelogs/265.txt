@@ -1,3 +1,8 @@
 Novedades de la versión 1.1.7:
-• Al actualizar Miga vuelven a salir las novedades, aunque abras la app desde el widget de la lista de la compra.
-• En Favoritos puedes deslizar el dedo a los lados para cambiar de sección, como en Libros.
+• Al actualizar vuelven a salir las novedades, aunque abras Miga desde el widget.
+• Favoritos: desliza a los lados para cambiar de sección.
+• Compra: un producto repetido se junta («Peras» + «2 kg de peras»).
+• Widgets con los colores del tema y lista vacía más clara.
+• Guisos de carne o pescado van a Guisos.
+• Limpiar arregla títulos sacados de redes.
+• Mejor con TalkBack y con letra grande.
