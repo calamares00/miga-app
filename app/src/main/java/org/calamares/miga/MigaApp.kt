@@ -18,6 +18,8 @@ import org.calamares.miga.data.sync.SyncWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
+import org.calamares.miga.data.backup.AutoBackupWorker
 
 open class MigaApp : Application() {
 
@@ -88,8 +90,15 @@ open class MigaApp : Application() {
         schedulePeriodicSync()
     }
 
-    /** Apart so the interface tests, which have no WorkManager, can start the app without it. */
-    protected open fun schedulePeriodicSync() = SyncWorker.enqueuePeriodic(this)
+    /**
+     * Background work: the periodic sync, and the automatic backup kept scheduled after an update
+     * or a restore (an unchanged schedule keeps its next run). Apart so the interface tests, which
+     * have no WorkManager, can start the app without it.
+     */
+    protected open fun schedulePeriodicSync() {
+        SyncWorker.enqueuePeriodic(this)
+        applicationScope.launch { AutoBackupWorker.schedule(this@MigaApp, settingsRepository.observeAutoBackupConfig().first()) }
+    }
 
     /**
      * Best effort: if it fails (offline, server down) the outbox is retried by the next manual,

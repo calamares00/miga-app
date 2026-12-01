@@ -1,5 +1,7 @@
 package org.calamares.miga.ui.settings
 
+import androidx.compose.foundation.selection.toggleable
+import org.calamares.miga.data.backup.BackupContents
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Spacer
@@ -379,6 +381,7 @@ fun SettingsSectionScreen(
                     onClick = { importRecipeLauncher.launch(BACKUP_MIME_TYPES) }
                 )
             }
+            AutoBackupSettings(onMessage = onExported)
                 }
                 SettingsSection.AI -> {
             SettingsCard(title = "") {
@@ -777,14 +780,14 @@ private fun CarbPortionSlider(grams: Int, onChange: (Int) -> Unit) {
 @Composable
 private fun AiSwitchRow(title: String, subtitle: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable { onCheckedChange(!checked) },
+        modifier = Modifier.fillMaxWidth().toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 

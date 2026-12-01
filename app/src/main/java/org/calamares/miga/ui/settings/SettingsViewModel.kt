@@ -1,5 +1,7 @@
 package org.calamares.miga.ui.settings
 
+import org.calamares.miga.data.backup.BackupContents
+import org.calamares.miga.data.backup.LibraryBackup
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.combine
 import org.calamares.miga.data.model.ContentKind
@@ -95,15 +97,7 @@ class SettingsViewModel(
     fun exportLibrary(context: Context, destination: Uri, password: CharArray?, contents: BackupContents, onDone: (String) -> Unit) {
         viewModelScope.launch {
             val message = try {
-                val books = repository.books.getAllRecipeBooksOnce().filter { book ->
-                    (contents.serverBooks || book.syncConnectionId == null) && (contents.packs || book.packId == null)
-                }
-                val bookIds = books.map { it.id }.toSet()
-                val recipes = repository.getAllRecipesOnce().filter { it.recipeBookId in bookIds }
-                val templates = repository.shopping.observeShoppingTemplates().first()
-                val stores = repository.shopping.observeShoppingStores().first()
-                val settings = if (contents.settings) settingsRepository.exportForBackup() else null
-                RecipeExporter.exportLibrary(context, destination, books, recipes, templates, stores, settings, password)
+                LibraryBackup.write(context, destination, contents, password)
                 L10n.str(if (password != null) R.string.backup_exported_encrypted else R.string.backup_exported)
             } catch (e: CancellationException) {
                 throw e

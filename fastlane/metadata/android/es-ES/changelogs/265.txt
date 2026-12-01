@@ -1,8 +1,9 @@
 Novedades de la versión 1.1.7:
-• Al actualizar vuelven a salir las novedades, aunque abras Miga desde el widget.
-• Favoritos: desliza a los lados para cambiar de sección.
-• Compra: un producto repetido se junta («Peras» + «2 kg de peras»).
-• Widgets con los colores del tema y lista vacía más clara.
+• Copia de seguridad automática (diaria, semanal o mensual) en la carpeta que elijas.
+• Vuelven a salir las novedades al actualizar, aunque abras Miga desde el widget.
+• Favoritos: desliza para cambiar de sección.
+• Compra: los productos repetidos se juntan.
+• Widgets con los colores del tema.
 • Guisos de carne o pescado van a Guisos.
 • Limpiar arregla títulos sacados de redes.
-• Mejor con TalkBack y con letra grande.
+• Mejor con TalkBack y letra grande.
