@@ -9,6 +9,7 @@ import org.calamares.miga.data.local.entity.ShoppingListItemEntity
 import org.calamares.miga.data.local.entity.ShoppingStoreEntity
 import org.calamares.miga.data.local.entity.ShoppingTemplateEntity
 import org.calamares.miga.data.model.Ingredient
+import org.calamares.miga.data.model.ShoppingMerge
 import org.calamares.miga.data.model.ProductInfo
 import org.calamares.miga.data.model.ProductInfoCodec
 import org.calamares.miga.data.model.DEFAULT_SHOPPING_LIST_NAME
@@ -113,9 +114,10 @@ class ShoppingRepository internal constructor(
         }
 
     /**
-     * Adds ingredients (from one or several recipes) to the current list. An entry is merged with
-     * an existing one with the same normalised name and unit when both have a quantity; otherwise a
-     * new row is inserted.
+     * Adds ingredients (from one or several recipes) to the current list, joined with the pending
+     * rows of the same name (see [ShoppingMerge]): amounts in the same unit are added, an amount
+     * goes to a row without one, an item without amount already on the list is not repeated; a
+     * new row otherwise.
      */
     suspend fun addIngredientsToShoppingList(ingredients: List<Ingredient>, recordHistory: Boolean = false, listUid: String? = null) {
         addIngredientsToShoppingListInTransaction(ingredients, recordHistory, listUid)
@@ -132,11 +134,16 @@ class ShoppingRepository internal constructor(
                 if (trimmedName.isEmpty()) return@forEach
                 val normalized = trimmedName.lowercase()
                 val trimmedUnit = ingredient.unit?.trim()?.takeIf { it.isNotBlank() }
-                val existing = if (ingredient.quantity != null) shoppingListDao.findMergeable(listUid, normalized, trimmedUnit) else null
-                if (existing != null) {
-                    shoppingListDao.update(
-                        existing.copy(quantity = (existing.quantity ?: 0.0) + (ingredient.quantity ?: 0.0), updatedAt = now, updatedBy = author, syncDirty = true)
-                    )
+                val pending = shoppingListDao.findPendingByName(listUid, normalized)
+                val decision = ShoppingMerge.decide(pending.map { ShoppingMerge.Row(it.id, it.quantity, it.unit) }, ingredient.quantity, trimmedUnit)
+                val target = (decision as? ShoppingMerge.Decision.SetAmount)?.id ?: (decision as? ShoppingMerge.Decision.Add)?.id
+                val row = pending.firstOrNull { it.id == target }
+                if (decision == ShoppingMerge.Decision.Nothing) {
+                    // Already on the list: nothing to add.
+                } else if (row != null && decision is ShoppingMerge.Decision.Add) {
+                    shoppingListDao.update(row.copy(quantity = decision.quantity, updatedAt = now, updatedBy = author, syncDirty = true))
+                } else if (row != null && decision is ShoppingMerge.Decision.SetAmount) {
+                    shoppingListDao.update(row.copy(quantity = decision.quantity, unit = decision.unit, updatedAt = now, updatedBy = author, syncDirty = true))
                 } else {
                     shoppingListDao.insert(
                         ShoppingListItemEntity(
