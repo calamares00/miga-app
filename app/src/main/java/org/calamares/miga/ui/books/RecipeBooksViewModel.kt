@@ -3,6 +3,7 @@ package org.calamares.miga.ui.books
 import org.calamares.miga.data.remote.AppUpdateClient
 import org.calamares.miga.data.remote.AppInstallSource
 import org.calamares.miga.data.update.TesterThanks
+import org.calamares.miga.data.update.WhatsNew
 import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
 import org.calamares.miga.data.repository.RecipeBookNotEmptyException
@@ -33,7 +34,6 @@ import org.calamares.miga.ui.packs.PackInstaller
 import org.calamares.miga.data.remote.PackEntryDto
 import org.calamares.miga.crash.CrashReporter
 import org.calamares.miga.data.local.SettingsRepository
-import org.calamares.miga.data.model.ChangelogParser
 import org.calamares.miga.data.model.RecipeBookSummary
 import org.calamares.miga.data.model.RecipeListViewMode
 import org.calamares.miga.data.update.AvailableUpdate
@@ -49,7 +49,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-data class ChangelogAnnouncement(val versionName: String, val entries: List<String>)
 
 class RecipeBooksViewModel(
     private val repository: RecipeRepository,
@@ -407,9 +406,6 @@ class RecipeBooksViewModel(
         viewModelScope.launch { settingsRepository.setRecipeBookListViewMode(mode) }
     }
 
-    private val _changelogAnnouncement = MutableStateFlow<ChangelogAnnouncement?>(null)
-    val changelogAnnouncement: StateFlow<ChangelogAnnouncement?> = _changelogAnnouncement
-
     /**
      * Report of the last uncaught crash (see CrashReporter), if any. Local only; nothing is sent.
      */
@@ -489,29 +485,8 @@ class RecipeBooksViewModel(
 
     init {
         viewModelScope.launch {
-            val lastSeen = settingsRepository.observeLastSeenVersionCode().first()
-            val current = BuildConfig.VERSION_CODE
-            // Decided once: an install that had already run Miga before this logic came from the
-            // closed beta; a new one, by the version it starts with.
-            if (settingsRepository.isBetaTester() == null) {
-                settingsRepository.setBetaTester(lastSeen != 0 || TesterThanks.isTester(BuildConfig.VERSION_NAME))
-            }
-            if (lastSeen == 0) {
-                // First run of this logic (fresh install, or update from a version without the
-                // in-app changelog): nothing to show yet, just start recording the last seen
-                // version.
-                settingsRepository.setLastSeenVersionCode(current)
-            } else if (lastSeen < current) {
-                // The items of every version since the last one seen, without their "What's new in
-                // x.y.z" line: the dialog title already names the version.
-                val entries = (lastSeen + 1..current).flatMap { code ->
-                    settingsRepository.readChangelog(code)?.let { ChangelogParser.parse(code, it).items }.orEmpty()
-                }
-                if (entries.isNotEmpty()) {
-                    _changelogAnnouncement.value = ChangelogAnnouncement(BuildConfig.VERSION_NAME, entries)
-                }
-                settingsRepository.setLastSeenVersionCode(current)
-            }
+            // Normally already done by the app (see MigaNavHost); waits for it otherwise.
+            WhatsNew.load(settingsRepository, BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME)
             versionsRecorded.complete(Unit)
         }
     }
@@ -529,9 +504,5 @@ class RecipeBooksViewModel(
                 syncEngine.syncConnection(context, connection.id)
             }
         }
-    }
-
-    fun dismissChangelogAnnouncement() {
-        _changelogAnnouncement.value = null
     }
 }

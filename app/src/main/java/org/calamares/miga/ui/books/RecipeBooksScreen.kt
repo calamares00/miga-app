@@ -111,6 +111,7 @@ import androidx.compose.material.icons.outlined.Lightbulb
 import org.calamares.miga.data.tips.CookingTips
 import org.calamares.miga.data.tips.tipOfTheDay
 import org.calamares.miga.ui.tips.TipOfTheDayCard
+import org.calamares.miga.data.update.WhatsNew
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -130,7 +131,8 @@ fun RecipeBooksScreen(
         if (loadedBooks != null) StartupGate.contentReady()
     }
     val aiReady by viewModel.aiReady.collectAsStateWithLifecycle()
-    val changelogAnnouncement by viewModel.changelogAnnouncement.collectAsStateWithLifecycle()
+    // Shown by the app over any screen (see WhatsNew); the notices here wait for it.
+    val changelogAnnouncement by WhatsNew.pending.collectAsStateWithLifecycle()
     val crashReport by viewModel.crashReport.collectAsStateWithLifecycle()
     val testerThanks by viewModel.testerThanks.collectAsStateWithLifecycle()
     val availableUpdate by viewModel.availableUpdate.collectAsStateWithLifecycle()
@@ -536,32 +538,6 @@ fun RecipeBooksScreen(
             else listOf(ShareAction.SEND_FILE, ShareAction.LINK),
             onAction = { action -> viewModel.shareSelectedAs(context, action) },
             onDismiss = { showShareSheet = false }
-        )
-    }
-
-    changelogAnnouncement?.let { announcement ->
-        AlertDialog(
-            onDismissRequest = { viewModel.dismissChangelogAnnouncement() },
-            title = { Text(L10n.str(R.string.whats_new_version_x, announcement.versionName)) },
-            text = {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 400.dp)
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    announcement.entries.forEach { entry ->
-                        Text(
-                            "• $entry",
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(bottom = 8.dp)
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { viewModel.dismissChangelogAnnouncement() }) { Text(L10n.str(R.string.got)) }
-            }
         )
     }
 

@@ -2,6 +2,14 @@ package org.calamares.miga.ui.navigation
 
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import org.calamares.miga.BuildConfig
+import org.calamares.miga.data.update.ChangelogAnnouncement
+import org.calamares.miga.data.update.WhatsNew
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.MaterialTheme
 import android.widget.Toast
 import org.calamares.miga.ui.detail.BulkPolishScreen
 import org.calamares.miga.ui.favorites.FavoritesTab
@@ -234,6 +242,11 @@ fun MigaNavHost(initialRoute: String? = null) {
     val settingsRepository = (context.applicationContext as MigaApp).settingsRepository
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
 
+    // What's new after an update, over whichever screen Miga opens on (see WhatsNew).
+    LaunchedEffect(Unit) { WhatsNew.load(settingsRepository, BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME) }
+    val whatsNew by WhatsNew.pending.collectAsStateWithLifecycle()
+    val whatsNewScope = rememberCoroutineScope()
+
     /**
      * Text shared to Miga or the widget button: go to the shopping tab, which consumes the event.
      */
@@ -403,6 +416,37 @@ fun MigaNavHost(initialRoute: String? = null) {
         }
         FileExportHost()
     }
+    whatsNew?.let { announcement ->
+        WhatsNewDialog(announcement) { whatsNewScope.launch { WhatsNew.dismiss(settingsRepository) } }
+    }
+}
+
+/** The release notes of the versions installed since the last one seen. */
+@Composable
+private fun WhatsNewDialog(announcement: ChangelogAnnouncement, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(L10n.str(R.string.whats_new_version_x, announcement.versionName)) },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 400.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                announcement.entries.forEach { entry ->
+                    Text(
+                        "• $entry",
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(L10n.str(R.string.got)) }
+        }
+    )
 }
 
 /** Every destination of the app. */
