@@ -1217,6 +1217,9 @@
     <string name="cleanup_reason_unused">"Sin usar"</string>
     <string name="cleanup_reason_basic">"Utensilio básico: no hace falta como equipamiento"</string>
     <string name="cleanup_section_delete">"Eliminar (%1$d)"</string>
+    <string name="cleanup_titles">"Títulos de recetas"</string>
+    <string name="cleanup_titles_desc">"Recetas con el texto de una publicación como nombre en vez del plato."</string>
+    <string name="cleanup_titles_category_x">"Categoría: %1$s"</string>
     <string name="cleanup_tick_all">"Marcar todo"</string>
     <string name="cleanup_untick_all">"Desmarcar todo"</string>
     <string name="cleanup_from_ai">"Sugerido por el asistente"</string>
@@ -2192,5 +2195,13 @@
         <item quantity="one">"%1$d no lo había"</item>
         <item quantity="many">"%1$d no los había"</item>
         <item quantity="other">"%1$d no los había"</item>
+    </plurals>
+    <plurals name="cleanup_titles_fix_n">
+        <item quantity="one">"Arreglar %1$d título"</item>
+        <item quantity="other">"Arreglar %1$d títulos"</item>
+    </plurals>
+    <plurals name="cleanup_titles_fixed_n">
+        <item quantity="one">"%1$d título arreglado"</item>
+        <item quantity="other">"%1$d títulos arreglados"</item>
     </plurals>
 </resources>

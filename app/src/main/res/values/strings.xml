@@ -1186,6 +1186,9 @@
     <string name="cleanup_reason_unused">"Unused"</string>
     <string name="cleanup_reason_basic">"Kitchen basic: not needed as equipment"</string>
     <string name="cleanup_section_delete">"Delete (%1$d)"</string>
+    <string name="cleanup_titles">"Recipe titles"</string>
+    <string name="cleanup_titles_desc">"Recipes named after a social media post rather than the dish."</string>
+    <string name="cleanup_titles_category_x">"Category: %1$s"</string>
     <string name="cleanup_tick_all">"Tick all"</string>
     <string name="cleanup_untick_all">"Untick all"</string>
     <string name="cleanup_from_ai">"Suggested by the assistant"</string>
@@ -2117,5 +2120,13 @@
     <plurals name="out_of_stock_x">
         <item quantity="one">"%1$d they didn't have"</item>
         <item quantity="other">"%1$d they didn't have"</item>
+    </plurals>
+    <plurals name="cleanup_titles_fix_n">
+        <item quantity="one">"Fix %1$d title"</item>
+        <item quantity="other">"Fix %1$d titles"</item>
+    </plurals>
+    <plurals name="cleanup_titles_fixed_n">
+        <item quantity="one">"%1$d title fixed"</item>
+        <item quantity="other">"%1$d titles fixed"</item>
     </plurals>
 </resources>

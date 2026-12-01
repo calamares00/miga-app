@@ -40,6 +40,10 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -69,6 +73,8 @@ import org.calamares.miga.data.content.CategoryAssignment
 import org.calamares.miga.data.content.CleanupAction
 import org.calamares.miga.data.content.CleanupProposal
 import org.calamares.miga.data.content.ContentCleanup
+import org.calamares.miga.data.content.RecipeTitleCleanup
+import org.calamares.miga.data.content.TitleFix
 import org.calamares.miga.data.content.suggestContentCleanup
 import org.calamares.miga.data.local.SettingsRepository
 import org.calamares.miga.data.model.ContentItem
@@ -95,7 +101,12 @@ data class CleanupUiState(
     val aiIncomplete: Boolean = false,
     val applying: Boolean = false,
     /** Set once applied: what was done, and how to undo it. */
-    val done: CleanupDone? = null
+    val done: CleanupDone? = null,
+    /** Recipes titled with a post's caption (see RecipeTitleCleanup). */
+    val titleFixes: List<TitleFix> = emptyList(),
+    val tickedTitles: Set<Long> = emptySet(),
+    /** Names and categories before the last titles fixed, to undo; null when there is nothing to undo. */
+    val titlesUndo: List<RecipeRepository.RecipeRename>? = null
 )
 
 data class CleanupDone(val merged: Int, val renamed: Int, val split: Int, val deleted: Int, val snapshot: ContentSnapshot, val undone: Boolean = false)
@@ -119,16 +130,60 @@ class ContentCleanupViewModel(
             val (lists, shoppingNames) = repository.contentForCleanup()
             content = lists
             val proposals = ContentCleanup.propose(lists, language, shoppingNames, repository.recipesForCleanup())
+            val titles = RecipeTitleCleanup.propose(repository.recipesForTitleCleanup(), lists[ContentKind.CATEGORY].orEmpty().map { it.name })
             _state.value = CleanupUiState(
                 scanning = false,
                 proposals = proposals,
-                ticked = proposals.filter { it.recommended }.map { it.key }.toSet()
+                ticked = proposals.filter { it.recommended }.map { it.key }.toSet(),
+                titleFixes = titles,
+                tickedTitles = titles.map { it.recipeId }.toSet()
             )
         }
     }
 
     fun toggle(proposal: CleanupProposal) = _state.update { state ->
         state.copy(ticked = if (proposal.key in state.ticked) state.ticked - proposal.key else state.ticked + proposal.key)
+    }
+
+    fun toggleTitle(fix: TitleFix) = _state.update { state ->
+        state.copy(tickedTitles = if (fix.recipeId in state.tickedTitles) state.tickedTitles - fix.recipeId else state.tickedTitles + fix.recipeId)
+    }
+
+    fun toggleAllTitles() = _state.update { state ->
+        val all = state.titleFixes.map { it.recipeId }.toSet()
+        state.copy(tickedTitles = if (state.tickedTitles.containsAll(all)) emptySet() else all)
+    }
+
+    /** Renames the ticked recipes (and moves them to their new category), keeping how to undo it. */
+    fun fixTitles() {
+        val state = _state.value
+        val chosen = state.titleFixes.filter { it.recipeId in state.tickedTitles }
+        if (chosen.isEmpty() || state.applying) return
+        _state.update { it.copy(applying = true) }
+        viewModelScope.launch {
+            repository.renameRecipes(chosen.map { RecipeRepository.RecipeRename(it.recipeId, it.newName, it.newCategory ?: it.oldCategory) })
+            _state.update { current ->
+                current.copy(
+                    applying = false,
+                    titleFixes = current.titleFixes - chosen.toSet(),
+                    tickedTitles = current.tickedTitles - chosen.map { it.recipeId }.toSet(),
+                    titlesUndo = chosen.map { RecipeRepository.RecipeRename(it.recipeId, it.oldName, it.oldCategory) }
+                )
+            }
+            undoneTitles = chosen
+        }
+    }
+
+    /** The titles fixed last, offered again if they are undone. */
+    private var undoneTitles: List<TitleFix> = emptyList()
+
+    fun undoTitles() {
+        val undo = _state.value.titlesUndo ?: return
+        viewModelScope.launch {
+            repository.renameRecipes(undo)
+            _state.update { it.copy(titlesUndo = null, titleFixes = it.titleFixes + undoneTitles) }
+            undoneTitles = emptyList()
+        }
     }
 
     /** Ticks every proposal of [action], or unticks them all when they already are. */
@@ -296,7 +351,18 @@ fun ContentCleanupScreen(viewModel: ContentCleanupViewModel, onBack: () -> Unit)
                         }
                     }
                 }
-                if (state.proposals.isEmpty()) {
+                if (state.titleFixes.isNotEmpty() || state.titlesUndo != null) {
+                    item(key = "titles") {
+                        TitleFixes(
+                            state = state,
+                            onToggle = viewModel::toggleTitle,
+                            onToggleAll = viewModel::toggleAllTitles,
+                            onFix = viewModel::fixTitles,
+                            onUndo = viewModel::undoTitles
+                        )
+                    }
+                }
+                if (state.proposals.isEmpty() && state.titleFixes.isEmpty()) {
                     item(key = "clean") {
                         Column(
                             modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
@@ -332,6 +398,75 @@ fun ContentCleanupScreen(viewModel: ContentCleanupViewModel, onBack: () -> Unit)
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * Recipes titled with a post's caption: each with its new name (and category), ticked, fixed with
+ * their own button and undone the same way. Apart from the labels below, which are applied together.
+ */
+@Composable
+private fun TitleFixes(
+    state: CleanupUiState,
+    onToggle: (TitleFix) -> Unit,
+    onToggleAll: () -> Unit,
+    onFix: () -> Unit,
+    onUndo: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(L10n.str(R.string.cleanup_titles), style = MaterialTheme.typography.titleMedium)
+                Text(L10n.str(R.string.cleanup_titles_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (state.titleFixes.size > 1) {
+                TextButton(onClick = onToggleAll) {
+                    Text(L10n.str(if (state.tickedTitles.size == state.titleFixes.size) R.string.cleanup_untick_all else R.string.cleanup_tick_all))
+                }
+            }
+        }
+        state.titleFixes.forEach { fix ->
+            val ticked = fix.recipeId in state.tickedTitles
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier.fillMaxWidth().toggleable(value = ticked, role = Role.Checkbox, onValueChange = { onToggle(fix) })
+            ) {
+                Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = ticked, onCheckedChange = null, modifier = Modifier.padding(horizontal = 12.dp))
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("«${fix.newName}»", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                        Text(
+                            fix.oldName,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            textDecoration = TextDecoration.LineThrough
+                        )
+                        fix.newCategory?.let {
+                            Text(L10n.str(R.string.cleanup_titles_category_x, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (state.titleFixes.isNotEmpty()) {
+                FilledTonalButton(onClick = onFix, enabled = state.tickedTitles.isNotEmpty() && !state.applying) {
+                    ButtonContent(Icons.Filled.DriveFileRenameOutline, L10n.plural(R.plurals.cleanup_titles_fix_n, state.tickedTitles.size))
+                }
+            }
+            state.titlesUndo?.let { undo ->
+                OutlinedButton(onClick = onUndo) { ButtonContent(Icons.AutoMirrored.Filled.Undo, L10n.str(R.string.undo)) }
+                Text(
+                    L10n.plural(R.plurals.cleanup_titles_fixed_n, undo.size),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.align(Alignment.CenterVertically)
+                )
             }
         }
     }
