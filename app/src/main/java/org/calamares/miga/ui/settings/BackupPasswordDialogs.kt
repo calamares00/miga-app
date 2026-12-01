@@ -1,5 +1,8 @@
 package org.calamares.miga.ui.settings
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
+import org.calamares.miga.data.backup.BackupContents
 import org.calamares.miga.ui.components.SecretField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -155,22 +158,19 @@ fun ExportBackupDialog(onConfirm: (password: CharArray?, contents: BackupContent
     )
 }
 
-/** What the full backup includes besides the user's own books, chosen in [ExportBackupDialog]. All on by default. */
-data class BackupContents(
-    val serverBooks: Boolean = true,
-    val packs: Boolean = true,
-    val settings: Boolean = true
-)
 
 @Composable
 private fun BackupContentSwitch(title: String, explanation: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+    ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(explanation, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(modifier = Modifier.width(8.dp))
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 

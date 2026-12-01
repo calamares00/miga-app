@@ -1032,6 +1032,33 @@
     <string name="couldnt_export_x">"No se pudo exportar: %1$s"</string>
     <string name="backup_protect_with_password">"Proteger con contraseña"</string>
     <string name="backup_protect_explanation">"Cifra la copia (AES-256) para que solo pueda abrirse con tu contraseña."</string>
+    <string name="auto_backup">"Copia automática"</string>
+    <string name="auto_backup_switch">"Hacer copias automáticas"</string>
+    <string name="auto_backup_switch_desc">"Una copia completa en la carpeta que elijas, sin tener que acordarte. Elige una carpeta que sincronice tu app de la nube para tenerla también fuera del móvil."</string>
+    <string name="auto_backup_folder">"Carpeta"</string>
+    <string name="auto_backup_folder_unknown">"Carpeta no disponible"</string>
+    <string name="auto_backup_change">"Cambiar"</string>
+    <string name="auto_backup_frequency">"Cada cuánto"</string>
+    <string name="auto_backup_daily">"Diaria"</string>
+    <string name="auto_backup_weekly">"Semanal"</string>
+    <string name="auto_backup_monthly">"Mensual"</string>
+    <string name="auto_backup_keep">"Copias que se guardan"</string>
+    <string name="auto_backup_keep_desc">"Al guardar una nueva se borran las copias automáticas más antiguas. Tus otras copias de la carpeta no se tocan."</string>
+    <string name="auto_backup_password_desc">"Las cifra (AES-256). Miga guarda la contraseña cifrada solo en este móvil, para poder hacer las copias sola."</string>
+    <string name="auto_backup_password_warning">"Apúntala: la necesitarás para restaurar una copia en otro móvil y nadie puede recuperarla."</string>
+    <string name="auto_backup_save">"Guardar"</string>
+    <string name="auto_backup_password_not_saved">"Este móvil no ha podido guardar la contraseña de forma segura: las copias siguen sin contraseña."</string>
+    <string name="auto_backup_folder_not_allowed">"Miga no puede conservar el acceso a esa carpeta. Elige otra."</string>
+    <string name="auto_backup_now">"Hacer copia ahora"</string>
+    <string name="auto_backup_running">"Haciendo copia…"</string>
+    <string name="auto_backup_never">"Todavía no hay ninguna copia automática"</string>
+    <string name="auto_backup_last_x">"Última copia: %1$s"</string>
+    <string name="auto_backup_last_error_x">"La última copia falló: %1$s"</string>
+    <string name="auto_backup_channel">"Copias de seguridad"</string>
+    <string name="auto_backup_failed">"La copia automática ha fallado"</string>
+    <string name="auto_backup_error_no_folder">"No hay carpeta elegida"</string>
+    <string name="auto_backup_error_folder_access">"Miga ya no tiene acceso a la carpeta. Vuelve a elegirla en Ajustes › Copia de seguridad."</string>
+    <string name="auto_backup_error_password">"La contraseña no se puede leer en este móvil. Vuelve a ponerla en Ajustes › Copia de seguridad."</string>
     <string name="backup_include">"Qué incluir"</string>
     <string name="backup_include_server_books">"Libros del servidor"</string>
     <string name="backup_include_server_books_explanation">"Los libros sincronizados. Si no los incluyes, vuelven al conectar de nuevo el servidor."</string>
@@ -1217,6 +1244,11 @@
     <string name="cleanup_reason_unused">"Sin usar"</string>
     <string name="cleanup_reason_basic">"Utensilio básico: no hace falta como equipamiento"</string>
     <string name="cleanup_section_delete">"Eliminar (%1$d)"</string>
+    <string name="book_cover_use_photo">"Usar esta foto de portada"</string>
+    <string name="view_photo_full_screen">"ver la foto a pantalla completa"</string>
+    <string name="cleanup_titles">"Títulos de recetas"</string>
+    <string name="cleanup_titles_desc">"Recetas con el texto de una publicación como nombre en vez del plato."</string>
+    <string name="cleanup_titles_category_x">"Categoría: %1$s"</string>
     <string name="cleanup_tick_all">"Marcar todo"</string>
     <string name="cleanup_untick_all">"Desmarcar todo"</string>
     <string name="cleanup_from_ai">"Sugerido por el asistente"</string>
@@ -2169,6 +2201,8 @@
     <string name="widget_list_open_in_app">"La que esté abierta en la app"</string>
     <string name="widget_shared">"Compartida"</string>
     <string name="widget_lists_shared">"👥 Tus listas están compartidas: el widget lo indica y lo que añadan los demás aparece en él."</string>
+    <string name="widget_list_empty">"Todavía no hay nada en la lista"</string>
+    <string name="widget_list_add">"Añadir"</string>
     <string name="widget_background">"Fondo"</string>
     <string name="widget_follow_app">"Como la app"</string>
     <string name="widget_opacity">"Opacidad"</string>
@@ -2181,7 +2215,6 @@
     <string name="widget_show_trolley">"Mostrar lo que ya está en el carrito"</string>
     <string name="widget_done">"Hecho"</string>
     <string name="unlock_miga_to_see_list">"El bloqueo está activado: abre Miga para ver la lista."</string>
-    <string name="list_is_empty_tap_add">"La lista está vacía. Toca + para añadir."</string>
     <plurals name="x_left">
         <item quantity="one">"Queda %1$d"</item>
         <item quantity="many">"Quedan %1$d"</item>
@@ -2191,5 +2224,15 @@
         <item quantity="one">"%1$d no lo había"</item>
         <item quantity="many">"%1$d no los había"</item>
         <item quantity="other">"%1$d no los había"</item>
+    </plurals>
+    <plurals name="cleanup_titles_fix_n">
+        <item quantity="one">"Arreglar %1$d título"</item>
+        <item quantity="many">"Arreglar %1$d títulos"</item>
+        <item quantity="other">"Arreglar %1$d títulos"</item>
+    </plurals>
+    <plurals name="cleanup_titles_fixed_n">
+        <item quantity="one">"%1$d título arreglado"</item>
+        <item quantity="many">"%1$d títulos arreglados"</item>
+        <item quantity="other">"%1$d títulos arreglados"</item>
     </plurals>
 </resources>

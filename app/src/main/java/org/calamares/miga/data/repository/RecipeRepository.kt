@@ -7,6 +7,8 @@ import kotlinx.coroutines.CoroutineScope
 import org.calamares.miga.data.content.CleanupProposal
 import org.calamares.miga.data.content.CleanupAction
 import org.calamares.miga.data.content.RecipeBrief
+import org.calamares.miga.data.content.RecipeTitleCleanup
+import org.calamares.miga.data.model.toDraft
 import org.calamares.miga.data.model.ContentItem
 import org.calamares.miga.data.model.ContentKind
 import org.calamares.miga.data.model.RecipeCategories
@@ -495,6 +497,24 @@ class RecipeRepository(
             contentDao.shoppingNames().map { it.trim().lowercase() }.toSet()
 
     /** The recipes that have a category, with their ingredients, to split categories by dish. */
+    /** Every recipe, briefly, for [RecipeTitleCleanup]. */
+    suspend fun recipesForTitleCleanup(): List<RecipeTitleCleanup.Brief> =
+        getAllRecipesOnce().map { recipe ->
+            RecipeTitleCleanup.Brief(recipe.id, recipe.name, recipe.categoryName, recipe.ingredientGroups.flatMap { group -> group.ingredients.map { it.name } })
+        }
+
+    /** A recipe's name and category to set (see [RecipeTitleCleanup]); used to undo too. */
+    data class RecipeRename(val id: Long, val name: String, val categoryName: String?)
+
+    /** Sets the name and category of each recipe in [renames]. */
+    suspend fun renameRecipes(renames: List<RecipeRename>) {
+        val byId = renames.associateBy { it.id }
+        getAllRecipesOnce().filter { it.id in byId }.forEach { recipe ->
+            val rename = byId.getValue(recipe.id)
+            saveRecipe(recipe.toDraft().copy(name = rename.name, categoryName = rename.categoryName))
+        }
+    }
+
     suspend fun recipesForCleanup(): List<RecipeBrief> {
         val ingredients = contentDao.ingredientsOfCategorisedRecipes().groupBy({ it.recipeId }, { it.name })
         return contentDao.categorisedRecipes().map { RecipeBrief(it.id, it.name, it.categoryId, ingredients[it.id].orEmpty()) }

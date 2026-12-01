@@ -4,7 +4,6 @@
     <string name="changelog_assets_dir">changelogs-en</string>
     <string name="app_name" translatable="false">Miga</string>
     <string name="widget_shopping_icon" translatable="false">"🛒"</string>
-    <string name="widget_shopping_add_symbol" translatable="false">"＋"</string>
     <string name="widget_shopping_label">Add to shopping list</string>
     <string name="open_language_picker">"Open language picker"</string>
     <string name="open_model_picker">"Open model picker"</string>
@@ -1010,6 +1009,33 @@
     <string name="couldnt_export_x">"Couldn\'t export: %1$s"</string>
     <string name="backup_protect_with_password">"Protect with a password"</string>
     <string name="backup_protect_explanation">"Encrypts the backup (AES-256) so only your password can open it."</string>
+    <string name="auto_backup">"Automatic backup"</string>
+    <string name="auto_backup_switch">"Back up automatically"</string>
+    <string name="auto_backup_switch_desc">"A full backup in the folder you choose, without having to remember. Pick a folder your cloud app syncs to keep it off the phone too."</string>
+    <string name="auto_backup_folder">"Folder"</string>
+    <string name="auto_backup_folder_unknown">"Folder not available"</string>
+    <string name="auto_backup_change">"Change"</string>
+    <string name="auto_backup_frequency">"How often"</string>
+    <string name="auto_backup_daily">"Daily"</string>
+    <string name="auto_backup_weekly">"Weekly"</string>
+    <string name="auto_backup_monthly">"Monthly"</string>
+    <string name="auto_backup_keep">"Backups to keep"</string>
+    <string name="auto_backup_keep_desc">"Older automatic backups are deleted once a new one is saved. Your own backups in the folder are never touched."</string>
+    <string name="auto_backup_password_desc">"Encrypts them (AES-256). Miga keeps the password encrypted on this phone only, to back up on its own."</string>
+    <string name="auto_backup_password_warning">"Write it down: you will need it to restore a backup on another phone, and nobody can recover it."</string>
+    <string name="auto_backup_save">"Save"</string>
+    <string name="auto_backup_password_not_saved">"This phone could not keep the password safely: the backups stay without password."</string>
+    <string name="auto_backup_folder_not_allowed">"Miga cannot keep access to that folder. Choose another one."</string>
+    <string name="auto_backup_now">"Back up now"</string>
+    <string name="auto_backup_running">"Backing up…"</string>
+    <string name="auto_backup_never">"No automatic backup yet"</string>
+    <string name="auto_backup_last_x">"Last backup: %1$s"</string>
+    <string name="auto_backup_last_error_x">"The last backup failed: %1$s"</string>
+    <string name="auto_backup_channel">"Backups"</string>
+    <string name="auto_backup_failed">"The automatic backup failed"</string>
+    <string name="auto_backup_error_no_folder">"No folder chosen"</string>
+    <string name="auto_backup_error_folder_access">"Miga no longer has access to the folder. Choose it again in Settings › Backup."</string>
+    <string name="auto_backup_error_password">"The password cannot be read on this phone. Set it again in Settings › Backup."</string>
     <string name="backup_include">"What to include"</string>
     <string name="backup_include_server_books">"Server books"</string>
     <string name="backup_include_server_books_explanation">"Synced books. Left out, they come back when you connect the server again."</string>
@@ -1187,6 +1213,11 @@
     <string name="cleanup_reason_unused">"Unused"</string>
     <string name="cleanup_reason_basic">"Kitchen basic: not needed as equipment"</string>
     <string name="cleanup_section_delete">"Delete (%1$d)"</string>
+    <string name="book_cover_use_photo">"Use this photo as the cover"</string>
+    <string name="view_photo_full_screen">"view the photo full screen"</string>
+    <string name="cleanup_titles">"Recipe titles"</string>
+    <string name="cleanup_titles_desc">"Recipes named after a social media post rather than the dish."</string>
+    <string name="cleanup_titles_category_x">"Category: %1$s"</string>
     <string name="cleanup_tick_all">"Tick all"</string>
     <string name="cleanup_untick_all">"Untick all"</string>
     <string name="cleanup_from_ai">"Suggested by the assistant"</string>
@@ -2097,6 +2128,8 @@
     <string name="widget_list_open_in_app">"The one open in the app"</string>
     <string name="widget_shared">"Shared"</string>
     <string name="widget_lists_shared">"👥 Your lists are shared: the widget shows it and what others add appears in it."</string>
+    <string name="widget_list_empty">"Nothing on the list yet"</string>
+    <string name="widget_list_add">"Add"</string>
     <string name="widget_background">"Background"</string>
     <string name="widget_follow_app">"Like the app"</string>
     <string name="widget_opacity">"Opacity"</string>
@@ -2109,7 +2142,6 @@
     <string name="widget_show_trolley">"Show what is in the trolley"</string>
     <string name="widget_done">"Done"</string>
     <string name="unlock_miga_to_see_list">"The app lock is on: open Miga to see the list."</string>
-    <string name="list_is_empty_tap_add">"The list is empty. Tap + to add items."</string>
     <plurals name="x_left">
         <item quantity="one">"%1$d left"</item>
         <item quantity="other">"%1$d left"</item>
@@ -2117,5 +2149,13 @@
     <plurals name="out_of_stock_x">
         <item quantity="one">"%1$d they didn't have"</item>
         <item quantity="other">"%1$d they didn't have"</item>
+    </plurals>
+    <plurals name="cleanup_titles_fix_n">
+        <item quantity="one">"Fix %1$d title"</item>
+        <item quantity="other">"Fix %1$d titles"</item>
+    </plurals>
+    <plurals name="cleanup_titles_fixed_n">
+        <item quantity="one">"%1$d title fixed"</item>
+        <item quantity="other">"%1$d titles fixed"</item>
     </plurals>
 </resources>

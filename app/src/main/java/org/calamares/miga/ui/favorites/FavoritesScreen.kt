@@ -59,6 +59,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -87,7 +90,9 @@ import org.calamares.miga.ui.components.openWebLink
 /**
  * The Favourites tab. "Recipes" is the favourite recipes with their search and filters
  * ([recipes], which shows [FavoritesFilterChips] as its header); the other views are the followed
- * channels and profiles and the saved videos and reels.
+ * channels and profiles and the saved videos and reels. One page per view, so a horizontal swipe
+ * moves to the next or previous one, as in the books tab; not while recipes are being selected
+ * ([swipeEnabled]).
  */
 @Composable
 fun FavoritesTab(
@@ -95,11 +100,29 @@ fun FavoritesTab(
     recipes: @Composable (header: @Composable () -> Unit) -> Unit,
     onRecipeClick: (Long) -> Unit,
     onOpenSource: (Long) -> Unit,
-    onImport: (bookId: Long, url: String) -> Unit
+    onImport: (bookId: Long, url: String) -> Unit,
+    swipeEnabled: Boolean = true
 ) {
     val filter by viewModel.filter.collectAsStateWithLifecycle()
     val chips: @Composable () -> Unit = { FavoritesFilterChips(viewModel) }
-    if (filter == FavoritesFilter.RECIPES) recipes(chips) else FavoritesHub(viewModel, chips, onRecipeClick, onOpenSource, onImport)
+    val pager = rememberPagerState(initialPage = filter.ordinal) { FavoritesFilter.entries.size }
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.settledPage }.collect { page -> viewModel.setFilter(FavoritesFilter.entries[page]) }
+    }
+    LaunchedEffect(filter) {
+        if (pager.settledPage != filter.ordinal) pager.animateScrollToPage(filter.ordinal)
+    }
+    HorizontalPager(
+        state = pager,
+        userScrollEnabled = swipeEnabled,
+        verticalAlignment = Alignment.Top,
+        key = { page -> FavoritesFilter.entries[page].name },
+        modifier = Modifier.fillMaxSize()
+    ) { page ->
+        val pageFilter = FavoritesFilter.entries[page]
+        if (pageFilter == FavoritesFilter.RECIPES) recipes(chips)
+        else FavoritesHub(viewModel, pageFilter, chips, onRecipeClick, onOpenSource, onImport)
+    }
 }
 
 /** Todo · Recetas · Canales · Vídeos y reels, with how many there are. */
@@ -128,13 +151,13 @@ fun FavoritesFilterChips(viewModel: FavoritesViewModel) {
 @Composable
 private fun FavoritesHub(
     viewModel: FavoritesViewModel,
+    filter: FavoritesFilter,
     chips: @Composable () -> Unit,
     onRecipeClick: (Long) -> Unit,
     onOpenSource: (Long) -> Unit,
     onImport: (bookId: Long, url: String) -> Unit
 ) {
     val context = LocalContext.current
-    val filter by viewModel.filter.collectAsStateWithLifecycle()
     val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val openSource by viewModel.openSource.collectAsStateWithLifecycle()

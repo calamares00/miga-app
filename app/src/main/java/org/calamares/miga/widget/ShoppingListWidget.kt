@@ -51,9 +51,11 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.padding
 import androidx.glance.material3.ColorProviders
+import androidx.compose.material3.ColorScheme
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextDecoration
+import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import android.util.Log
 import kotlinx.coroutines.CancellationException
@@ -118,17 +120,7 @@ class ShoppingListWidget : GlanceAppWidget() {
         provideContent {
             val style = WidgetStyle.from(currentState<Preferences>())
             val data by remember(style.listUid) { observe(app, style.listUid) }.collectAsState(initial)
-            val light = lightColorSchemeFor(data.colorTheme)
-            val dark = darkColorSchemeFor(data.colorTheme)
-            val theme = if (style.theme == WidgetTheme.APP) {
-                when (data.themeMode) {
-                    ThemeMode.SYSTEM -> WidgetTheme.APP
-                    ThemeMode.LIGHT -> WidgetTheme.LIGHT
-                    ThemeMode.DARK -> WidgetTheme.DARK
-                }
-            } else style.theme
-            val day = if (theme == WidgetTheme.DARK) dark else light
-            val night = if (theme == WidgetTheme.LIGHT) light else dark
+            val (day, night) = widgetColorSchemes(style.theme, data.themeMode, data.colorTheme)
             val alpha = style.opacity / 100f
             val background = ColorProvider(day = day.background.copy(alpha = alpha), night = night.background.copy(alpha = alpha))
             // Tonal buttons that stay a bit more solid than the background, so they read over the
@@ -241,7 +233,7 @@ class ShoppingListWidget : GlanceAppWidget() {
             }
             when {
                 data.locked -> Message(L10n.str(R.string.unlock_miga_to_see_list), scale, GlanceModifier.clickable(openList))
-                lines.isEmpty() -> Message(L10n.str(R.string.list_is_empty_tap_add), scale, GlanceModifier.clickable(openList))
+                lines.isEmpty() -> EmptyList(scale, buttons.add, actionStartActivity(QuickAddActivity.intent(context, data.listUid)))
                 else -> LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
                     items(lines, itemId = { it.key }) { line ->
                         when (line) {
@@ -323,6 +315,40 @@ class ShoppingListWidget : GlanceAppWidget() {
         }
     }
 
+    /** An empty list: a picture, a line and the button to add, in the middle of the widget. */
+    @Composable
+    private fun EmptyList(scale: Float, buttonColor: ColorProvider, add: Action) {
+        Column(
+            modifier = GlanceModifier.fillMaxSize().padding(bottom = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("🛒", style = TextStyle(fontSize = (32 * scale).sp))
+            Text(
+                text = L10n.str(R.string.widget_list_empty),
+                maxLines = 2,
+                style = TextStyle(fontSize = (14 * scale).sp, color = GlanceTheme.colors.onSurfaceVariant, textAlign = TextAlign.Center),
+                modifier = GlanceModifier.padding(top = 4.dp, bottom = 10.dp, start = 8.dp, end = 8.dp)
+            )
+            Row(
+                modifier = GlanceModifier.cornerRadius(20.dp).background(buttonColor).clickable(add).padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Image(
+                    provider = ImageProvider(R.drawable.ic_widget_add),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(GlanceTheme.colors.onPrimaryContainer),
+                    modifier = GlanceModifier.size(18.dp)
+                )
+                Spacer(GlanceModifier.width(6.dp))
+                Text(
+                    L10n.str(R.string.widget_list_add),
+                    style = TextStyle(fontWeight = FontWeight.Medium, fontSize = (14 * scale).sp, color = GlanceTheme.colors.onPrimaryContainer)
+                )
+            }
+        }
+    }
+
     @Composable
     private fun Message(text: String, scale: Float, modifier: GlanceModifier) {
         Text(
@@ -331,6 +357,23 @@ class ShoppingListWidget : GlanceAppWidget() {
             modifier = modifier.fillMaxWidth().padding(top = 12.dp, end = 6.dp)
         )
     }
+}
+
+/**
+ * The colour schemes a widget uses by day and by night: [WidgetTheme.APP] follows the app's theme
+ * setting (and the system's when the app does), light and dark are fixed.
+ */
+internal fun widgetColorSchemes(theme: WidgetTheme, themeMode: ThemeMode, colorTheme: ColorTheme): Pair<ColorScheme, ColorScheme> {
+    val light = lightColorSchemeFor(colorTheme)
+    val dark = darkColorSchemeFor(colorTheme)
+    val chosen = if (theme == WidgetTheme.APP) {
+        when (themeMode) {
+            ThemeMode.SYSTEM -> WidgetTheme.APP
+            ThemeMode.LIGHT -> WidgetTheme.LIGHT
+            ThemeMode.DARK -> WidgetTheme.DARK
+        }
+    } else theme
+    return (if (chosen == WidgetTheme.DARK) dark else light) to (if (chosen == WidgetTheme.LIGHT) light else dark)
 }
 
 /** Header button backgrounds, from the widget's colours and opacity. */
@@ -380,9 +423,9 @@ object ShoppingWidgets {
 
     private suspend fun refresh(context: Context) {
         try {
-            if (GlanceAppWidgetManager(context).getGlanceIds(ShoppingListWidget::class.java).isNotEmpty()) {
-                ShoppingListWidget().updateAll(context)
-            }
+            val manager = GlanceAppWidgetManager(context)
+            if (manager.getGlanceIds(ShoppingListWidget::class.java).isNotEmpty()) ShoppingListWidget().updateAll(context)
+            if (manager.getGlanceIds(QuickAddWidget::class.java).isNotEmpty()) QuickAddWidget().updateAll(context)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

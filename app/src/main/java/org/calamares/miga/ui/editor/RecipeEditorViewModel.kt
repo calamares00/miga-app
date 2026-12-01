@@ -1,7 +1,5 @@
 package org.calamares.miga.ui.editor
 
-import org.calamares.miga.data.model.StepGroup
-import org.calamares.miga.data.model.IngredientGroup
 import org.calamares.miga.data.polish.polishRecipe
 import org.calamares.miga.data.polish.PolishedRecipe
 import org.calamares.miga.data.polish.RecipePolishResult
@@ -81,64 +79,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-
-/** An automatic improvement of a recipe read from the web: what changed and the texts before it. */
-class WebPolish(
-    val changes: List<String>,
-    val name: String,
-    val categoryName: String?,
-    val notes: String,
-    val ingredientGroups: List<IngredientGroup>,
-    val stepGroups: List<StepGroup>
-)
-
-sealed interface VisionState {
-    data object Idle : VisionState
-    data object Loading : VisionState
-    data object Loaded : VisionState
-    /** Several recipes were found in the photos; see [DetectedRecipes]. */
-    data object Choosing : VisionState
-    data class Error(val reason: String) : VisionState
-
-    /** What was imported is a cooking tip, not a recipe: offered for the tips library. */
-    data class TipFound(val tip: FoundTipDto, val source: String) : VisionState
-}
-
-/**
- * More than one complete recipe found in the photos, waiting for the user to choose between one
- * recipe each or a single recipe joining them. [together] is the AI's suggestion; [sourceUris] are
- * the images sent, which the dish photo boxes refer to.
- */
-data class DetectedRecipes(
-    val recipes: List<RecipeVisionResultDto>,
-    val together: Boolean,
-    val sourceUris: List<Uri>,
-    val appContext: Context
-)
-
-private data class IngredientRowSnapshot(val name: String, val quantity: String, val unit: String)
-private data class IngredientGroupSnapshot(val name: String?, val ingredients: List<IngredientRowSnapshot>)
-private data class StepGroupSnapshot(val name: String?, val steps: List<String>)
-private data class PhotoSnapshot(val uri: String, val isCover: Boolean)
-
-private data class EditorSnapshot(
-    val name: String,
-    val categoryName: String?,
-    val difficulty: Difficulty,
-    val prepTimeMinutesText: String,
-    val cookTimeMinutesText: String,
-    val servings: Int,
-    val notes: String,
-    val source: String,
-    val isFavorite: Boolean,
-    val photos: List<PhotoSnapshot>,
-    val ingredientGroups: List<IngredientGroupSnapshot>,
-    val stepGroups: List<StepGroupSnapshot>,
-    val tags: List<String>,
-    val utensils: List<String>,
-    val origin: String = "",
-    val originCountry: String? = null
-)
 
 class RecipeEditorViewModel(
     private val repository: RecipeRepository,

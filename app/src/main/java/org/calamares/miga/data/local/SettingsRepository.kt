@@ -1,5 +1,9 @@
 package org.calamares.miga.data.local
 
+import org.calamares.miga.data.backup.AutoBackupConfig
+import org.calamares.miga.data.backup.AutoBackupStatus
+import org.calamares.miga.data.backup.BackupContents
+import org.calamares.miga.data.backup.BackupFrequency
 import org.calamares.miga.data.tips.ImportedTip
 import org.calamares.miga.data.model.SavedFilter
 import org.calamares.miga.R
@@ -125,6 +129,20 @@ class SettingsRepository(private val context: Context) {
     private val coeliacInSearchKey = booleanPreferencesKey("coeliac_in_search")
     private val portionPlanKey = stringPreferencesKey("portion_plan")
     private val tipOfTheDayClosedKey = longPreferencesKey("tip_of_the_day_closed_day")
+
+    // Automatic backup (see AutoBackupWorker). None of them goes into a backup's settings.
+    private val autoBackupEnabledKey = booleanPreferencesKey("auto_backup_enabled")
+    private val autoBackupFrequencyKey = stringPreferencesKey("auto_backup_frequency")
+    private val autoBackupFolderKey = stringPreferencesKey("auto_backup_folder")
+    private val autoBackupKeepKey = intPreferencesKey("auto_backup_keep")
+    private val autoBackupServerBooksKey = booleanPreferencesKey("auto_backup_server_books")
+    private val autoBackupPacksKey = booleanPreferencesKey("auto_backup_packs")
+    private val autoBackupSettingsKey = booleanPreferencesKey("auto_backup_settings")
+    private val autoBackupPasswordKey = stringPreferencesKey("auto_backup_password")
+    private val autoBackupLastSuccessKey = longPreferencesKey("auto_backup_last_success")
+    private val autoBackupLastFileKey = stringPreferencesKey("auto_backup_last_file")
+    private val autoBackupLastErrorAtKey = longPreferencesKey("auto_backup_last_error_at")
+    private val autoBackupLastErrorKey = stringPreferencesKey("auto_backup_last_error")
 
     /**
      * AI API keys are stored encrypted with the device Keystore key of [TokenCipher], as
@@ -709,6 +727,78 @@ class SettingsRepository(private val context: Context) {
     ) + providerKeys.values.map { it.readsImages }
 
     /** The settings to include in a full backup (only those the user has set). */
+    fun observeAutoBackupConfig(): Flow<AutoBackupConfig> = context.settingsDataStore.data.map { prefs ->
+        AutoBackupConfig(
+            enabled = prefs[autoBackupEnabledKey] ?: false,
+            frequency = BackupFrequency.fromKey(prefs[autoBackupFrequencyKey]),
+            folderUri = prefs[autoBackupFolderKey],
+            keep = prefs[autoBackupKeepKey] ?: AutoBackupConfig.DEFAULT_KEEP,
+            contents = BackupContents(
+                serverBooks = prefs[autoBackupServerBooksKey] ?: true,
+                packs = prefs[autoBackupPacksKey] ?: true,
+                settings = prefs[autoBackupSettingsKey] ?: true
+            ),
+            encrypted = prefs[autoBackupPasswordKey] != null
+        )
+    }
+
+    /** Saves [config]; whether it is encrypted comes from [setAutoBackupPassword], not from it. */
+    suspend fun setAutoBackupConfig(config: AutoBackupConfig) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[autoBackupEnabledKey] = config.enabled
+            prefs[autoBackupFrequencyKey] = config.frequency.key
+            if (config.folderUri == null) prefs.remove(autoBackupFolderKey) else prefs[autoBackupFolderKey] = config.folderUri
+            prefs[autoBackupKeepKey] = config.keep
+            prefs[autoBackupServerBooksKey] = config.contents.serverBooks
+            prefs[autoBackupPacksKey] = config.contents.packs
+            prefs[autoBackupSettingsKey] = config.contents.settings
+        }
+    }
+
+    /**
+     * Keeps the automatic backup's password encrypted with the device Keystore key of
+     * [TokenCipher] (it never leaves this phone and is not in Android's backup), or removes it with
+     * null. Unlike the API keys it is never stored in plain text: false when the Keystore fails,
+     * and then the backups stay unencrypted. [password] is wiped.
+     */
+    suspend fun setAutoBackupPassword(password: CharArray?): Boolean {
+        if (password == null) {
+            context.settingsDataStore.edit { it.remove(autoBackupPasswordKey) }
+            return true
+        }
+        val encrypted = try {
+            TokenCipher.encrypt(String(password))
+        } catch (e: Exception) {
+            null
+        } finally {
+            password.fill('\u0000')
+        } ?: return false
+        context.settingsDataStore.edit { it[autoBackupPasswordKey] = encrypted }
+        return true
+    }
+
+    /** The automatic backup's password, or null when there is none or it cannot be read here. */
+    suspend fun autoBackupPassword(): CharArray? =
+        context.settingsDataStore.data.first()[autoBackupPasswordKey]?.let { TokenCipher.decrypt(it) }?.toCharArray()
+
+    fun observeAutoBackupStatus(): Flow<AutoBackupStatus> = context.settingsDataStore.data.map { prefs ->
+        AutoBackupStatus(prefs[autoBackupLastSuccessKey], prefs[autoBackupLastFileKey], prefs[autoBackupLastErrorAtKey], prefs[autoBackupLastErrorKey])
+    }
+
+    suspend fun recordAutoBackupSuccess(file: String, at: Long) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[autoBackupLastSuccessKey] = at
+            prefs[autoBackupLastFileKey] = file
+        }
+    }
+
+    suspend fun recordAutoBackupError(message: String, at: Long) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[autoBackupLastErrorAtKey] = at
+            prefs[autoBackupLastErrorKey] = message.take(300)
+        }
+    }
+
     suspend fun exportForBackup(): SettingsBackupDto {
         val prefs = context.settingsDataStore.data.first()
         return SettingsBackupDto(

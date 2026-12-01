@@ -1,5 +1,7 @@
 package org.calamares.miga.ui.components
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import android.content.ClipData
@@ -175,11 +177,11 @@ fun AiModelPickerSheet(onPicked: () -> Unit, onDismiss: () -> Unit) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(MaterialTheme.shapes.medium)
-                            .clickable { selection[groupProvider] = model }
+                            .selectable(selected = selected, role = Role.RadioButton, onClick = { selection[groupProvider] = model })
                             .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        RadioButton(selected = selected, onClick = { selection[groupProvider] = model })
+                        RadioButton(selected = selected, onClick = null)
                         Text(model, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                         if (groupProvider == AiProvider.OPENROUTER && openRouterCatalog.any { it.id == model && it.isFree }) {
                             Text(

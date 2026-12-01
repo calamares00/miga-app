@@ -1,5 +1,9 @@
 package org.calamares.miga.ui.settings
 
+import androidx.compose.foundation.selection.toggleable
+import org.calamares.miga.data.backup.BackupContents
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -377,6 +381,7 @@ fun SettingsSectionScreen(
                     onClick = { importRecipeLauncher.launch(BACKUP_MIME_TYPES) }
                 )
             }
+            AutoBackupSettings(onMessage = onExported)
                 }
                 SettingsSection.AI -> {
             SettingsCard(title = "") {
@@ -596,11 +601,11 @@ fun SettingsSectionScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { selectedBookId = book.id }
+                                .selectable(selected = selectedBookId == book.id, role = Role.RadioButton, onClick = { selectedBookId = book.id })
                                 .padding(vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            RadioButton(selected = selectedBookId == book.id, onClick = { selectedBookId = book.id })
+                            RadioButton(selected = selectedBookId == book.id, onClick = null)
                             Text(book.name, modifier = Modifier.padding(start = 8.dp))
                         }
                     }
@@ -775,14 +780,14 @@ private fun CarbPortionSlider(grams: Int, onChange: (Int) -> Unit) {
 @Composable
 private fun AiSwitchRow(title: String, subtitle: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable { onCheckedChange(!checked) },
+        modifier = Modifier.fillMaxWidth().toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 

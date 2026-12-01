@@ -1,5 +1,7 @@
 package org.calamares.miga.ui.shoppinglist
 
+import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -84,7 +86,13 @@ internal fun GroupingButton(
                 Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(Color(selectedStore.argb)))
                 Spacer(modifier = Modifier.size(6.dp))
             }
-            Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 120.dp))
+            // With a large system font the name would leave no room for the list's title: the
+            // button keeps only an icon (its label is still read out, see above).
+            if (LocalDensity.current.fontScale > 1.3f) {
+                Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = null, modifier = Modifier.size(22.dp))
+            } else {
+                Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 120.dp))
+            }
             Icon(Icons.Filled.ArrowDropDown, contentDescription = null, modifier = Modifier.size(18.dp))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {

@@ -1,5 +1,8 @@
 package org.calamares.miga.ui.settings
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.filled.Inventory2
 import org.calamares.miga.ui.components.EmptyState
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -392,7 +395,7 @@ private fun ContentEntryRow(
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (selecting) Checkbox(checked = selected, onCheckedChange = { onClick() })
+        if (selecting) Checkbox(checked = selected, onCheckedChange = null)
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -466,10 +469,10 @@ private fun NameDialog(
                 if (current != null && current.usage > 0 && current.kind != ContentKind.INGREDIENT_CATEGORY) {
                     if (current.kind == ContentKind.INGREDIENT) {
                         Row(
-                            modifier = Modifier.fillMaxWidth().clickable { updateRecipes = !updateRecipes },
+                            modifier = Modifier.fillMaxWidth().toggleable(value = updateRecipes, role = Role.Checkbox, onValueChange = { updateRecipes = it }),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Checkbox(checked = updateRecipes, onCheckedChange = { updateRecipes = it })
+                            Checkbox(checked = updateRecipes, onCheckedChange = null)
                             Text(L10n.str(R.string.content_rename_in_recipes, current.kind.usageLabel(current.usage)), style = MaterialTheme.typography.bodyMedium)
                         }
                     } else {
@@ -579,10 +582,10 @@ private fun MergeDialog(kind: ContentKind, items: List<ContentItem>, onMerge: (C
 @Composable
 private fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 2.dp),
+        modifier = Modifier.fillMaxWidth().selectable(selected = selected, role = Role.RadioButton, onClick = onClick).padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RadioButton(selected = selected, onClick = onClick)
+        RadioButton(selected = selected, onClick = null)
         Text(label, modifier = Modifier.padding(start = 8.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
