@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.detail
 
+import androidx.compose.foundation.layout.FlowRow
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material3.rememberTooltipState
@@ -260,15 +261,18 @@ internal class Fact(val icon: ImageVector, val text: String, val description: St
 @Composable
 internal fun FactsStrip(facts: List<Fact>) {
     Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)) {
-        Row(
+        // Wraps onto a second line when the facts do not fit (large system font), instead of
+        // cutting the last one.
+        FlowRow(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically
         ) {
             facts.forEach { fact ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.semantics(mergeDescendants = true) { fact.description?.let { contentDescription = it } }
+                    modifier = Modifier.padding(horizontal = 6.dp).semantics(mergeDescendants = true) { fact.description?.let { contentDescription = it } }
                 ) {
                     Icon(fact.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(6.dp))
