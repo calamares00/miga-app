@@ -64,7 +64,7 @@ object RecipeCategories {
         "Platos de cuchara, estofados y cocidos", "Stews, casseroles and hotpots",
         synonyms = listOf("guisos", "potajes", "guisos y potajes", "estofados", "cocidos", "guisados", "recetas de cuchara", "platos de cuchara", "cuchara", "stews", "casseroles", "hotpots", "spoon dishes"),
         keywords = listOf(
-            "guiso", "guisado", "potaje", "estofado", "cocido", "olla", "puchero", "caldereta", "marmitako", "fabada", "michirones",
+            "guiso", "guisado", "guisada", "potaje", "estofado", "estofada", "jardinera", "fricando", "cocido", "olla", "puchero", "caldereta", "marmitako", "fabada", "michirones",
             "rancho", "chili", "goulash", "gulash", "ragout", "ragu de", "curry", "tajine", "stew", "casserole", "hotpot"
         )
     )
@@ -396,6 +396,9 @@ object RecipeCategories {
             compareBy<Triple<BuiltInCategory, Int, Int>> { it.second }.thenByDescending { it.third }.thenBy { candidates.indexOf(it.first) }
         )?.first
         if (best == STEWS && LEGUMES in candidates && LEGUMES.keywords.any { position(text, it) != null }) best = LEGUMES
+        // The way it is cooked says more than its meat or fish: "Ternera a la jardinera" and
+        // "Pollo al curry" are stews.
+        if (best in MAINS && STEWS in candidates && found.any { it.first == STEWS }) best = STEWS
         // "Pastel de carne" is no cake: a sweet word with meat or fish in the name
         // gives way to them.
         if (best == BAKING) {
