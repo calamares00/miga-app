@@ -2169,6 +2169,8 @@
     <string name="widget_list_open_in_app">"La que esté abierta en la app"</string>
     <string name="widget_shared">"Compartida"</string>
     <string name="widget_lists_shared">"👥 Tus listas están compartidas: el widget lo indica y lo que añadan los demás aparece en él."</string>
+    <string name="widget_list_empty">"Todavía no hay nada en la lista"</string>
+    <string name="widget_list_add">"Añadir"</string>
     <string name="widget_background">"Fondo"</string>
     <string name="widget_follow_app">"Como la app"</string>
     <string name="widget_opacity">"Opacidad"</string>
@@ -2181,7 +2183,6 @@
     <string name="widget_show_trolley">"Mostrar lo que ya está en el carrito"</string>
     <string name="widget_done">"Hecho"</string>
     <string name="unlock_miga_to_see_list">"El bloqueo está activado: abre Miga para ver la lista."</string>
-    <string name="list_is_empty_tap_add">"La lista está vacía. Toca + para añadir."</string>
     <plurals name="x_left">
         <item quantity="one">"Queda %1$d"</item>
         <item quantity="many">"Quedan %1$d"</item>

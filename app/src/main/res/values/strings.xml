@@ -4,7 +4,6 @@
     <string name="changelog_assets_dir">changelogs-en</string>
     <string name="app_name" translatable="false">Miga</string>
     <string name="widget_shopping_icon" translatable="false">"🛒"</string>
-    <string name="widget_shopping_add_symbol" translatable="false">"＋"</string>
     <string name="widget_shopping_label">Add to shopping list</string>
     <string name="open_language_picker">"Open language picker"</string>
     <string name="open_model_picker">"Open model picker"</string>
@@ -2097,6 +2096,8 @@
     <string name="widget_list_open_in_app">"The one open in the app"</string>
     <string name="widget_shared">"Shared"</string>
     <string name="widget_lists_shared">"👥 Your lists are shared: the widget shows it and what others add appears in it."</string>
+    <string name="widget_list_empty">"Nothing on the list yet"</string>
+    <string name="widget_list_add">"Add"</string>
     <string name="widget_background">"Background"</string>
     <string name="widget_follow_app">"Like the app"</string>
     <string name="widget_opacity">"Opacity"</string>
@@ -2109,7 +2110,6 @@
     <string name="widget_show_trolley">"Show what is in the trolley"</string>
     <string name="widget_done">"Done"</string>
     <string name="unlock_miga_to_see_list">"The app lock is on: open Miga to see the list."</string>
-    <string name="list_is_empty_tap_add">"The list is empty. Tap + to add items."</string>
     <plurals name="x_left">
         <item quantity="one">"%1$d left"</item>
         <item quantity="other">"%1$d left"</item>

@@ -338,7 +338,7 @@ private fun WidgetPreview(style: WidgetStyle, scheme: ColorScheme, lines: List<W
             PreviewButton(R.drawable.ic_widget_add, scheme.primaryContainer.copy(alpha = buttonAlpha), scheme.onPrimaryContainer)
         }
         if (lines.isEmpty()) {
-            Text(L10n.str(R.string.list_is_empty_tap_add), fontSize = (14 * scale).sp, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
+            Text("🛒  " + L10n.str(R.string.widget_list_empty), fontSize = (14 * scale).sp, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
         }
         lines.take(7).forEach { line ->
             when (line) {
