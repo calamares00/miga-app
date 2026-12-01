@@ -516,8 +516,11 @@ private fun NavGraphBuilder.screens(
         )
         val favorites: FavoritesViewModel = viewModel(factory = viewModelFactory { initializer { FavoritesViewModel(repository) } })
         val polish = rememberPolishRecipes(navController, repository, settingsRepository)
+        val selectedRecipes by viewModel.selectedIds.collectAsStateWithLifecycle()
         FavoritesTab(
             viewModel = favorites,
+            // While choosing recipes a swipe would leave them half selected.
+            swipeEnabled = selectedRecipes.isEmpty(),
             recipes = { header ->
                 GlobalSearchScreen(
                     viewModel = viewModel,
