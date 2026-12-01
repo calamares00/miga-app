@@ -1,5 +1,7 @@
 package org.calamares.miga.ui.sync
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -186,9 +188,9 @@ fun ServerBooksScreen(viewModel: ServerBooksViewModel, onBack: () -> Unit) {
                     Text(L10n.str(R.string.server_books_remove_stays))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(top = 8.dp).clip(RoundedCornerShape(8.dp)).clickable { keepCopy = !keepCopy }
+                        modifier = Modifier.padding(top = 8.dp).clip(RoundedCornerShape(8.dp)).toggleable(value = keepCopy, role = Role.Checkbox, onValueChange = { keepCopy = it })
                     ) {
-                        Checkbox(checked = keepCopy, onCheckedChange = { keepCopy = it })
+                        Checkbox(checked = keepCopy, onCheckedChange = null)
                         Text(L10n.str(R.string.server_books_keep_copy), style = MaterialTheme.typography.bodyMedium)
                     }
                 }

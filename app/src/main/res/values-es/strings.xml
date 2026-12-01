@@ -1217,6 +1217,8 @@
     <string name="cleanup_reason_unused">"Sin usar"</string>
     <string name="cleanup_reason_basic">"Utensilio básico: no hace falta como equipamiento"</string>
     <string name="cleanup_section_delete">"Eliminar (%1$d)"</string>
+    <string name="book_cover_use_photo">"Usar esta foto de portada"</string>
+    <string name="view_photo_full_screen">"ver la foto a pantalla completa"</string>
     <string name="cleanup_titles">"Títulos de recetas"</string>
     <string name="cleanup_titles_desc">"Recetas con el texto de una publicación como nombre en vez del plato."</string>
     <string name="cleanup_titles_category_x">"Categoría: %1$s"</string>

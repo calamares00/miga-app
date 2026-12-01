@@ -1,5 +1,7 @@
 package org.calamares.miga.ui.books
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.foundation.border
@@ -103,17 +105,17 @@ internal fun SharedRecipeDialog(
                     books.forEach { book ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth().clickable { selected = book.id }
+                            modifier = Modifier.fillMaxWidth().selectable(selected = selected == book.id, role = Role.RadioButton, onClick = { selected = book.id })
                         ) {
-                            RadioButton(selected = selected == book.id, onClick = { selected = book.id })
+                            RadioButton(selected = selected == book.id, onClick = null)
                             Text(book.name, style = MaterialTheme.typography.bodyLarge)
                         }
                     }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth().clickable { selected = null }
+                        modifier = Modifier.fillMaxWidth().selectable(selected = selected == null, role = Role.RadioButton, onClick = { selected = null })
                     ) {
-                        RadioButton(selected = selected == null, onClick = { selected = null })
+                        RadioButton(selected = selected == null, onClick = null)
                         Text(L10n.str(R.string.new_book), style = MaterialTheme.typography.bodyLarge)
                     }
                     if (selected == null) {

@@ -1186,6 +1186,8 @@
     <string name="cleanup_reason_unused">"Unused"</string>
     <string name="cleanup_reason_basic">"Kitchen basic: not needed as equipment"</string>
     <string name="cleanup_section_delete">"Delete (%1$d)"</string>
+    <string name="book_cover_use_photo">"Use this photo as the cover"</string>
+    <string name="view_photo_full_screen">"view the photo full screen"</string>
     <string name="cleanup_titles">"Recipe titles"</string>
     <string name="cleanup_titles_desc">"Recipes named after a social media post rather than the dish."</string>
     <string name="cleanup_titles_category_x">"Category: %1$s"</string>

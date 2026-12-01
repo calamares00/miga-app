@@ -212,7 +212,7 @@ internal fun RecipePhotoPicker(photos: List<String>, onPick: (String) -> Unit) {
             items(photos) { uri ->
                 AsyncImage(
                     model = uri,
-                    contentDescription = null,
+                    contentDescription = L10n.str(R.string.book_cover_use_photo),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.aspectRatio(1f).clip(RoundedCornerShape(12.dp)).clickable { onPick(uri) }
                 )

@@ -1,5 +1,7 @@
 package org.calamares.miga.ui.components
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
 import androidx.core.net.toUri
 import org.calamares.miga.L10n
 import org.calamares.miga.R
@@ -89,10 +91,10 @@ private fun AiReportDialog(feature: String, content: () -> String, onDismiss: ()
                 )
                 AiReportReason.entries.forEach { option ->
                     Row(
-                        modifier = Modifier.fillMaxWidth().clickable { reason = option },
+                        modifier = Modifier.fillMaxWidth().selectable(selected = reason == option, role = Role.RadioButton, onClick = { reason = option }),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        RadioButton(selected = reason == option, onClick = { reason = option })
+                        RadioButton(selected = reason == option, onClick = null)
                         Text(option.label, style = MaterialTheme.typography.bodyMedium)
                     }
                 }

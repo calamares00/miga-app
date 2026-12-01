@@ -183,7 +183,7 @@ internal fun PhotoHeader(recipe: Recipe, onPhotoClick: (Int) -> Unit) {
                 model = photos[page],
                 contentDescription = recipe.name,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().recipePhotoFrame().clickable { onPhotoClick(page) }
+                modifier = Modifier.fillMaxSize().recipePhotoFrame().clickable(onClickLabel = L10n.str(R.string.view_photo_full_screen)) { onPhotoClick(page) }
             )
         }
         Box(

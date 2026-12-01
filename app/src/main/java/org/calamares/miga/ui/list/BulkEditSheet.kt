@@ -1,5 +1,7 @@
 package org.calamares.miga.ui.list
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import org.calamares.miga.ui.components.sheetContentHeight
 import org.calamares.miga.ui.components.keepScrollInSheet
 import androidx.compose.foundation.clickable
@@ -265,10 +267,10 @@ private fun ServingsDialog(onApply: (Int, Boolean) -> Unit, onDismiss: () -> Uni
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(
-                    modifier = Modifier.fillMaxWidth().clickable { scale = !scale },
+                    modifier = Modifier.fillMaxWidth().toggleable(value = scale, role = Role.Checkbox, onValueChange = { scale = it }),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Checkbox(checked = scale, onCheckedChange = { scale = it })
+                    Checkbox(checked = scale, onCheckedChange = null)
                     Text(L10n.str(R.string.bulk_scale_ingredients), style = MaterialTheme.typography.bodyMedium)
                 }
             }

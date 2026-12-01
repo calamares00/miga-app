@@ -1,5 +1,7 @@
 package org.calamares.miga.ui.editor
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -64,7 +66,7 @@ fun DetectedRecipesDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .clickable { if (index in selected) selected.remove(index) else selected.add(index) },
+                                .toggleable(value = index in selected, role = Role.Checkbox, onValueChange = { if (it) selected.add(index) else selected.remove(index) }),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Checkbox(checked = index in selected, onCheckedChange = null, modifier = Modifier.padding(12.dp))

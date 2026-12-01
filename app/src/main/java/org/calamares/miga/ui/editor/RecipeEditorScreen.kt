@@ -1,5 +1,7 @@
 package org.calamares.miga.ui.editor
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.core.net.toUri
 import org.calamares.miga.ui.components.rememberCopyToClipboard
 import androidx.compose.material3.SheetValue
@@ -398,11 +400,11 @@ fun RecipeEditorScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(
-                    modifier = Modifier.fillMaxWidth().clickable { viewModel.isFavorite = !viewModel.isFavorite },
+                    modifier = Modifier.fillMaxWidth().toggleable(value = viewModel.isFavorite, role = Role.Switch, onValueChange = { viewModel.isFavorite = it }),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(L10n.str(R.string.mark_favourite), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    Switch(checked = viewModel.isFavorite, onCheckedChange = { viewModel.isFavorite = it })
+                    Switch(checked = viewModel.isFavorite, onCheckedChange = null)
                 }
             }
 
@@ -465,9 +467,9 @@ fun RecipeEditorScreen(
                         Row(
                             verticalAlignment = Alignment.Top,
                             modifier = Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(12.dp))
-                                .clickable { chosen = if (index in chosen) chosen - index else chosen + index }
+                                .toggleable(value = index in chosen, role = Role.Checkbox, onValueChange = { chosen = if (it) chosen + index else chosen - index })
                         ) {
-                            Checkbox(checked = index in chosen, onCheckedChange = { chosen = if (it) chosen + index else chosen - index })
+                            Checkbox(checked = index in chosen, onCheckedChange = null)
                             Column(Modifier.padding(top = 10.dp, end = 4.dp)) {
                                 Text(tip.title, style = MaterialTheme.typography.titleSmall)
                                 Text(tip.body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

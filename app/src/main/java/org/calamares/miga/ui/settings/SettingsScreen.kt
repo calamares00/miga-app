@@ -1,5 +1,7 @@
 package org.calamares.miga.ui.settings
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -596,11 +598,11 @@ fun SettingsSectionScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { selectedBookId = book.id }
+                                .selectable(selected = selectedBookId == book.id, role = Role.RadioButton, onClick = { selectedBookId = book.id })
                                 .padding(vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            RadioButton(selected = selectedBookId == book.id, onClick = { selectedBookId = book.id })
+                            RadioButton(selected = selectedBookId == book.id, onClick = null)
                             Text(book.name, modifier = Modifier.padding(start = 8.dp))
                         }
                     }
