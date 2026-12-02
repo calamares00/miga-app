@@ -148,7 +148,7 @@ class WidgetSettingsActivity : ComponentActivity() {
                         WidgetTheme.LIGHT -> false
                         WidgetTheme.DARK -> true
                     }
-                    SettingsScreen(
+                    WidgetSettingsScreen(
                         style = current,
                         lists = lists,
                         previewTitle = preview?.name.orEmpty(),
@@ -196,8 +196,9 @@ class WidgetSettingsActivity : ComponentActivity() {
     }
 }
 
+/** The settings with their preview; internal so the website screenshots can draw it (StoreShotsTest). */
 @Composable
-private fun SettingsScreen(
+internal fun WidgetSettingsScreen(
     style: WidgetStyle,
     lists: List<ShoppingListInfo>,
     previewTitle: String,

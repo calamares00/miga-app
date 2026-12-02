@@ -10,6 +10,7 @@ import org.calamares.miga.data.local.entity.ShoppingStoreEntity
 import org.calamares.miga.data.local.entity.ShoppingTemplateEntity
 import org.calamares.miga.data.model.Ingredient
 import org.calamares.miga.data.model.ShoppingMerge
+import org.calamares.miga.data.model.ShoppingCategoryGuess
 import org.calamares.miga.data.model.ProductInfo
 import org.calamares.miga.data.model.ProductInfoCodec
 import org.calamares.miga.data.model.DEFAULT_SHOPPING_LIST_NAME
@@ -83,15 +84,12 @@ class ShoppingRepository internal constructor(
             val categoryNameById = categories.associateBy({ it.id }, { it.name })
             val categoryIdByIngredientName = catalog.associate { it.name.trim().lowercase() to it.categoryId }
             // Items written freely ("limones", "leche") take the category of the catalogue entries
-            // they refer to: the one most of them share ("leche" is mostly dairy, though "Leche de
-            // coco" is not), and none on a tie.
+            // they refer to: the one most of them share, and on a tie the one of its own varieties
+            // over things made "of" something else (see ShoppingCategoryGuess).
             val index = CatalogMatching.Index(catalog.filter { it.categoryId != null }) { it.name }
             items.map { entity ->
                 val categoryId = categoryIdByIngredientName[entity.normalizedName]
-                    ?: index.matches(entity.name).groupingBy { it.categoryId }.eachCount().let { counts ->
-                        val most = counts.values.maxOrNull()
-                        counts.filterValues { it == most }.keys.singleOrNull()
-                    }
+                    ?: ShoppingCategoryGuess.pick(index.matches(entity.name).map { it.name to it.categoryId })
                 val categoryName = categoryId?.let { categoryNameById[it] } ?: UNCATEGORIZED_INGREDIENT_LABEL
                 ShoppingListItem(
                     id = entity.id,

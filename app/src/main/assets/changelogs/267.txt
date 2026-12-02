@@ -1,2 +1,3 @@
 Novedades de la versión 1.1.9:
 • Favoritos: al deslizar entre secciones, el título y los botones de sección se quedan fijos y solo se mueve el contenido, como en Libros.
+• La leche y productos parecidos van a su pasillo (Lácteos) aunque haya bebidas vegetales con nombre parecido.
