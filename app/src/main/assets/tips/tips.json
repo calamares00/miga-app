@@ -4022,6 +4022,1265 @@
      "air fryer"
     ]
    }
+  },
+  {
+   "id": "season-in-layers",
+   "category": "TECHNIQUES",
+   "es": {
+    "title": "Sala poco a poco",
+    "body": "Echar toda la sal al final deja la superficie salada y el interior soso. Añade un poco en cada etapa (al sofreír, al añadir el líquido, al final) y prueba antes de servir: es más fácil subir que bajar.",
+    "keywords": []
+   },
+   "en": {
+    "title": "Season in layers",
+    "body": "Adding all the salt at the end leaves the surface salty and the inside bland. Add a little at each stage (while frying, when the liquid goes in, at the end) and taste before serving: it is easier to add than to take away.",
+    "keywords": []
+   }
+  },
+  {
+   "id": "deglaze-pan",
+   "category": "TECHNIQUES",
+   "es": {
+    "title": "Aprovecha el fondo de la sartén",
+    "body": "Lo que queda pegado tras dorar carne es puro sabor. Con la sartén aún caliente, echa un chorro de vino, caldo o agua y rasca con una cuchara de madera: tienes la base de una salsa en un minuto.",
+    "keywords": [
+     "solomillo",
+     "filete",
+     "pechuga",
+     "vino"
+    ]
+   },
+   "en": {
+    "title": "Deglaze the pan",
+    "body": "The brown bits left after searing meat are pure flavour. While the pan is still hot, pour in a splash of wine, stock or water and scrape with a wooden spoon: you have the base of a sauce in a minute.",
+    "keywords": [
+     "steak",
+     "tenderloin",
+     "chicken breast",
+     "wine"
+    ]
+   }
+  },
+  {
+   "id": "bloom-spices",
+   "category": "TECHNIQUES",
+   "es": {
+    "title": "Despierta las especias en aceite",
+    "body": "Muchas especias guardan su aroma en aceites que se liberan con calor. Sofríelas unos segundos en el aceite caliente antes de añadir el resto, a fuego medio para que no se quemen: el plato gana mucho.",
+    "keywords": [
+     "comino",
+     "pimentón",
+     "curry",
+     "cúrcuma",
+     "garam masala"
+    ]
+   },
+   "en": {
+    "title": "Bloom spices in oil",
+    "body": "Many spices hold their aroma in oils that heat releases. Fry them for a few seconds in the hot oil before adding the rest, over medium heat so they don't burn: the dish gains a lot.",
+    "keywords": [
+     "cumin",
+     "paprika",
+     "curry",
+     "turmeric",
+     "garam masala"
+    ]
+   }
+  },
+  {
+   "id": "hot-pan-then-oil",
+   "category": "TECHNIQUES",
+   "es": {
+    "title": "Primero la sartén, luego el aceite",
+    "body": "En sartenes de acero o hierro, calienta la sartén vacía y echa el aceite después: se pega mucho menos. Sabrás que está lista si una gota de agua corre por la superficie como una bolita en vez de evaporarse al momento.",
+    "keywords": []
+   },
+   "en": {
+    "title": "Hot pan, then oil",
+    "body": "In steel or cast-iron pans, heat the empty pan and add the oil afterwards: food sticks much less. It is ready when a drop of water skates across the surface like a bead instead of vanishing at once.",
+    "keywords": []
+   }
+  },
+  {
+   "id": "pasta-finish-in-sauce",
+   "category": "TECHNIQUES",
+   "es": {
+    "title": "Termina la pasta en la salsa",
+    "body": "Saca la pasta un minuto antes de lo que dice el paquete y acábala en la sartén con la salsa y un poco de su agua. Se impregna mejor, la salsa liga y queda al dente.",
+    "keywords": [
+     "pasta",
+     "espaguetis",
+     "macarrones",
+     "tallarines"
+    ]
+   },
+   "en": {
+    "title": "Finish pasta in the sauce",
+    "body": "Drain the pasta a minute earlier than the packet says and finish it in the pan with the sauce and a little of its water. It soaks up more flavour, the sauce comes together and it stays al dente.",
+    "keywords": [
+     "pasta",
+     "spaghetti",
+     "macaroni",
+     "tagliatelle"
+    ]
+   }
+  },
+  {
+   "id": "poached-eggs",
+   "category": "TECHNIQUES",
+   "es": {
+    "title": "Huevos escalfados sin desastres",
+    "body": "Usa huevos muy frescos y pásalos antes por un colador fino para que caiga la clara más líquida, que es la que forma hilos. Agua apenas burbujeando, sin hervir fuerte, y unos 3 minutos.",
+    "keywords": [
+     "huevo escalfado",
+     "huevos benedictinos"
+    ]
+   },
+   "en": {
+    "title": "Neat poached eggs",
+    "body": "Use very fresh eggs and tip each one into a fine sieve first so the runniest white drains away; that is what makes the wispy strands. Keep the water barely simmering, not boiling hard, for about 3 minutes.",
+    "keywords": [
+     "poached egg",
+     "eggs benedict"
+    ]
+   }
+  },
+  {
+   "id": "soft-boiled-eggs",
+   "category": "TECHNIQUES",
+   "es": {
+    "title": "Huevos pasados por agua a tu punto",
+    "body": "Mete los huevos en agua ya hirviendo y cuenta: unos 6 minutos para yema líquida, 7–8 para yema cremosa y 10 para cocidos. Pásalos a agua fría al terminar para cortar la cocción.",
+    "keywords": [
+     "huevo pasado por agua",
+     "huevo mollet"
+    ]
+   },
+   "en": {
+    "title": "Boiled eggs just how you like them",
+    "body": "Lower the eggs into water that is already boiling and time them: about 6 minutes for a runny yolk, 7–8 for jammy and 10 for hard-boiled. Move them to cold water afterwards to stop the cooking.",
+    "keywords": [
+     "soft-boiled egg",
+     "jammy egg"
+    ]
+   }
+  },
+  {
+   "id": "rest-the-rice",
+   "category": "TECHNIQUES",
+   "es": {
+    "title": "Deja reposar el arroz",
+    "body": "Cuando el arroz blanco ha absorbido el agua, apaga el fuego y déjalo tapado 5–10 minutos sin tocarlo. El vapor termina de cocer el grano por igual y se despega mejor al servirlo.",
+    "keywords": [
+     "arroz blanco",
+     "arroz basmati",
+     "arroz jazmín"
+    ]
+   },
+   "en": {
+    "title": "Let the rice rest",
+    "body": "Once plain rice has absorbed the water, turn off the heat and leave it covered for 5–10 minutes without touching it. The steam finishes cooking the grains evenly and they separate better when served.",
+    "keywords": [
+     "white rice",
+     "basmati rice",
+     "jasmine rice"
+    ]
+   }
+  },
+  {
+   "id": "slow-sofrito",
+   "category": "TECHNIQUES",
+   "es": {
+    "title": "Sofrito sin prisa",
+    "body": "Un buen sofrito pide fuego bajo y paciencia: la cebolla debe ablandarse y dorarse despacio, no quemarse en los bordes. Si se seca, una cucharada de agua lo salva. Esos 15–20 minutos son la base del sabor del guiso.",
+    "keywords": [
+     "sofrito",
+     "cebolla",
+     "pimiento"
+    ]
+   },
+   "en": {
+    "title": "An unhurried sofrito",
+    "body": "A good sofrito needs low heat and patience: the onion should soften and colour slowly, not burn at the edges. If it dries out, a spoonful of water saves it. Those 15–20 minutes are the flavour base of the stew.",
+    "keywords": [
+     "sofrito",
+     "onion",
+     "pepper"
+    ]
+   }
+  },
+  {
+   "id": "crispy-roast-potatoes",
+   "category": "TECHNIQUES",
+   "es": {
+    "title": "Patatas asadas crujientes",
+    "body": "Hiérvelas unos 8 minutos, escúrrelas y agita el cazo tapado para rasparles la superficie. Ese almidón áspero, con aceite caliente y horno fuerte, es lo que forma la costra crujiente.",
+    "keywords": [
+     "patatas asadas",
+     "patatas al horno"
+    ]
+   },
+   "en": {
+    "title": "Crispy roast potatoes",
+    "body": "Boil them for about 8 minutes, drain and shake them in the covered pan to rough up the surface. That starchy, scuffed outside, with hot fat and a hot oven, is what turns into a crunchy crust.",
+    "keywords": [
+     "roast potatoes",
+     "baked potatoes"
+    ]
+   }
+  },
+  {
+   "id": "squid-tender",
+   "category": "TECHNIQUES",
+   "es": {
+    "title": "Calamares tiernos",
+    "body": "El calamar se pone duro con una cocción media: o muy poco tiempo a fuego fuerte (uno o dos minutos) o un guiso lento de 40 minutos o más. Lo de en medio es lo que lo deja como una goma.",
+    "keywords": [
+     "calamar",
+     "calamares",
+     "sepia",
+     "chipirones"
+    ]
+   },
+   "en": {
+    "title": "Tender squid",
+    "body": "Squid turns rubbery with medium cooking: either very briefly over high heat (a minute or two) or a slow braise of 40 minutes or more. Anything in between is what makes it chewy.",
+    "keywords": [
+     "squid",
+     "calamari",
+     "cuttlefish"
+    ]
+   }
+  },
+  {
+   "id": "tender-octopus",
+   "category": "TECHNIQUES",
+   "es": {
+    "title": "Pulpo tierno: congélalo antes",
+    "body": "Congelar el pulpo crudo unos días rompe sus fibras y lo deja más tierno al cocerlo; por eso el congelado suele quedar mejor que el fresco recién comprado. Descongélalo en la nevera antes de cocerlo.",
+    "keywords": [
+     "pulpo"
+    ]
+   },
+   "en": {
+    "title": "Tender octopus: freeze it first",
+    "body": "Freezing raw octopus for a few days breaks down its fibres and makes it more tender once cooked, which is why frozen octopus often turns out better than fresh. Thaw it in the fridge before cooking.",
+    "keywords": [
+     "octopus"
+    ]
+   }
+  },
+  {
+   "id": "wine-reduce-first",
+   "category": "TECHNIQUES",
+   "es": {
+    "title": "Reduce el vino antes del caldo",
+    "body": "Cuando una receta lleva vino, déjalo hervir solo un par de minutos antes de añadir el caldo o el agua. Pierde el golpe crudo de alcohol y se concentra su sabor.",
+    "keywords": [
+     "vino blanco",
+     "vino tinto",
+     "guiso"
+    ]
+   },
+   "en": {
+    "title": "Reduce the wine before the stock",
+    "body": "When a recipe uses wine, let it bubble on its own for a couple of minutes before adding the stock or water. It loses the raw alcohol edge and its flavour concentrates.",
+    "keywords": [
+     "white wine",
+     "red wine",
+     "stew"
+    ]
+   }
+  },
+  {
+   "id": "grill-dont-move",
+   "category": "TECHNIQUES",
+   "es": {
+    "title": "En la plancha, no lo muevas",
+    "body": "La carne y el pescado se despegan solos cuando se ha formado la costra. Si los mueves o los pinchas antes, se rompen y se pegan. Espera a que se suelten con un ligero empujón.",
+    "keywords": [
+     "plancha",
+     "pescado a la plancha",
+     "carne a la plancha"
+    ]
+   },
+   "en": {
+    "title": "On the griddle, leave it alone",
+    "body": "Meat and fish release by themselves once the crust has formed. Move or prod them earlier and they tear and stick. Wait until they come away with a gentle nudge.",
+    "keywords": [
+     "griddle",
+     "grilled fish",
+     "grilled meat"
+    ]
+   }
+  },
+  {
+   "id": "legume-soaking",
+   "category": "TECHNIQUES",
+   "es": {
+    "title": "Remojar legumbres",
+    "body": "Garbanzos y alubias necesitan unas 12 horas en agua fría (cambia el agua si hace calor); las lentejas normalmente no. Los garbanzos se echan con el agua ya caliente; las alubias, en agua fría.",
+    "keywords": [
+     "garbanzos",
+     "alubias",
+     "judías",
+     "fabes"
+    ]
+   },
+   "en": {
+    "title": "Soaking pulses",
+    "body": "Chickpeas and beans need about 12 hours in cold water (change it if the kitchen is warm); lentils usually don't. In the Spanish tradition chickpeas go into water that is already hot, beans into cold water.",
+    "keywords": [
+     "chickpeas",
+     "beans",
+     "white beans"
+    ]
+   }
+  },
+  {
+   "id": "soften-butter-fast",
+   "category": "BAKING",
+   "es": {
+    "title": "Ablandar mantequilla rápido",
+    "body": "Córtala en dados pequeños y déjala extendida en un plato: en 15–20 minutos está lista. El microondas la funde por dentro antes de ablandarla por fuera, y para cremar con azúcar la necesitas blanda, no líquida.",
+    "keywords": [
+     "mantequilla"
+    ]
+   },
+   "en": {
+    "title": "Soften butter fast",
+    "body": "Cut it into small cubes and spread them on a plate: in 15–20 minutes it is ready. The microwave melts it inside before softening the outside, and for creaming with sugar you need it soft, not liquid.",
+    "keywords": [
+     "butter"
+    ]
+   }
+  },
+  {
+   "id": "skewer-test",
+   "category": "BAKING",
+   "es": {
+    "title": "La prueba del palillo",
+    "body": "Pincha el centro del bizcocho con un palillo o una brocheta: si sale limpio o con alguna miga pegada, está hecho; si sale con masa húmeda, necesita unos minutos más. Para brownies, mejor con algo de miga húmeda.",
+    "keywords": [
+     "bizcocho",
+     "magdalenas",
+     "brownie",
+     "plum cake"
+    ]
+   },
+   "en": {
+    "title": "The skewer test",
+    "body": "Push a toothpick or skewer into the middle of the cake: if it comes out clean or with a few crumbs, it is done; with wet batter, it needs a few more minutes. For brownies, aim for some moist crumbs.",
+    "keywords": [
+     "sponge cake",
+     "muffins",
+     "brownie",
+     "loaf cake"
+    ]
+   }
+  },
+  {
+   "id": "cool-in-tin",
+   "category": "BAKING",
+   "es": {
+    "title": "Desmolda con calma",
+    "body": "Deja el bizcocho 10 minutos en el molde antes de desmoldarlo y luego termina de enfriarlo sobre una rejilla. Recién salido es muy frágil; si lo dejas en el molde hasta enfriar, suda y se humedece la base.",
+    "keywords": [
+     "bizcocho",
+     "tarta",
+     "plum cake"
+    ]
+   },
+   "en": {
+    "title": "Let it rest in the tin",
+    "body": "Leave the cake in its tin for 10 minutes before turning it out, then let it cool on a rack. Straight from the oven it is very fragile; left in the tin until cold, it sweats and the base goes soggy.",
+    "keywords": [
+     "sponge cake",
+     "cake",
+     "loaf cake"
+    ]
+   }
+  },
+  {
+   "id": "chill-cookie-dough",
+   "category": "BAKING",
+   "es": {
+    "title": "Enfría la masa de galletas",
+    "body": "Media hora o más en la nevera hace que la mantequilla se endurezca y la harina se hidrate: las galletas se extienden menos, quedan más gruesas y con más sabor.",
+    "keywords": [
+     "galletas",
+     "cookies"
+    ]
+   },
+   "en": {
+    "title": "Chill the cookie dough",
+    "body": "Half an hour or more in the fridge firms up the butter and lets the flour hydrate: the cookies spread less, bake up thicker and taste better.",
+    "keywords": [
+     "cookies",
+     "biscuits"
+    ]
+   }
+  },
+  {
+   "id": "bloom-gelatine",
+   "category": "BAKING",
+   "es": {
+    "title": "Gelatina sin grumos",
+    "body": "Hidrata las hojas en agua fría unos 5–10 minutos, escúrrelas y disuélvelas en una parte del líquido caliente, sin que llegue a hervir. Si hierve, pierde fuerza y el postre no cuaja bien.",
+    "keywords": [
+     "gelatina",
+     "panna cotta",
+     "mousse"
+    ]
+   },
+   "en": {
+    "title": "Lump-free gelatine",
+    "body": "Soak the leaves in cold water for 5–10 minutes, squeeze them out and dissolve them in some of the hot liquid without letting it boil. Boiling weakens it and the dessert may not set.",
+    "keywords": [
+     "gelatine",
+     "panna cotta",
+     "mousse"
+    ]
+   }
+  },
+  {
+   "id": "windowpane-test",
+   "category": "BAKING",
+   "es": {
+    "title": "¿Has amasado suficiente?",
+    "body": "Estira un trozo pequeño de masa de pan entre los dedos: si se hace una lámina fina casi transparente sin romperse, el gluten está desarrollado. Si se rasga enseguida, sigue amasando.",
+    "keywords": [
+     "masa de pan",
+     "pan casero",
+     "pizza"
+    ]
+   },
+   "en": {
+    "title": "Kneaded enough?",
+    "body": "Stretch a small piece of bread dough between your fingers: if it forms a thin, almost see-through sheet without tearing, the gluten is developed. If it tears at once, keep kneading.",
+    "keywords": [
+     "bread dough",
+     "homemade bread",
+     "pizza"
+    ]
+   }
+  },
+  {
+   "id": "caramel-dont-stir",
+   "category": "BAKING",
+   "es": {
+    "title": "Caramelo: no lo remuevas",
+    "body": "Con la cuchara se forman cristales y el caramelo se vuelve arenoso. Mueve el cazo con cuidado para repartir el calor y retíralo cuando tenga color ámbar: se sigue oscureciendo fuera del fuego.",
+    "keywords": [
+     "caramelo",
+     "flan",
+     "crema catalana"
+    ]
+   },
+   "en": {
+    "title": "Caramel: don't stir",
+    "body": "A spoon starts crystals and the caramel turns grainy. Swirl the pan gently to even out the heat and take it off when it is amber: it keeps darkening off the heat.",
+    "keywords": [
+     "caramel",
+     "flan",
+     "crème caramel"
+    ]
+   }
+  },
+  {
+   "id": "melt-chocolate",
+   "category": "BAKING",
+   "es": {
+    "title": "Fundir chocolate sin que se corte",
+    "body": "Hazlo a fuego muy suave, al baño maría o en el microondas a ratos de 20–30 segundos, removiendo entre medias. Una sola gota de agua puede hacer que se apelmace, así que todo bien seco.",
+    "keywords": [
+     "chocolate"
+    ]
+   },
+   "en": {
+    "title": "Melting chocolate without seizing",
+    "body": "Do it very gently, in a bowl over simmering water or in the microwave in 20–30 second bursts, stirring in between. A single drop of water can make it seize, so keep everything dry.",
+    "keywords": [
+     "chocolate"
+    ]
+   }
+  },
+  {
+   "id": "cold-pastry",
+   "category": "BAKING",
+   "es": {
+    "title": "Masa quebrada fría",
+    "body": "La mantequilla debe estar fría y la masa trabajarse lo justo. Si se calienta, se funde, la masa queda dura y encoge al hornear. Enfríala 30 minutos antes de estirarla y otros 15 ya en el molde.",
+    "keywords": [
+     "masa quebrada",
+     "tarta de manzana",
+     "quiche"
+    ]
+   },
+   "en": {
+    "title": "Keep pastry cold",
+    "body": "The butter should be cold and the dough worked as little as possible. If it warms up it melts, the pastry turns tough and shrinks in the oven. Chill it for 30 minutes before rolling and another 15 in the tin.",
+    "keywords": [
+     "shortcrust pastry",
+     "apple pie",
+     "quiche"
+    ]
+   }
+  },
+  {
+   "id": "middle-rack",
+   "category": "BAKING",
+   "es": {
+    "title": "Hornea en la bandeja del centro",
+    "body": "Salvo que la receta diga otra cosa, coloca bizcochos y galletas a media altura. Arriba se tuesta antes la superficie y abajo se quema la base; en el centro el calor es más uniforme.",
+    "keywords": [
+     "bizcocho",
+     "galletas",
+     "magdalenas"
+    ]
+   },
+   "en": {
+    "title": "Bake on the middle shelf",
+    "body": "Unless the recipe says otherwise, put cakes and cookies on the middle shelf. Near the top the surface browns too soon and near the bottom the base burns; the middle heats most evenly.",
+    "keywords": [
+     "sponge cake",
+     "cookies",
+     "muffins"
+    ]
+   }
+  },
+  {
+   "id": "homemade-baking-powder",
+   "category": "SUBSTITUTIONS",
+   "es": {
+    "title": "Levadura química casera",
+    "body": "Para sustituir 1 cucharadita de levadura química (polvo de hornear), mezcla ¼ de cucharadita de bicarbonato con ½ de cremor tártaro. Empieza a actuar al mojarse, así que hornea en cuanto tengas la masa.",
+    "keywords": [
+     "levadura química",
+     "polvo de hornear",
+     "impulsor"
+    ]
+   },
+   "en": {
+    "title": "Homemade baking powder",
+    "body": "To replace 1 teaspoon of baking powder, mix ¼ teaspoon of bicarbonate of soda with ½ teaspoon of cream of tartar. It starts working as soon as it gets wet, so bake as soon as the batter is ready.",
+    "keywords": [
+     "baking powder"
+    ]
+   }
+  },
+  {
+   "id": "bicarbonate-needs-acid",
+   "category": "SUBSTITUTIONS",
+   "es": {
+    "title": "Bicarbonato no es levadura",
+    "body": "El bicarbonato solo sube si la masa tiene algo ácido (yogur, suero, limón, miel, cacao natural). Sin ácido deja sabor jabonoso. No los cambies uno por otro sin ajustar: la levadura química ya lleva su ácido.",
+    "keywords": [
+     "bicarbonato",
+     "levadura química"
+    ]
+   },
+   "en": {
+    "title": "Bicarbonate is not baking powder",
+    "body": "Bicarbonate of soda only rises if the batter has something acidic (yoghurt, buttermilk, lemon, honey, natural cocoa). Without acid it tastes soapy. Don't swap one for the other without adjusting: baking powder carries its own acid.",
+    "keywords": [
+     "baking soda",
+     "bicarbonate of soda",
+     "baking powder"
+    ]
+   }
+  },
+  {
+   "id": "cornflour-to-thicken",
+   "category": "SUBSTITUTIONS",
+   "es": {
+    "title": "Maicena en lugar de harina para espesar",
+    "body": "La maicena espesa el doble que la harina de trigo: usa la mitad. Disuélvela antes en un poco de líquido frío, añádela y deja hervir un minuto. Queda brillante y sirve para quien no puede tomar gluten.",
+    "keywords": [
+     "maicena"
+    ]
+   },
+   "en": {
+    "title": "Cornflour instead of flour to thicken",
+    "body": "Cornflour thickens about twice as much as wheat flour: use half the amount. Mix it with a little cold liquid first, stir it in and let it boil for a minute. It stays glossy and suits people who can't eat gluten.",
+    "keywords": [
+     "cornflour",
+     "cornstarch"
+    ]
+   }
+  },
+  {
+   "id": "yoghurt-for-cream",
+   "category": "SUBSTITUTIONS",
+   "es": {
+    "title": "Yogur en vez de nata agria",
+    "body": "El yogur griego sustituye a la nata agria o la crème fraîche en salsas frías, dips y masas. En salsas calientes añádelo al final y sin que hierva, o se corta.",
+    "keywords": [
+     "nata agria",
+     "crème fraîche",
+     "yogur griego"
+    ]
+   },
+   "en": {
+    "title": "Yoghurt instead of sour cream",
+    "body": "Greek yoghurt stands in for sour cream or crème fraîche in cold sauces, dips and batters. In hot sauces stir it in at the end without boiling, or it will split.",
+    "keywords": [
+     "sour cream",
+     "crème fraîche",
+     "greek yoghurt"
+    ]
+   }
+  },
+  {
+   "id": "honey-for-sugar",
+   "category": "SUBSTITUTIONS",
+   "es": {
+    "title": "Miel en lugar de azúcar",
+    "body": "La miel endulza más: usa unos ¾ de la cantidad de azúcar y quita un poco de líquido de la receta. Se tuesta antes, así que baja el horno unos 15 ºC y vigila el color.",
+    "keywords": [
+     "miel"
+    ]
+   },
+   "en": {
+    "title": "Honey instead of sugar",
+    "body": "Honey is sweeter: use about ¾ of the amount of sugar and cut back a little on the liquid. It browns faster, so lower the oven by about 15 °C and keep an eye on the colour.",
+    "keywords": [
+     "honey"
+    ]
+   }
+  },
+  {
+   "id": "oil-for-butter",
+   "category": "SUBSTITUTIONS",
+   "es": {
+    "title": "Aceite en vez de mantequilla",
+    "body": "En bizcochos puedes usar aceite suave en lugar de mantequilla derretida: unos ¾ de la cantidad. Quedan más jugosos, aunque con menos sabor a mantequilla. No sirve para recetas que baten mantequilla con azúcar.",
+    "keywords": []
+   },
+   "en": {
+    "title": "Oil instead of butter",
+    "body": "In cakes you can use a mild oil instead of melted butter: about ¾ of the amount. They come out moister, with less buttery flavour. It doesn't work in recipes that cream butter with sugar.",
+    "keywords": []
+   }
+  },
+  {
+   "id": "breadcrumb-swaps",
+   "category": "SUBSTITUTIONS",
+   "es": {
+    "title": "Sin pan rallado",
+    "body": "Para rebozar o ligar albóndigas sirven copos de avena triturados, galletas saladas o picos machacados, o almendra molida (esta última, sin gluten). Ajusta la sal si lo que usas ya va salado.",
+    "keywords": [
+     "pan rallado",
+     "albóndigas",
+     "empanado",
+     "rebozado"
+    ]
+   },
+   "en": {
+    "title": "Out of breadcrumbs",
+    "body": "For coating or binding meatballs you can use blitzed oats, crushed crackers or breadsticks, or ground almonds (gluten free). Adjust the salt if what you use is already salty.",
+    "keywords": [
+     "breadcrumbs",
+     "meatballs",
+     "breaded",
+     "coating"
+    ]
+   }
+  },
+  {
+   "id": "cake-flour-swap",
+   "category": "SUBSTITUTIONS",
+   "es": {
+    "title": "Harina de repostería casera",
+    "body": "Si la receta pide harina floja o de repostería y solo tienes de todo uso, quita 2 cucharadas de harina por cada taza (unos 125 g) y pon 2 de maicena. El bizcocho queda más tierno.",
+    "keywords": [
+     "harina floja",
+     "harina de repostería",
+     "bizcocho"
+    ]
+   },
+   "en": {
+    "title": "Homemade cake flour",
+    "body": "If a recipe calls for cake flour and you only have plain flour, take out 2 tablespoons per cup (about 125 g) and add 2 of cornflour instead. The sponge comes out more tender.",
+    "keywords": [
+     "cake flour",
+     "sponge cake"
+    ]
+   }
+  },
+  {
+   "id": "garlic-forms",
+   "category": "SUBSTITUTIONS",
+   "es": {
+    "title": "Ajo fresco, en polvo o granulado",
+    "body": "Un diente de ajo equivale más o menos a ⅛ de cucharadita de ajo en polvo. El polvo no se dora como el fresco: añádelo con el líquido o al final, no al sofrito, o amarga.",
+    "keywords": [
+     "ajo en polvo"
+    ]
+   },
+   "en": {
+    "title": "Fresh, powdered or granulated garlic",
+    "body": "One garlic clove is roughly ⅛ teaspoon of garlic powder. Powder doesn't brown like fresh garlic: add it with the liquid or at the end, not to the hot oil, or it turns bitter.",
+    "keywords": [
+     "garlic powder"
+    ]
+   }
+  },
+  {
+   "id": "lemon-or-vinegar",
+   "category": "SUBSTITUTIONS",
+   "es": {
+    "title": "Limón o vinagre, intercambiables",
+    "body": "Para dar acidez a un aliño o una salsa puedes cambiar zumo de limón por vinagre suave (de manzana o de vino blanco) en la misma cantidad. El limón aporta además aroma; el vinagre aguanta mejor el calor.",
+    "keywords": []
+   },
+   "en": {
+    "title": "Lemon or vinegar, interchangeable",
+    "body": "To add acidity to a dressing or sauce you can swap lemon juice for a mild vinegar (cider or white wine) in the same amount. Lemon also adds aroma; vinegar copes better with heat.",
+    "keywords": []
+   }
+  },
+  {
+   "id": "milk-alternatives",
+   "category": "SUBSTITUTIONS",
+   "es": {
+    "title": "Bebidas vegetales en la cocina",
+    "body": "En bechamel, crepes o bizcochos puedes cambiar la leche por bebida de avena o soja sin azúcar, en la misma cantidad. Evita las dulces o con sabor en platos salados; la de avena espesa algo más.",
+    "keywords": [
+     "bebida de avena",
+     "bebida de soja"
+    ]
+   },
+   "en": {
+    "title": "Plant milks in cooking",
+    "body": "In white sauce, crêpes or cakes you can swap milk for unsweetened oat or soy drink, in the same amount. Avoid sweetened or flavoured ones in savoury dishes; oat drink thickens a little more.",
+    "keywords": [
+     "oat milk",
+     "soy milk"
+    ]
+   }
+  },
+  {
+   "id": "croquettes-leftovers",
+   "category": "LEFTOVERS",
+   "es": {
+    "title": "Croquetas con lo que sobra",
+    "body": "El cocido, el pollo asado, el jamón o el pescado de ayer son el mejor relleno para croquetas. Pica bien la sobra, mézclala con una bechamel espesa y deja la masa en la nevera unas horas antes de formarlas.",
+    "keywords": [
+     "croquetas",
+     "pollo asado",
+     "cocido"
+    ]
+   },
+   "en": {
+    "title": "Croquettes from leftovers",
+    "body": "Yesterday's stew, roast chicken, ham or fish make the best croquette filling. Chop the leftovers finely, stir them into a thick white sauce and chill the mixture for a few hours before shaping.",
+    "keywords": [
+     "croquettes",
+     "roast chicken",
+     "stew"
+    ]
+   }
+  },
+  {
+   "id": "leftover-roast-chicken",
+   "category": "LEFTOVERS",
+   "es": {
+    "title": "Segunda vida al pollo asado",
+    "body": "Desmenuza la carne para ensaladas, tacos, arroces o canelones, y usa la carcasa para un caldo. Guárdalo en la nevera en las 2 horas siguientes y gástalo en 3–4 días.",
+    "keywords": [
+     "pollo asado"
+    ]
+   },
+   "en": {
+    "title": "A second life for roast chicken",
+    "body": "Shred the meat for salads, tacos, rice dishes or cannelloni, and use the carcass for stock. Get it into the fridge within 2 hours and use it within 3–4 days.",
+    "keywords": [
+     "roast chicken"
+    ]
+   }
+  },
+  {
+   "id": "pasta-frittata",
+   "category": "LEFTOVERS",
+   "es": {
+    "title": "Tortilla de pasta",
+    "body": "La pasta que sobra, con o sin salsa, se convierte en una cena rápida: mézclala con huevos batidos y queso y cuájala en la sartén como una tortilla. Queda crujiente por fuera y aprovecha hasta lo último.",
+    "keywords": [
+     "pasta",
+     "espaguetis",
+     "macarrones"
+    ]
+   },
+   "en": {
+    "title": "Pasta frittata",
+    "body": "Leftover pasta, sauced or not, turns into a quick supper: mix it with beaten eggs and cheese and set it in a pan like an omelette. It goes crisp outside and uses up every last bit.",
+    "keywords": [
+     "pasta",
+     "spaghetti",
+     "macaroni"
+    ]
+   }
+  },
+  {
+   "id": "leafy-tops-pesto",
+   "category": "LEFTOVERS",
+   "es": {
+    "title": "Pesto de hojas que se tiran",
+    "body": "Las hojas de zanahoria, rabanitos o remolacha se pueden triturar con aceite, frutos secos, ajo y queso como un pesto. Lávalas bien y mézclalas con albahaca o perejil si las encuentras fuertes.",
+    "keywords": [
+     "zanahoria",
+     "rabanitos",
+     "remolacha",
+     "pesto"
+    ]
+   },
+   "en": {
+    "title": "Pesto from leafy tops",
+    "body": "Carrot, radish or beetroot tops can be blitzed with oil, nuts, garlic and cheese like a pesto. Wash them well and mix them with basil or parsley if you find them strong.",
+    "keywords": [
+     "carrot",
+     "radish",
+     "beetroot",
+     "pesto"
+    ]
+   }
+  },
+  {
+   "id": "tired-veg-soup",
+   "category": "LEFTOVERS",
+   "es": {
+    "title": "Crema con las verduras tristes",
+    "body": "Las verduras algo arrugadas pero sanas (sin moho ni mal olor) son perfectas para una crema: sofríelas con cebolla, cúbrelas de caldo, cuécelas y tritura. También se pueden congelar para la próxima.",
+    "keywords": [
+     "crema de verduras",
+     "calabacín",
+     "zanahoria",
+     "puerro"
+    ]
+   },
+   "en": {
+    "title": "Soup from tired vegetables",
+    "body": "Vegetables that are a bit wrinkled but sound (no mould or bad smell) are perfect for soup: fry them with onion, cover with stock, simmer and blend. You can also freeze them for the next one.",
+    "keywords": [
+     "vegetable soup",
+     "courgette",
+     "carrot",
+     "leek"
+    ]
+   }
+  },
+  {
+   "id": "wine-ice-cubes",
+   "category": "LEFTOVERS",
+   "es": {
+    "title": "El vino que sobra, en cubitos",
+    "body": "Si queda vino en la botella, congélalo en una cubitera. Un par de cubitos van directos a guisos, salsas o risottos sin tener que abrir otra botella.",
+    "keywords": [
+     "vino blanco",
+     "vino tinto"
+    ]
+   },
+   "en": {
+    "title": "Leftover wine in ice cubes",
+    "body": "If there is wine left in the bottle, freeze it in an ice tray. A couple of cubes go straight into stews, sauces or risottos without opening another bottle.",
+    "keywords": [
+     "white wine",
+     "red wine"
+    ]
+   }
+  },
+  {
+   "id": "freeze-zest",
+   "category": "LEFTOVERS",
+   "es": {
+    "title": "Ralladura congelada",
+    "body": "Antes de exprimir o tirar un limón o una naranja, rállalos y congela la ralladura en un bote pequeño. Se usa directamente congelada en bizcochos, aliños y marinados.",
+    "keywords": [
+     "ralladura"
+    ]
+   },
+   "en": {
+    "title": "Frozen zest",
+    "body": "Before you juice or throw away a lemon or orange, grate the zest and freeze it in a small jar. Use it straight from frozen in cakes, dressings and marinades.",
+    "keywords": [
+     "zest"
+    ]
+   }
+  },
+  {
+   "id": "ripe-tomatoes-sauce",
+   "category": "LEFTOVERS",
+   "es": {
+    "title": "Tomates muy maduros, a la salsa",
+    "body": "Los tomates demasiado blandos para ensalada están en su mejor momento para salsa, gazpacho o salmorejo. Si no te da tiempo, rállalos y congela la pulpa en raciones.",
+    "keywords": [
+     "gazpacho",
+     "salmorejo",
+     "salsa de tomate"
+    ]
+   },
+   "en": {
+    "title": "Overripe tomatoes go into sauce",
+    "body": "Tomatoes too soft for a salad are at their best for sauce or gazpacho. If you don't have time, grate them and freeze the pulp in portions.",
+    "keywords": [
+     "gazpacho",
+     "tomato sauce"
+    ]
+   }
+  },
+  {
+   "id": "cooked-veg-tortilla",
+   "category": "LEFTOVERS",
+   "es": {
+    "title": "Verduras de ayer, a la tortilla",
+    "body": "Las verduras asadas, salteadas o del cocido que sobran se aprovechan en tortilla, quiche o revuelto. Escúrrelas bien para que no suelten agua al cuajar el huevo.",
+    "keywords": [
+     "verduras asadas",
+     "tortilla",
+     "revuelto"
+    ]
+   },
+   "en": {
+    "title": "Yesterday's vegetables, into an omelette",
+    "body": "Leftover roast, sautéed or boiled vegetables work in an omelette, quiche or scrambled eggs. Drain them well so they don't release water while the egg sets.",
+    "keywords": [
+     "roast vegetables",
+     "omelette",
+     "scrambled eggs"
+    ]
+   }
+  },
+  {
+   "id": "fridge-temperature",
+   "category": "SAFETY",
+   "es": {
+    "title": "La nevera, a 4 ºC o menos",
+    "body": "Por encima de 5 ºC las bacterias se multiplican mucho más rápido. Un termómetro de nevera barato te dice si el ajuste es correcto; no la llenes hasta arriba, el frío tiene que circular.",
+    "keywords": []
+   },
+   "en": {
+    "title": "Fridge at 4 °C or below",
+    "body": "Above 5 °C bacteria multiply much faster. A cheap fridge thermometer tells you whether the setting is right; don't pack it to the brim, the cold air needs to circulate.",
+    "keywords": []
+   }
+  },
+  {
+   "id": "marinade-reuse",
+   "category": "SAFETY",
+   "es": {
+    "title": "No reutilices la marinada cruda",
+    "body": "El líquido donde ha estado carne o pescado crudo lleva sus bacterias. Si quieres usarlo de salsa, hiérvelo al menos un minuto; o separa una parte antes de meter la carne.",
+    "keywords": [
+     "marinada",
+     "adobo"
+    ]
+   },
+   "en": {
+    "title": "Don't reuse raw marinade",
+    "body": "Liquid that held raw meat or fish carries its bacteria. If you want it as a sauce, boil it for at least a minute; or set some aside before the meat goes in.",
+    "keywords": [
+     "marinade"
+    ]
+   }
+  },
+  {
+   "id": "dont-wash-eggs",
+   "category": "SAFETY",
+   "es": {
+    "title": "No laves los huevos",
+    "body": "Lavarlos quita la cutícula que protege la cáscara y facilita que entren bacterias. Guárdalos en la nevera tal cual, en su caja, y si alguno está sucio, límpialo justo antes de usarlo.",
+    "keywords": []
+   },
+   "en": {
+    "title": "Don't wash eggs",
+    "body": "Washing removes the cuticle that protects the shell and makes it easier for bacteria to get in. Keep them in the fridge as they are, in their box, and clean a dirty one only just before using it.",
+    "keywords": []
+   }
+  },
+  {
+   "id": "mould-soft-foods",
+   "category": "SAFETY",
+   "es": {
+    "title": "Moho en alimentos blandos: fuera entero",
+    "body": "En el pan de molde, el yogur, la mermelada o la fruta blanda el moho se extiende por dentro aunque solo veas una mancha. Tíralos enteros. En quesos curados o verduras duras basta con quitar un buen margen.",
+    "keywords": [
+     "mermelada",
+     "yogur",
+     "pan de molde"
+    ]
+   },
+   "en": {
+    "title": "Mould on soft foods: throw it all out",
+    "body": "In sliced bread, yoghurt, jam or soft fruit, mould spreads inside even if you only see one spot. Throw the whole thing away. On hard cheese or firm vegetables, cutting off a generous margin is enough.",
+    "keywords": [
+     "jam",
+     "yoghurt",
+     "sliced bread"
+    ]
+   }
+  },
+  {
+   "id": "green-potatoes",
+   "category": "SAFETY",
+   "es": {
+    "title": "Patatas verdes o con brotes",
+    "body": "Las zonas verdes y los brotes acumulan solanina, que puede sentar mal. Quítalos con un buen margen; si la patata está muy verde o arrugada, tírala. Guárdalas en un sitio oscuro y fresco, lejos de las cebollas.",
+    "keywords": [
+     "patata",
+     "patatas"
+    ]
+   },
+   "en": {
+    "title": "Green or sprouting potatoes",
+    "body": "Green patches and sprouts build up solanine, which can make you ill. Cut them away generously; if the potato is very green or shrivelled, throw it out. Store them somewhere dark and cool, away from onions.",
+    "keywords": [
+     "potato",
+     "potatoes"
+    ]
+   }
+  },
+  {
+   "id": "bulging-cans",
+   "category": "SAFETY",
+   "es": {
+    "title": "Latas abombadas, a la basura",
+    "body": "Una lata hinchada, que pierde líquido o que salpica al abrirla puede tener bacterias peligrosas. No la pruebes: tírala sin abrir si puedes. Las abolladuras leves sin óxido no son un problema.",
+    "keywords": [
+     "conserva",
+     "lata"
+    ]
+   },
+   "en": {
+    "title": "Bulging cans go in the bin",
+    "body": "A swollen, leaking or spurting can may contain dangerous bacteria. Don't taste it: throw it away unopened if you can. Small dents without rust are not a problem.",
+    "keywords": [
+     "canned",
+     "tin"
+    ]
+   }
+  },
+  {
+   "id": "fridge-order",
+   "category": "SAFETY",
+   "es": {
+    "title": "Cada cosa en su balda",
+    "body": "Lo crudo (carne, pescado) en la parte baja y en recipiente cerrado, para que no gotee sobre nada; lo cocinado y lo listo para comer, arriba. Así evitas contaminar lo que no vas a volver a cocinar.",
+    "keywords": []
+   },
+   "en": {
+    "title": "Everything on its shelf",
+    "body": "Raw meat and fish at the bottom in closed containers so they can't drip on anything; cooked and ready-to-eat food above. That way you don't contaminate food that won't be cooked again.",
+    "keywords": []
+   }
+  },
+  {
+   "id": "kidney-beans-boil",
+   "category": "SAFETY",
+   "es": {
+    "title": "Alubias rojas: hervidas de verdad",
+    "body": "Las alubias rojas crudas o poco hechas tienen una toxina que se destruye con 10 minutos de hervor fuerte. No las cuezas solo a fuego bajo ni en olla de cocción lenta sin hervirlas antes.",
+    "keywords": [
+     "alubias rojas",
+     "judías rojas",
+     "chili"
+    ]
+   },
+   "en": {
+    "title": "Red kidney beans: boil them properly",
+    "body": "Raw or undercooked red kidney beans contain a toxin destroyed by 10 minutes of hard boiling. Don't cook them only at a low heat or in a slow cooker without boiling them first.",
+    "keywords": [
+     "kidney beans",
+     "red beans",
+     "chili"
+    ]
+   }
+  },
+  {
+   "id": "kettle-for-pasta",
+   "category": "TIME_SAVING",
+   "es": {
+    "title": "Agua de la pasta en el hervidor",
+    "body": "Calienta el agua en el hervidor eléctrico y pásala a la olla: hierve en un par de minutos en lugar de diez. Sirve también para escaldar verduras o para el caldo.",
+    "keywords": [
+     "pasta",
+     "espaguetis",
+     "macarrones"
+    ]
+   },
+   "en": {
+    "title": "Pasta water from the kettle",
+    "body": "Boil the water in an electric kettle and pour it into the pot: it boils in a couple of minutes instead of ten. It also works for blanching vegetables or for stock.",
+    "keywords": [
+     "pasta",
+     "spaghetti",
+     "macaroni"
+    ]
+   }
+  },
+  {
+   "id": "sheet-pan-dinner",
+   "category": "TIME_SAVING",
+   "es": {
+    "title": "Cena en una bandeja",
+    "body": "Verduras cortadas y pollo, salchichas o pescado en una sola bandeja de horno, con aceite y especias. Corta más pequeño lo que tarda más y mete el pescado al final. Poco que vigilar y casi nada que fregar.",
+    "keywords": [
+     "verduras asadas",
+     "muslos de pollo",
+     "salchichas"
+    ]
+   },
+   "en": {
+    "title": "Dinner on one tray",
+    "body": "Chopped vegetables with chicken, sausages or fish on a single baking tray, with oil and spices. Cut slower-cooking things smaller and add fish towards the end. Little to watch and almost nothing to wash up.",
+    "keywords": [
+     "roast vegetables",
+     "chicken thighs",
+     "sausages"
+    ]
+   }
+  },
+  {
+   "id": "prep-veg-weekly",
+   "category": "TIME_SAVING",
+   "es": {
+    "title": "Verduras listas para la semana",
+    "body": "Dedica media hora un día a lavar y cortar las verduras que vas a usar (cebolla, pimiento, zanahoria, lechuga seca). Guardadas en táperes con papel de cocina, cocinar entre semana es mucho más rápido.",
+    "keywords": []
+   },
+   "en": {
+    "title": "Vegetables ready for the week",
+    "body": "Spend half an hour one day washing and chopping the vegetables you will use (onion, pepper, carrot, dried lettuce). Kept in tubs with kitchen paper, weekday cooking gets much faster.",
+    "keywords": []
+   }
+  },
+  {
+   "id": "frozen-ginger",
+   "category": "TIME_SAVING",
+   "es": {
+    "title": "Jengibre congelado",
+    "body": "Guarda la raíz de jengibre en el congelador y rállala congelada, con piel, cuando la necesites: sale muy fina, no deja hebras y dura meses.",
+    "keywords": [
+     "jengibre"
+    ]
+   },
+   "en": {
+    "title": "Frozen ginger",
+    "body": "Keep ginger root in the freezer and grate it from frozen, skin and all, when you need it: it comes out very fine, without stringy bits, and keeps for months.",
+    "keywords": [
+     "ginger"
+    ]
+   }
+  },
+  {
+   "id": "batch-grains",
+   "category": "TIME_SAVING",
+   "es": {
+    "title": "Cereales cocidos de antemano",
+    "body": "Cuece arroz integral, quinoa o garbanzos en cantidad y congélalos en raciones. Se recalientan en minutos y tienes la base de una ensalada, un salteado o un guiso.",
+    "keywords": [
+     "arroz integral",
+     "quinoa",
+     "garbanzos",
+     "cuscús"
+    ]
+   },
+   "en": {
+    "title": "Grains cooked ahead",
+    "body": "Cook brown rice, quinoa or chickpeas in bulk and freeze them in portions. They reheat in minutes and give you the base for a salad, stir-fry or stew.",
+    "keywords": [
+     "brown rice",
+     "quinoa",
+     "chickpeas",
+     "couscous"
+    ]
+   }
+  },
+  {
+   "id": "pressure-cooker-legumes",
+   "category": "TIME_SAVING",
+   "es": {
+    "title": "Legumbres en olla exprés",
+    "body": "Los garbanzos remojados pasan de unas 2–3 horas en olla normal a unos 20–25 minutos en olla rápida, y las lentejas a unos 10. No la llenes más de la mitad con legumbres: hacen espuma.",
+    "keywords": [
+     "garbanzos",
+     "lentejas",
+     "alubias",
+     "olla exprés"
+    ]
+   },
+   "en": {
+    "title": "Pulses in a pressure cooker",
+    "body": "Soaked chickpeas go from 2–3 hours in a pot to about 20–25 minutes under pressure, and lentils to about 10. Don't fill it more than halfway with pulses: they foam.",
+    "keywords": [
+     "chickpeas",
+     "lentils",
+     "beans",
+     "pressure cooker"
+    ]
+   }
+  },
+  {
+   "id": "oil-wooden-boards",
+   "category": "KITCHEN",
+   "es": {
+    "title": "Cuida las tablas de madera",
+    "body": "Lávalas a mano, sécalas de pie y nunca las metas en el lavavajillas. De vez en cuando, frótalas con aceite mineral apto para alimentos para que no se resequen ni se agrieten.",
+    "keywords": []
+   },
+   "en": {
+    "title": "Look after wooden boards",
+    "body": "Wash them by hand, dry them standing up and never put them in the dishwasher. Now and then rub them with food-safe mineral oil so they don't dry out and crack.",
+    "keywords": []
+   }
+  },
+  {
+   "id": "pantry-first-in-first-out",
+   "category": "KITCHEN",
+   "es": {
+    "title": "Lo nuevo, detrás",
+    "body": "Al guardar la compra, pon lo recién comprado al fondo y adelanta lo que ya tenías. Así gastas primero lo que caduca antes y no aparecen botes olvidados.",
+    "keywords": []
+   },
+   "en": {
+    "title": "New stock goes at the back",
+    "body": "When you put the shopping away, place the new items at the back and bring older ones forward. You use up what expires first and no forgotten jars turn up.",
+    "keywords": []
+   }
+  },
+  {
+   "id": "level-spoons",
+   "category": "KITCHEN",
+   "es": {
+    "title": "Cucharadas rasas",
+    "body": "Cuando una receta dice «una cucharadita» de levadura, sal o especias, se refiere a una medida rasa, no colmada. En repostería la diferencia cambia el resultado; enrásala con el dorso de un cuchillo.",
+    "keywords": []
+   },
+   "en": {
+    "title": "Level spoonfuls",
+    "body": "When a recipe says “a teaspoon” of baking powder, salt or spices, it means a level measure, not a heaped one. In baking the difference changes the result; level it off with the back of a knife.",
+    "keywords": []
+   }
+  },
+  {
+   "id": "silicone-mat",
+   "category": "KITCHEN",
+   "es": {
+    "title": "Tapete de silicona para el horno",
+    "body": "Un tapete de silicona sustituye al papel de horno en galletas y verduras asadas, se lava y dura años. No lo cortes encima ni lo uses en el grill o sobre el fuego directo.",
+    "keywords": [
+     "galletas",
+     "verduras asadas"
+    ]
+   },
+   "en": {
+    "title": "A silicone baking mat",
+    "body": "A silicone mat replaces baking paper for cookies and roast vegetables, washes easily and lasts for years. Don't cut on it or use it under the grill or over a direct flame.",
+    "keywords": [
+     "cookies",
+     "roast vegetables"
+    ]
+   }
   }
  ]
 }

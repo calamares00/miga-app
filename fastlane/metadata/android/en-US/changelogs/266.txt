@@ -1,3 +1,4 @@
 What's new in version 1.1.8:
-• Importing a recipe from Favourites no longer opens an empty recipe: Miga looks for it while you stay in Favourites, with the progress at the bottom, and opens the editor only when it finds one. Otherwise it just tells you.
+• Importing a recipe from Favourites no longer opens an empty recipe: Miga looks for it while you stay in Favourites and opens the editor only when it finds one. Otherwise it just tells you.
+• 63 new cooking tips: techniques, baking, swaps, leftovers, food safety and time savers.
 • The notice of a failed automatic backup opens the backup settings.
