@@ -1011,6 +1011,9 @@
     <string name="backup_protect_explanation">"Encrypts the backup (AES-256) so only your password can open it."</string>
     <string name="link_import_running">"Looking for the recipe…"</string>
     <string name="link_import_tip_found">"It is a cooking tip, not a recipe"</string>
+    <string name="app_version_x">"Version %1$s"</string>
+    <string name="app_version_beta_x">"Version %1$s, beta"</string>
+    <string name="app_version_beta">"Beta"</string>
     <string name="auto_backup">"Automatic backup"</string>
     <string name="auto_backup_switch">"Back up automatically"</string>
     <string name="auto_backup_switch_desc">"A full backup in the folder you choose, without having to remember. Pick a folder your cloud app syncs to keep it off the phone too."</string>

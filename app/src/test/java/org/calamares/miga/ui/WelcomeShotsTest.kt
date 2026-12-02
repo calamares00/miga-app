@@ -1,5 +1,8 @@
 package org.calamares.miga.ui
 
+import org.calamares.miga.MigaApp
+import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.runBlocking
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
@@ -35,6 +38,8 @@ abstract class WelcomeShotsTest {
     @Test
     fun tour() {
         assumeTrue(out != null)
+        // Shown as a beta: newer than the stable version (the check may update it from GitHub).
+        runBlocking { (ApplicationProvider.getApplicationContext<MigaApp>()).settingsRepository.setLatestStableVersion("1.0.0") }
         compose.setContent { MigaTheme(darkTheme = false) { Surface(Modifier.fillMaxSize()) { WelcomeScreen("packs", "backup") {} } } }
         val pages = 9
         for (page in 1..pages) {

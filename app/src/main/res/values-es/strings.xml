@@ -1034,6 +1034,9 @@
     <string name="backup_protect_explanation">"Cifra la copia (AES-256) para que solo pueda abrirse con tu contraseña."</string>
     <string name="link_import_running">"Buscando la receta…"</string>
     <string name="link_import_tip_found">"Es un consejo de cocina, no una receta"</string>
+    <string name="app_version_x">"Versión %1$s"</string>
+    <string name="app_version_beta_x">"Versión %1$s, beta"</string>
+    <string name="app_version_beta">"Beta"</string>
     <string name="auto_backup">"Copia automática"</string>
     <string name="auto_backup_switch">"Hacer copias automáticas"</string>
     <string name="auto_backup_switch_desc">"Una copia completa en la carpeta que elijas, sin tener que acordarte. Elige una carpeta que sincronice tu app de la nube para tenerla también fuera del móvil."</string>

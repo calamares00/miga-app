@@ -1,0 +1,2 @@
+Novedades de la versión 1.1.10:
+• La bienvenida y la pantalla de bloqueo muestran abajo la versión de Miga, con la marca «Beta» cuando todavía no es la versión estable.

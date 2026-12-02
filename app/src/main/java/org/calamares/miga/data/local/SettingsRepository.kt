@@ -111,6 +111,7 @@ class SettingsRepository(private val context: Context) {
     private val packInstallStatsKey = booleanPreferencesKey("pack_install_stats")
     private val dismissedUpdateKey = stringPreferencesKey("dismissed_update_version")
     private val betaTesterKey = booleanPreferencesKey("beta_tester")
+    private val latestStableVersionKey = stringPreferencesKey("latest_stable_version")
     private val testerThanksNextDayKey = longPreferencesKey("tester_thanks_next_day")
     private val dismissedPackUpdatesKey = stringPreferencesKey("dismissed_pack_updates")
     private val savedTipsKey = stringPreferencesKey("saved_tips")
@@ -700,6 +701,13 @@ class SettingsRepository(private val context: Context) {
     }
 
     /** Whether this install took part in the closed beta (see TesterThanks); null until decided. */
+    /** The latest stable version last seen on GitHub (see AppChannel), or null when never known. */
+    fun observeLatestStableVersion(): Flow<String?> = context.settingsDataStore.data.map { it[latestStableVersionKey] }
+
+    suspend fun setLatestStableVersion(version: String) {
+        context.settingsDataStore.edit { it[latestStableVersionKey] = version }
+    }
+
     suspend fun isBetaTester(): Boolean? = context.settingsDataStore.data.first()[betaTesterKey]
 
     suspend fun setBetaTester(tester: Boolean) {

@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.welcome
 
+import org.calamares.miga.ui.components.AppVersionTag
 import android.annotation.SuppressLint
 import androidx.core.net.toUri
 import org.calamares.miga.L10n
@@ -251,6 +252,8 @@ fun WelcomeScreen(
                 }
             }
         }
+        // Which version this is, and whether it is a beta, in the bottom corner.
+        AppVersionTag(modifier = Modifier.align(Alignment.End).padding(top = 4.dp))
     }
 }
 

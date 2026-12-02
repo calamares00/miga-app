@@ -1,5 +1,9 @@
 package org.calamares.miga
 
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.WindowInsets
+import org.calamares.miga.ui.components.AppVersionTag
 import androidx.core.content.edit
 import org.calamares.miga.data.ai.OpenRouterConnect
 import org.calamares.miga.data.ai.AiJobs
@@ -301,6 +305,16 @@ private fun StartScreen() {
 
 @Composable
 private fun LockScreen(onUnlockClick: () -> Unit) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        LockContent(onUnlockClick)
+        AppVersionTag(
+            modifier = Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp)
+        )
+    }
+}
+
+@Composable
+private fun LockContent(onUnlockClick: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
