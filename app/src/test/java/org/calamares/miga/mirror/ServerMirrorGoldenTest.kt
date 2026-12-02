@@ -28,6 +28,14 @@ import org.calamares.miga.data.model.HealthColorLevel
 import org.calamares.miga.data.nutrition.RecipeNutritionResultDto
 import org.calamares.miga.data.polish.PolishedRecipeDto
 import org.calamares.miga.data.polish.toPolished
+import org.calamares.miga.data.allergens.Allergen
+import org.calamares.miga.data.allergens.AllergenAnalysis
+import org.calamares.miga.data.allergens.AllergenLevel
+import org.calamares.miga.data.carbs.CarbAnalysis
+import org.calamares.miga.data.carbs.FoodGroup
+import org.calamares.miga.data.carbs.FoodGroups
+import org.calamares.miga.data.content.RecipeTitleCleanup
+import org.calamares.miga.data.search.SocialPostRecipe
 import org.calamares.miga.data.ai.recipeIngredientsText
 import org.calamares.miga.data.ai.recipeStepsText
 import org.calamares.miga.data.content.CategoryAssignment
@@ -134,6 +142,36 @@ class ServerMirrorGoldenTest {
             }
             put("filing", buildFilingPrompt(toFile, language))
         }
+        // The analyses without AI: allergens, carbohydrates and diabetes portions, dish titles.
+        putJsonObject("labels") {
+            put("allergens", JsonArray(Allergen.entries.map { JsonPrimitive(it.name + ": " + it.label) }))
+            put("foodGroups", JsonArray(FoodGroup.entries.map { JsonPrimitive(it.name + ": " + it.label) }))
+        }
+        putJsonArray("analyses") {
+            input.getValue("analysisRecipes").jsonArray.forEach { item ->
+                val analysed = analysisRecipe(item.jsonObject)
+                add(analyses(analysed))
+            }
+        }
+        putJsonObject("dishTitles") {
+            input.strings("captions").forEach { put(it, SocialPostRecipe.dishTitle(it)) }
+        }
+        val cleanup = input.getValue("titleCleanup").jsonObject
+        putJsonArray("titleCleanup") {
+            RecipeTitleCleanup.propose(
+                cleanup.getValue("recipes").jsonArray.map {
+                    val r = it.jsonObject
+                    RecipeTitleCleanup.Brief(r.getValue("id").jsonPrimitive.long, r.string("name")!!, r.string("categoryName"), r.strings("ingredients"))
+                },
+                cleanup.strings("categories")
+            ).forEach { fix ->
+                add(buildJsonObject {
+                    put("id", fix.recipeId)
+                    put("newName", fix.newName)
+                    put("newCategory", fix.newCategory)
+                })
+            }
+        }
         // How the assistant's answers are read: lenient JSON, then the same checks and tidying.
         val answers = input.getValue("answers").jsonObject
         putJsonObject("answers") {
@@ -155,6 +193,43 @@ class ServerMirrorGoldenTest {
             }
             val filing = decodeAiJson(AiCleanupDto.serializer(), answers.string("filing")!!).assignmentsFor(setOf(1L, 2L), language)
             putJsonObject("filing") { filing.toSortedMap().forEach { (id, category) -> put(id.toString(), category) } }
+        }
+    }
+
+    private fun analysisRecipe(item: JsonObject) = recipe(buildJsonObject {
+        put("name", item.string("name"))
+        put("servings", item.getValue("servings"))
+        put("notes", "")
+        putJsonArray("ingredientGroups") { add(buildJsonObject { put("name", JsonNull); put("ingredients", item.getValue("ingredients")) }) }
+        putJsonArray("stepGroups") {}
+    })
+
+    private fun analyses(recipe: Recipe): JsonObject = buildJsonObject {
+        put("name", recipe.name)
+        val allergens = AllergenAnalysis.ofRecipe(recipe)
+        putJsonObject("allergens") {
+            Allergen.entries.filter { allergens.level(it) != AllergenLevel.FREE || allergens.traceCauses[it] != null }.forEach { allergen ->
+                putJsonObject(allergen.name) {
+                    put("level", allergens.level(allergen).name)
+                    put("causes", JsonArray(allergens.causes[allergen].orEmpty().map { JsonPrimitive("${it.ingredient} ${it.level}${if (it.optional) " optional" else ""}") }))
+                    put("traces", strings(allergens.traceCauses[allergen].orEmpty()))
+                }
+            }
+            put("present", JsonArray(allergens.present.map { JsonPrimitive(it.name) }))
+        }
+        val carbs = CarbAnalysis.ofRecipe(recipe)
+        putJsonObject("carbs") {
+            put("items", JsonArray(carbs.items.map { JsonPrimitive("${it.name}: ${it.status} ${it.grams}${if (it.optional) " optional" else ""}") }))
+            put("total", carbs.total)
+            put("perServing", carbs.perServing)
+            put("complete", carbs.complete)
+        }
+        val portions = FoodGroups.ofRecipe(recipe)
+        putJsonObject("portions") {
+            FoodGroup.entries.forEach { put(it.name, portions[it]) }
+            put("otherCarbs", portions.otherCarbs)
+            put("cookingOil", portions.cookingOil)
+            put("kcal", portions.kcal)
         }
     }
 
