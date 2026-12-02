@@ -1,5 +1,7 @@
 package org.calamares.miga.ui.list
 
+import org.calamares.miga.data.ai.recipeIngredientsText
+import org.calamares.miga.data.ai.recipeStepsText
 import org.calamares.miga.data.health.withHealthDefaults
 import org.calamares.miga.data.health.allergenWarnings
 import org.calamares.miga.data.allergens.Allergen
@@ -26,7 +28,6 @@ import org.calamares.miga.data.model.Difficulty
 import org.calamares.miga.data.model.RecipeBookSummary
 import org.calamares.miga.data.model.RecipeDraft
 import org.calamares.miga.data.model.RecipePhoto
-import org.calamares.miga.data.model.formatIngredientText
 import org.calamares.miga.data.model.toDraft
 import org.calamares.miga.data.repository.copyRecipeToBook
 import org.calamares.miga.data.local.PhotoStorage
@@ -304,14 +305,8 @@ class RecipeListViewModel(
             AiKeepAlive.hold(L10n.str(R.string.ai_task_bulk_analysis)) {
                 recipes.forEachIndexed { index, recipe ->
                     progress(index + 1, recipes.size)
-                    val ingredientsText = recipe.ingredientGroups.joinToString("\n") { group ->
-                        group.name?.let { "$it:\n" }.orEmpty() + group.ingredients.joinToString("\n") {
-                            "- " + formatIngredientText(it.name, it.quantity, it.unit)
-                        }
-                    }
-                    val stepsText = recipe.stepGroups.joinToString("\n") { group ->
-                        group.name?.let { "$it:\n" }.orEmpty() + group.instructions.joinToString("\n") { "- $it" }
-                    }
+                    val ingredientsText = recipeIngredientsText(recipe)
+                    val stepsText = recipeStepsText(recipe)
                     if (doHealth) {
                         val result = settingsRepository.runAi<RecipeHealthResult>(
                             errorOf = { (it as? RecipeHealthResult.Error)?.reason },
