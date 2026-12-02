@@ -1,0 +1,37 @@
+{
+ "recipe": {
+  "name": "Hoy os enseño mi bizcocho de yogur de toda la vida 😍 #receta",
+  "servings": 8,
+  "notes": "Aguanta 3 dias tapado. **No abras el horno** los primeros 20 minutos.",
+  "ingredientGroups": [
+   {"name": null, "ingredients": [
+    {"name": "yogur natural", "quantity": 1, "unit": null},
+    {"name": "harina de trigo", "quantity": 375, "unit": "g"},
+    {"name": "azucar", "quantity": 2, "unit": "taza"},
+    {"name": "aceite de girasol", "quantity": 0.5, "unit": "taza"},
+    {"name": "huevos", "quantity": 3, "unit": null},
+    {"name": "levadura química", "quantity": 1, "unit": "sobre"},
+    {"name": "ralladura de limón", "quantity": null, "unit": null, "optional": true}
+   ]},
+   {"name": "Glaseado", "ingredients": [
+    {"name": "azúcar glas", "quantity": 100, "unit": "g"},
+    {"name": "zumo de limón", "quantity": 1.5, "unit": "cucharada"}
+   ]}
+  ],
+  "stepGroups": [
+   {"name": null, "instructions": [
+    "precalienta el horno a 180 ºC",
+    "Bate los huevos con el azucar hasta que blanqueen, añade el yogur y el aceite y mezcla",
+    "Incorpora la harina tamizada con la levadura y la ralladura. Vierte en un molde engrasado y hornea 40 min."
+   ]},
+   {"name": "Glaseado", "instructions": ["Mezcla el azúcar glas con el zumo y cubre el bizcocho frío."]}
+  ]
+ },
+ "categoryNames": ["Postres", "postre", "Desserts", "Arroces", "Sopas y cremas", "Bebidas", "te", "Platos principales", "Cosas raras"],
+ "recipeNames": ["Bizcocho de yogur", "Paella de marisco", "Croquetas de jamón", "Gazpacho andaluz", "Té chai", "Lentejas estofadas", "Pollo al ajillo", "Chocolate cake"],
+ "equipmentNames": ["Horno", "freidora de aire", "Thermomix TM6", "air fryer", "Olla exprés", "batidora de vaso"],
+ "filing": [
+  {"id": 1, "name": "Paella de marisco", "from": "Platos principales"},
+  {"id": 2, "name": "Tarta de queso", "from": "Recetas de la abuela"}
+ ]
+}

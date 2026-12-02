@@ -1,6 +1,7 @@
 package org.calamares.miga.ui.detail
 
-import org.calamares.miga.data.model.displayText
+import org.calamares.miga.data.ai.recipeIngredientsText
+import org.calamares.miga.data.ai.recipeStepsText
 import org.calamares.miga.data.repository.copyRecipeToBook
 import android.content.Context
 import org.calamares.miga.ui.navigation.Destinations
@@ -216,7 +217,7 @@ class RecipeDetailViewModel(
         val result = settingsRepository.runAi<RecipeHealthResult>(
             errorOf = { (it as? RecipeHealthResult.Error)?.reason },
             error = { RecipeHealthResult.Error(it) }
-        ) { ai -> ai.analyzeHealthiness(ingredientsText(current), stepsText(current)) }
+        ) { ai -> ai.analyzeHealthiness(recipeIngredientsText(current), recipeStepsText(current)) }
         return when (result) {
             null -> HealthState.NotConfigured
             is RecipeHealthResult.Success -> {
@@ -233,7 +234,7 @@ class RecipeDetailViewModel(
         val result = settingsRepository.runAi<RecipeNutritionResult>(
             errorOf = { (it as? RecipeNutritionResult.Error)?.reason },
             error = { RecipeNutritionResult.Error(it) }
-        ) { ai -> ai.analyzeNutrition(ingredientsText(current), stepsText(current), current.servings) }
+        ) { ai -> ai.analyzeNutrition(recipeIngredientsText(current), recipeStepsText(current), current.servings) }
         return when (result) {
             null -> NutritionState.NotConfigured
             is RecipeNutritionResult.Success -> {
@@ -246,16 +247,6 @@ class RecipeDetailViewModel(
             }
             is RecipeNutritionResult.Error -> NutritionState.Error(result.reason)
         }
-    }
-
-    private fun ingredientsText(recipe: Recipe): String = recipe.ingredientGroups.joinToString("\n") { group ->
-        val header = group.name?.let { "$it:\n" }.orEmpty()
-        header + group.ingredients.joinToString("\n") { "- ${it.displayText()}" }
-    }
-
-    private fun stepsText(recipe: Recipe): String = recipe.stepGroups.joinToString("\n") { group ->
-        val header = group.name?.let { "$it:\n" }.orEmpty()
-        header + group.instructions.joinToString("\n") { "- $it" }
     }
 
     private val _substitutionDialogState = MutableStateFlow<SubstitutionDialogState>(SubstitutionDialogState.Hidden)

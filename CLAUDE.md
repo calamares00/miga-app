@@ -27,6 +27,12 @@ Android recipe and shopping list app (`org.calamares.miga`): Kotlin, Jetpack Com
   `testPlayDebugUnitTest`; CI also compiles and lints `fdroid`.
 - The app cannot be built in Claude Code cloud sessions (Maven is blocked): rely on CI, which also
   builds the release AAB on every branch.
+- `calamares00/miga-server` copies the built-in recipe categories, kitchen equipment and
+  ingredient catalogue, and the recipe polish, health, nutrition and filing prompts.
+  `ServerMirrorGoldenTest` keeps their output for `src/test/resources/server-mirror/input.json` in
+  `server-mirror/<lang>.json`: when it fails after a deliberate change, regenerate with
+  `MIGA_GOLDEN_WRITE=1 ./gradlew testPlayDebugUnitTest --tests '*ServerMirrorGoldenTest'`, commit,
+  and bring the server in step (`tools/sync-app-mirror` there).
 - Units go through `UnitInflection` (singular/plural). `calamares00/miga-server` keeps a copy for
   its PDFs: keep both in step.
 - Publishing guides: `docs/google-play.md` and `docs/f-droid.md`.
