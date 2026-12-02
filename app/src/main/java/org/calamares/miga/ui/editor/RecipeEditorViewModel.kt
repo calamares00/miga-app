@@ -3,18 +3,10 @@ package org.calamares.miga.ui.editor
 import org.calamares.miga.data.polish.polishRecipe
 import org.calamares.miga.data.polish.PolishedRecipe
 import org.calamares.miga.data.polish.RecipePolishResult
-import org.calamares.miga.data.search.PageFetchResult
 import org.calamares.miga.data.search.SchemaOrgRecipe
 import org.calamares.miga.data.search.SchemaRecipe
-import org.calamares.miga.data.search.SocialPost
-import org.calamares.miga.data.search.SocialPostRecipe
-import org.calamares.miga.data.model.SourceText
-import org.calamares.miga.data.search.YouTubeRecipe
-import org.calamares.miga.data.search.importRecipeFromYouTube
-import org.calamares.miga.data.search.watchesYouTube
-import org.calamares.miga.data.search.PostAudioExtractor
-import org.calamares.miga.data.search.importRecipeFromPostAudio
-import org.calamares.miga.data.ai.audioSupport
+import org.calamares.miga.data.search.UrlImportOutcome
+import org.calamares.miga.data.search.UrlRecipeImport
 import org.calamares.miga.data.model.Recipe
 import org.calamares.miga.data.model.searchKey
 import org.calamares.miga.data.model.ParsedShoppingEntry
@@ -27,7 +19,6 @@ import org.calamares.miga.data.model.Ingredient
 import org.calamares.miga.data.content.ContentNames
 import org.calamares.miga.data.tips.ImportedTip
 import org.calamares.miga.data.vision.FoundTipDto
-import org.calamares.miga.data.follow.WebFeeds
 import org.calamares.miga.data.ai.AiProgressReporter
 import org.calamares.miga.data.ai.runAi
 import org.calamares.miga.L10n
@@ -52,9 +43,7 @@ import org.calamares.miga.data.model.RecipePhoto
 import org.calamares.miga.data.repository.RecipeRepository
 import org.calamares.miga.data.search.DishSuggestion
 import org.calamares.miga.data.search.RecipeUrlFetcher
-import org.calamares.miga.data.search.UrlFetchResult
 import org.calamares.miga.data.search.generateRecipe
-import org.calamares.miga.data.search.importRecipeFromPage
 import org.calamares.miga.data.support.AppDispatchers
 import org.calamares.miga.data.vision.RecipeVisionResult
 import org.calamares.miga.data.vision.RecipeVisionResultDto
@@ -322,224 +311,31 @@ class RecipeEditorViewModel(
      * pages go to the cooking assistant as readable text ([RecipeUrlFetcher]), the same mechanism
      * as [startVisionExtraction] and [startDishGeneration].
      */
-    fun startUrlImport(context: Context, url: String) {
+    fun startUrlImport(context: Context, url: String, found: UrlImportOutcome? = null) {
         if (isEditing || visionStarted || url.isBlank()) return
         visionStarted = true
         val appContext = context.applicationContext
         lastAiOperation = { startUrlImport(appContext, url) }
         launchAiTask(L10n.str(R.string.ai_task_importing_web)) { progress ->
             _visionState.value = VisionState.Loading
-            YouTubeRecipe.videoId(url)?.let { id ->
-                importYouTube(appContext, id, progress)
-                return@launchAiTask
-            }
-            progress.step(L10n.str(if (SocialPostRecipe.isInstagram(url)) R.string.ai_step_downloading_post else R.string.ai_step_downloading_page))
-            val page = when (val fetchResult = RecipeUrlFetcher.fetchPage(url)) {
-                is PageFetchResult.Success -> fetchResult
-                is PageFetchResult.Error -> {
-                    _visionState.value = VisionState.Error(fetchResult.reason)
-                    return@launchAiTask
-                }
-            }
-            val structured = withContext(AppDispatchers.default) { SchemaOrgRecipe.parse(page.html, page.url) }
-            // Some sites give the standard recipe without its steps (Hogarmanía: only the
-            // ingredients, all in one list): with the assistant the whole page is read instead.
-            val incomplete = structured != null && !structured.hasSteps() && settingsRepository.aiCandidates().isNotEmpty()
-            if (structured != null && !incomplete) {
-                progress.step(L10n.str(R.string.ai_step_found_in_page))
-                applyReadRecipe(appContext, structured, progress)
-                return@launchAiTask
-            }
-            if (incomplete) progress.step(L10n.str(R.string.ai_step_page_recipe_incomplete))
-            // Instagram and similar posts: the recipe is in the caption.
-            val pagePost = withContext(AppDispatchers.default) { SocialPostRecipe.read(page.html, page.url) }
-            // Instagram's embed page has the photo without the play button (and the caption, when
-            // the post's page hides it).
-            val postUrl = listOf(page.url, url).firstOrNull { SocialPostRecipe.isInstagram(it) } ?: page.url
-            val embed = SocialPostRecipe.instagramEmbedUrl(postUrl)?.let { embedUrl ->
-                (RecipeUrlFetcher.fetchPage(embedUrl) as? PageFetchResult.Success)?.let { embedPage ->
-                    withContext(AppDispatchers.default) { SocialPostRecipe.readInstagramEmbed(embedPage.html) }
-                }
-            }
-            val post = SocialPostRecipe.withEmbed(pagePost, embed, postUrl)
-            val fromPost = post?.let { withContext(AppDispatchers.default) { SocialPostRecipe.parse(it) } }
-            if (fromPost != null) {
-                progress.step(L10n.str(R.string.ai_step_found_in_post))
-                applyReadRecipe(appContext, fromPost.withSource(postSource(post)), progress)
-                return@launchAiTask
-            }
-            if (post != null) progress.step(L10n.str(R.string.ai_step_post_without_recipe))
-            val elsewhere = post?.let { SocialPostRecipe.recipeElsewhere(it) }
-            // A video without the recipe in its caption: it is usually told aloud.
-            val videoUrl = embed?.videoUrl
-            if (post != null && videoUrl != null && settingsRepository.aiCandidates().any { it.audioSupport != null }) {
-                progress.step(L10n.str(R.string.ai_step_downloading_video))
-                val audio = PostAudioExtractor.fromVideo(appContext, videoUrl)
-                if (audio != null) {
-                    val result = progress.doing(::listeningAudio) {
-                        settingsRepository.runAi<RecipeVisionResult>(
-                            accepts = { it.audioSupport != null },
-                            errorOf = { (it as? RecipeVisionResult.Error)?.reason },
-                            error = { RecipeVisionResult.Error(it) },
-                            progress = progress
-                        ) { ai -> ai.importRecipeFromPostAudio(post, audio, known, progress) }
-                    }
-                    when (result) {
-                        is RecipeVisionResult.Success -> {
-                            val recipe = result.recipe.copy(
-                                source = postSource(post),
-                                notes = listOf(result.recipe.notes, L10n.str(R.string.recipe_from_video_note)).filter { it.isNotBlank() }.joinToString("\n\n")
-                            )
-                            applyVisionResult(recipe)
-                            post.imageUrl?.let { downloadPhoto(appContext, it, progress) }
-                            offerExtraTips(result.recipe.tips, postSource(post))
-                            _visionState.value = VisionState.Loaded
-                        }
-                        is RecipeVisionResult.Error -> _visionState.value = VisionState.Error(
-                            elsewhere?.let { L10n.str(R.string.web_import_post_recipe_elsewhere, it) } ?: result.reason
-                        )
-                        is RecipeVisionResult.Tip -> offerTip(result.tip, postSource(post))
-                        null -> _visionState.value = VisionState.Error(L10n.str(R.string.ai_no_provider))
-                    }
-                    return@launchAiTask
-                }
-            }
-            elsewhere?.let { website ->
-                _visionState.value = VisionState.Error(L10n.str(R.string.web_import_post_recipe_elsewhere, website))
-                return@launchAiTask
-            }
-            if (post == null && SocialPostRecipe.isInstagram(url)) {
-                _visionState.value = VisionState.Error(L10n.str(R.string.web_import_instagram_no_text))
-                return@launchAiTask
-            }
-            if (settingsRepository.aiCandidates().isEmpty()) {
-                _visionState.value = VisionState.Error(L10n.str(if (post != null) R.string.web_import_post_needs_assistant else R.string.web_import_needs_assistant))
-                return@launchAiTask
-            }
-            if (post == null && structured == null) progress.step(L10n.str(R.string.ai_step_page_not_standard))
-            val pageText = if (post != null) postText(post) else when (val text = RecipeUrlFetcher.readableText(page.html)) {
-                is UrlFetchResult.Success -> text.text
-                is UrlFetchResult.Error -> {
-                    _visionState.value = VisionState.Error(text.reason)
-                    return@launchAiTask
-                }
-            }
-            val result = progress.doing(::readingPage) {
-                settingsRepository.runAi<RecipeVisionResult>(
-                    errorOf = { (it as? RecipeVisionResult.Error)?.reason },
-                    error = { RecipeVisionResult.Error(it) },
-                    progress = progress
-                ) { ai -> ai.importRecipeFromPage(post?.url ?: url, pageText, known, standard = structured?.recipe) }
-            } ?: RecipeVisionResult.Error(L10n.str(R.string.ai_no_provider))
-            when (result) {
-                is RecipeVisionResult.Success -> {
-                    val recipe = if (post != null) result.recipe.copy(source = postSource(post)) else result.recipe
-                    applyVisionResult(recipe)
-                    (post?.imageUrl ?: structured?.imageUrl ?: SchemaOrgRecipe.pageImage(page.html))?.let { downloadPhoto(appContext, it, progress) }
-                    offerExtraTips(result.recipe.tips, recipe.source.ifBlank { url })
-                    _visionState.value = VisionState.Loaded
-                }
-                // The incomplete standard recipe is better than nothing.
-                is RecipeVisionResult.Error -> if (structured != null) applyReadRecipe(appContext, structured, progress) else _visionState.value = VisionState.Error(result.reason)
-                is RecipeVisionResult.Tip -> offerTip(result.tip, if (post != null) postSource(post) else url)
-            }
+            // Favourites imports first and opens the editor only with something found (see LinkImports).
+            applyImport(appContext, found ?: UrlRecipeImport(appContext, settingsRepository, known, progress).run(url), progress)
         }
     }
 
-    /**
-     * A YouTube video, from the cheapest source to the most expensive: its description written as
-     * a recipe, the recipe on the cook's website linked from it (schema.org), Gemini watching the
-     * video, or another assistant reading the description.
-     */
-    private suspend fun importYouTube(appContext: Context, id: String, progress: AiProgressReporter) {
-        progress.step(L10n.str(R.string.ai_step_downloading_video_page))
-        val page = RecipeUrlFetcher.fetchPage(YouTubeRecipe.watchUrl(id), RecipeUrlFetcher.PLAIN_USER_AGENT) as? PageFetchResult.Success
-        val video = page?.let { withContext(AppDispatchers.default) { YouTubeRecipe.read(it.html, id) } }
-            ?: (RecipeUrlFetcher.fetchPage(YouTubeRecipe.oEmbedUrl(id)) as? PageFetchResult.Success)?.let { YouTubeRecipe.readOEmbed(it.html, id) }
-        if (video == null) {
-            _visionState.value = VisionState.Error(L10n.str(R.string.youtube_unavailable))
-            return
-        }
-        val post = YouTubeRecipe.asPost(video)
-        withContext(AppDispatchers.default) { SocialPostRecipe.parse(post) }?.let {
-            progress.step(L10n.str(R.string.ai_step_found_in_description))
-            applyReadRecipe(appContext, it.withSource(postSource(post)), progress)
-            return
-        }
-        progress.step(L10n.str(R.string.ai_step_description_without_recipe))
-        // From the cook's website: the source names the video and the page.
-        val withPage = { page: String -> postSource(post, listOf(L10n.str(R.string.source_kind_website) to page)) }
-        val linkedPages = mutableListOf<PageFetchResult.Success>()
-        for (link in YouTubeRecipe.recipePageLinks(video.description)) {
-            progress.step(L10n.str(R.string.ai_step_reading_author_site_x, WebFeeds.hostOf(link)))
-            val linked = RecipeUrlFetcher.fetchPage(link) as? PageFetchResult.Success ?: continue
-            val read = withContext(AppDispatchers.default) { SchemaOrgRecipe.parse(linked.html, linked.url) }?.takeIf { it.hasSteps() }
-            if (read == null) {
-                progress.step(L10n.str(R.string.ai_step_page_not_standard))
-                linkedPages += linked
-                continue
-            }
-            applyReadRecipe(appContext, SchemaRecipe(read.recipe.copy(source = withPage(linked.url)), read.imageUrl ?: video.thumbnailUrl), progress)
-            return
-        }
-        val candidates = settingsRepository.aiCandidates()
-        if (candidates.isEmpty()) {
-            _visionState.value = VisionState.Error(L10n.str(R.string.youtube_needs_assistant))
-            return
-        }
-        // The cook's website without the standard format: the assistant reads it, which costs less
-        // than watching the video and has the exact quantities.
-        for (linked in linkedPages) {
-            val text = (RecipeUrlFetcher.readableText(linked.html) as? UrlFetchResult.Success)?.text ?: continue
-            val result = progress.doing(::readingPage) {
-                settingsRepository.runAi<RecipeVisionResult>(
-                    errorOf = { (it as? RecipeVisionResult.Error)?.reason },
-                    error = { RecipeVisionResult.Error(it) },
-                    progress = progress
-                ) { ai -> ai.importRecipeFromPage(linked.url, text, known) }
-            }
-            if (result is RecipeVisionResult.Success) {
-                applyVisionResult(result.recipe.copy(source = withPage(linked.url)))
-                video.thumbnailUrl?.let { downloadPhoto(appContext, it, progress) }
-                offerExtraTips(result.recipe.tips, withPage(linked.url))
+    /** Fills the form with what importing a link found, or says why there is nothing. */
+    private suspend fun applyImport(appContext: Context, outcome: UrlImportOutcome, progress: AiProgressReporter) {
+        when (outcome) {
+            is UrlImportOutcome.Found -> if (outcome.byAi) {
+                applyVisionResult(outcome.recipe)
+                outcome.photoUrl?.let { downloadPhoto(appContext, it, progress) }
+                offerExtraTips(outcome.extraTips, outcome.tipsSource)
                 _visionState.value = VisionState.Loaded
-                return
-            }
-        }
-        val watches = candidates.any { it.watchesYouTube }
-        if (!watches && video.description.isNullOrBlank()) {
-            _visionState.value = VisionState.Error(L10n.str(R.string.youtube_needs_gemini))
-            return
-        }
-        val result = progress.doing(if (watches) ::watchingVideo else ::readingDescription) {
-            if (watches) {
-                settingsRepository.runAi<RecipeVisionResult>(
-                    accepts = { it.watchesYouTube },
-                    errorOf = { (it as? RecipeVisionResult.Error)?.reason },
-                    error = { RecipeVisionResult.Error(it) },
-                    progress = progress
-                ) { ai -> ai.importRecipeFromYouTube(video, known) }
             } else {
-                settingsRepository.runAi<RecipeVisionResult>(
-                    errorOf = { (it as? RecipeVisionResult.Error)?.reason },
-                    error = { RecipeVisionResult.Error(it) },
-                    progress = progress
-                ) { ai -> ai.importRecipeFromPage(video.url, postText(post), known) }
+                applyReadRecipe(appContext, SchemaRecipe(outcome.recipe, outcome.photoUrl), progress)
             }
-        } ?: RecipeVisionResult.Error(L10n.str(R.string.ai_no_provider))
-        when (result) {
-            is RecipeVisionResult.Success -> {
-                val notes = if (watches) listOf(result.recipe.notes, L10n.str(R.string.recipe_from_video_note)) else listOf(result.recipe.notes)
-                applyVisionResult(result.recipe.copy(source = postSource(post), notes = notes.filter { it.isNotBlank() }.joinToString("\n\n")))
-                video.thumbnailUrl?.let { downloadPhoto(appContext, it, progress) }
-                offerExtraTips(result.recipe.tips, postSource(post))
-                _visionState.value = VisionState.Loaded
-            }
-            // Without Gemini, a description with no recipe gets the explanation of what is missing.
-            is RecipeVisionResult.Error -> _visionState.value = VisionState.Error(
-                if (!watches && result.reason == L10n.str(R.string.no_recipe_was_found_page)) L10n.str(R.string.youtube_needs_gemini) else result.reason
-            )
-            is RecipeVisionResult.Tip -> offerTip(result.tip, postSource(post))
+            is UrlImportOutcome.Tip -> offerTip(outcome.tip, outcome.source)
+            is UrlImportOutcome.Error -> _visionState.value = VisionState.Error(outcome.reason)
         }
     }
 
@@ -617,10 +413,6 @@ class RecipeEditorViewModel(
     // What the assistant does while it works, as a step with its provider ("Gemini is reading the page").
     private fun readingPhotos(provider: String) = L10n.str(R.string.ai_doing_reading_photos, provider)
     private fun writingRecipe(provider: String) = L10n.str(R.string.ai_doing_writing_recipe, provider)
-    private fun listeningAudio(provider: String) = L10n.str(R.string.ai_doing_listening_audio, provider)
-    private fun readingPage(provider: String) = L10n.str(R.string.ai_doing_reading_page, provider)
-    private fun watchingVideo(provider: String) = L10n.str(R.string.ai_doing_watching_video, provider)
-    private fun readingDescription(provider: String) = L10n.str(R.string.ai_doing_reading_description, provider)
     private fun polishing(provider: String) = L10n.str(R.string.ai_doing_polishing, provider)
 
     private suspend fun downloadPhoto(appContext: Context, imageUrl: String, progress: AiProgressReporter) {
@@ -630,25 +422,6 @@ class RecipeEditorViewModel(
         }
         saved?.let { addPhoto(it) }
     }
-
-    /**
-     * The source of a recipe from a post: "[@user](profile) - [reel](post)" (see SourceText), with
-     * [more] links after it (the cook's website).
-     */
-    private fun postSource(post: SocialPost, more: List<Pair<String, String>> = emptyList()): String {
-        val kind = when {
-            post.site == "YouTube" -> R.string.source_kind_video
-            SocialPostRecipe.isReel(post.url) -> R.string.source_kind_reel
-            else -> R.string.source_kind_post
-        }
-        return SourceText.post(post.author, post.authorUrl, listOf(L10n.str(kind) to post.url) + more)
-    }
-
-    private fun SchemaRecipe.withSource(source: String) = copy(recipe = recipe.copy(source = source))
-
-    /** What the assistant reads of a post: its caption, saying where it was posted and by whom. */
-    private fun postText(post: SocialPost): String =
-        listOfNotNull("${post.site}${post.author?.let { " ($it)" }.orEmpty()}", post.text).joinToString("\n\n")
 
     /**
      * Runs an AI operation that fills this form, showing [title] in the AI notification and, when

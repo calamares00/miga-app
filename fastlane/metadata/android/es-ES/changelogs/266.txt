@@ -1,0 +1,3 @@
+Novedades de la versión 1.1.8:
+• Al importar una receta desde Favoritos ya no se abre una receta vacía: Miga la busca mientras sigues en Favoritos, con el progreso abajo, y abre el editor solo si la encuentra. Si no, solo te avisa.
+• El aviso de una copia automática fallida abre los ajustes de copia de seguridad.

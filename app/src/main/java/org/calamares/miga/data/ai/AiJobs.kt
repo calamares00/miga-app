@@ -92,7 +92,7 @@ object AiJobs {
      * Only the screens that show AI results: the launcher activity is exported, so another app
      * could send this extra to open any screen otherwise.
      */
-    private val OPENABLE_ROUTES = listOf(Regex("""recipes/\d+(\?.*)?"""), Regex("""bulkPolish"""))
+    private val OPENABLE_ROUTES = listOf(Regex("""recipes/\d+(\?.*)?"""), Regex("""bulkPolish"""), Regex("""settings/section/backup"""))
 
     fun handle(intent: Intent?) {
         val route = intent?.getStringExtra(EXTRA_OPEN_ROUTE) ?: return

@@ -1,5 +1,7 @@
 package org.calamares.miga.ui.navigation
 
+import org.calamares.miga.MigaApp
+import org.calamares.miga.ui.favorites.LinkImports
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import android.widget.Toast
@@ -160,7 +162,7 @@ internal fun NavGraphBuilder.screens(
             },
             onRecipeClick = { navController.navigate(Destinations.detail(it)) },
             onOpenSource = { navController.navigate(Destinations.source(it)) },
-            onImport = { bookId, url -> navController.navigate(Destinations.editor(bookId = bookId, sourceRecipeUrl = url)) }
+            onImport = { bookId, url -> LinkImports.start(context.applicationContext as MigaApp, url, bookId) }
         )
     }
 
@@ -171,7 +173,7 @@ internal fun NavGraphBuilder.screens(
             viewModel = source,
             onBack = { navController.popBackStack() },
             onRecipeClick = { navController.navigate(Destinations.detail(it)) },
-            onImport = { bookId, url -> navController.navigate(Destinations.editor(bookId = bookId, sourceRecipeUrl = url)) }
+            onImport = { bookId, url -> LinkImports.start(context.applicationContext as MigaApp, url, bookId) }
         )
     }
 
@@ -391,6 +393,11 @@ internal fun NavGraphBuilder.screens(
                 type = NavType.StringType
                 nullable = true
                 defaultValue = null
+            },
+            navArgument(Destinations.ARG_IMPORT_ID) {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
             }
         )
     ) { backStackEntry ->
@@ -401,6 +408,7 @@ internal fun NavGraphBuilder.screens(
         val sourceDishDescription = backStackEntry.arguments?.getString(Destinations.ARG_SOURCE_DISH_DESCRIPTION).orEmpty()
         val sourceDishOrigin = backStackEntry.arguments?.getString(Destinations.ARG_SOURCE_DISH_ORIGIN)?.takeIf { it.isNotBlank() }
         val sourceRecipeUrl = backStackEntry.arguments?.getString(Destinations.ARG_SOURCE_RECIPE_URL)?.takeIf { it.isNotBlank() }
+        val importId = backStackEntry.arguments?.getString(Destinations.ARG_IMPORT_ID)
         val viewModel: RecipeEditorViewModel = viewModel(
             key = "editor_${recipeId}_$bookId",
             factory = viewModelFactory { initializer { RecipeEditorViewModel(repository, settingsRepository, recipeId, bookId) } }
@@ -412,6 +420,7 @@ internal fun NavGraphBuilder.screens(
             sourceDishDescription = sourceDishDescription,
             sourceDishOrigin = sourceDishOrigin,
             sourceRecipeUrl = sourceRecipeUrl,
+            importId = importId,
             onSaved = { savedId ->
                 navController.popBackStack()
                 if (recipeId == Destinations.NEW_RECIPE_ID) {
