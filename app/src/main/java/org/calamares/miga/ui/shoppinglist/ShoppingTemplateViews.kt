@@ -531,7 +531,7 @@ private fun TemplateItemRow(item: TemplateItem, onOpen: (() -> Unit)?, onRemove:
             if (info != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
                     info.brand?.let {
-                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Spacer(modifier = Modifier.width(6.dp))
                     }
                     ProductLabels.gradeLetter(info.nutriScore)?.let {

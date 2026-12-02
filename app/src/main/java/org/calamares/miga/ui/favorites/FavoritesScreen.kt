@@ -322,7 +322,7 @@ private fun ChannelsView(viewModel: FavoritesViewModel, onOpenSource: (Long) -> 
             ListItem(
                 onClick = { onOpenSource(source.id) },
                 leadingContent = { SourceAvatar(source, 48.dp, showCount = false) },
-                supportingContent = { Text(listOfNotNull(source.handle, networkLabel(source.network)).joinToString(" · "), maxLines = 1) },
+                supportingContent = { Text(listOfNotNull(source.handle, networkLabel(source.network)).joinToString(" · "), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 trailingContent = {
                     if (source.newCount > 0) Text(newCountText(source.newCount), color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.labelLarge)
                 }

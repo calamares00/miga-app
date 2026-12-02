@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.settings
 
+import androidx.compose.ui.text.style.TextOverflow
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
@@ -276,7 +277,7 @@ private fun <T> Choice(title: String, options: List<Pair<T, String>>, selected: 
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             options.forEachIndexed { index, (value, label) ->
                 SegmentedButton(selected = value == selected, onClick = { onSelect(value) }, shape = SegmentedButtonDefaults.itemShape(index, options.size)) {
-                    Text(label, maxLines = 1)
+                    Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
