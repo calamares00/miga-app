@@ -10,7 +10,7 @@ object Destinations {
     const val DETAIL_ROUTE = "recipes/{recipeId}?browse={browse}"
     const val EDITOR_ROUTE = "editor?recipeId={recipeId}&bookId={bookId}&sourcePhotoUris={sourcePhotoUris}" +
         "&sourceDishName={sourceDishName}&sourceDishDescription={sourceDishDescription}&sourceDishOrigin={sourceDishOrigin}" +
-        "&sourceRecipeUrl={sourceRecipeUrl}"
+        "&sourceRecipeUrl={sourceRecipeUrl}&importId={importId}"
     const val SEARCH_ROUTE = "search"
     const val FAVORITES_ROUTE = "favorites"
     const val ARG_SOURCE_ID = "sourceId"
@@ -47,6 +47,8 @@ object Destinations {
     const val ARG_SOURCE_DISH_DESCRIPTION = "sourceDishDescription"
     const val ARG_SOURCE_DISH_ORIGIN = "sourceDishOrigin"
     const val ARG_SOURCE_RECIPE_URL = "sourceRecipeUrl"
+    /** What Favourites already found at [ARG_SOURCE_RECIPE_URL] (see LinkImports). */
+    const val ARG_IMPORT_ID = "importId"
     const val ARG_PACK_ID = "packId"
     const val ARG_TIP_ID = "tipId"
     const val ARG_PHOTO_URIS = "photoUris"
@@ -77,7 +79,8 @@ object Destinations {
         sourceDishName: String? = null,
         sourceDishDescription: String? = null,
         sourceDishOrigin: String? = null,
-        sourceRecipeUrl: String? = null
+        sourceRecipeUrl: String? = null,
+        importId: String? = null
     ): String {
         val base = "editor?recipeId=$recipeId&bookId=$bookId"
         val withPhotos = if (sourcePhotoUris.isNotEmpty()) "$base&sourcePhotoUris=${encodeUriList(sourcePhotoUris)}" else base
@@ -88,7 +91,8 @@ object Destinations {
         } else {
             withPhotos
         }
-        return if (sourceRecipeUrl != null) "$withDish&sourceRecipeUrl=${Uri.encode(sourceRecipeUrl)}" else withDish
+        val withUrl = if (sourceRecipeUrl != null) "$withDish&sourceRecipeUrl=${Uri.encode(sourceRecipeUrl)}" else withDish
+        return if (importId != null) "$withUrl&importId=${Uri.encode(importId)}" else withUrl
     }
     fun bulkImport(bookId: Long, photoUris: List<String>): String =
         "bulkImport?bookId=$bookId&photoUris=${encodeUriList(photoUris)}"

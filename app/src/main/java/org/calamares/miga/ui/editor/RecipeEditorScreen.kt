@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.editor
 
+import org.calamares.miga.ui.favorites.LinkImports
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
 import androidx.core.net.toUri
@@ -105,6 +106,7 @@ fun RecipeEditorScreen(
     sourceDishDescription: String = "",
     sourceDishOrigin: String? = null,
     sourceRecipeUrl: String? = null,
+    importId: String? = null,
     onSaved: (Long) -> Unit,
     onCancel: () -> Unit
 ) {
@@ -136,7 +138,8 @@ fun RecipeEditorScreen(
         if (!sourceDishName.isNullOrBlank()) viewModel.startDishGeneration(sourceDishName, sourceDishDescription, sourceDishOrigin)
     }
     LaunchedEffect(sourceRecipeUrl) {
-        if (!sourceRecipeUrl.isNullOrBlank()) viewModel.startUrlImport(context, sourceRecipeUrl)
+        // From Favourites the link is already read (LinkImports); after a restart it is read again.
+        if (!sourceRecipeUrl.isNullOrBlank()) viewModel.startUrlImport(context, sourceRecipeUrl, LinkImports.take(importId))
     }
 
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->

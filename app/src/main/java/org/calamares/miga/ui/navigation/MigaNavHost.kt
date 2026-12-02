@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.navigation
 
+import org.calamares.miga.ui.favorites.LinkImportHost
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.layout.heightIn
@@ -113,6 +114,9 @@ private val NAVIGATION_BAR_MAX_WIDTH = 640.dp
 
 /** Height of the Material 3 navigation bar, without the system navigation bar under it. */
 private val BOTTOM_BAR_HEIGHT = 80.dp
+
+/** Room for the floating "Add" buttons of the screens, which the import progress stays above. */
+private val LINK_IMPORT_ABOVE_BUTTONS = 72.dp
 
 // Transitions follow Material's motion patterns: "shared axis" when opening or closing a screen
 // (a short slide plus a fade) and "fade through" between tabs. The outgoing screen fades out
@@ -354,6 +358,16 @@ fun MigaNavHost(initialRoute: String? = null) {
             }
         }
         FileExportHost()
+        // A recipe imported from Favourites: its progress over the screen, above the bar and the
+        // screens' add buttons; the editor opens only with something found.
+        LinkImportHost(
+            bottomPadding = (if (showBottomBar) BOTTOM_BAR_HEIGHT else 0.dp) + LINK_IMPORT_ABOVE_BUTTONS +
+                WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+            onFound = { bookId, url, importId ->
+                navController.navigate(Destinations.editor(bookId = bookId, sourceRecipeUrl = url, importId = importId))
+            },
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
     }
     whatsNew?.let { announcement ->
         WhatsNewDialog(announcement) { whatsNewScope.launch { WhatsNew.dismiss(settingsRepository) } }
