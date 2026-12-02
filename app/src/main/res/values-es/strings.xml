@@ -2240,4 +2240,16 @@
         <item quantity="many">"%1$d títulos arreglados"</item>
         <item quantity="other">"%1$d títulos arreglados"</item>
     </plurals>
+    <string name="who_is_invitation_for">"Invitación para…"</string>
+    <string name="who_is_invitation_for_explanation">"Escribe para quién es: así sabrás en el servidor qué móvil es cada uno. Al unirse, esa persona podrá poner su propio nombre."</string>
+    <string name="member_name_example">"Marta"</string>
+    <string name="create_invitation">"Crear invitación"</string>
+    <string name="your_name_explanation">"Así te verán los demás miembros y el administrador del servidor."</string>
+    <string name="connection_name">"Nombre de la conexión"</string>
+    <string name="my_name">"Mi nombre"</string>
+    <string name="my_name_on_x">"Tu nombre en «%1$s»"</string>
+    <string name="my_name_explanation">"Es el nombre con el que los demás miembros y el administrador ven este móvil."</string>
+    <string name="server_name_saved_x">"Ahora te ven como «%1$s»"</string>
+    <string name="server_cant_store_names">"Este servidor todavía no guarda el nombre de cada móvil: hay que actualizarlo a miga-server 1.4.0 o posterior."</string>
+    <string name="couldnt_save_name_x">"No se ha podido guardar el nombre: %1$s"</string>
 </resources>
