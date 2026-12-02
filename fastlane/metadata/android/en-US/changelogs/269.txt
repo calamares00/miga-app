@@ -1,0 +1,4 @@
+What's new in version 1.1.11:
+• When you invite someone to your server, Miga asks who the invitation is for.
+• When you join with the QR code you give your name, so the other members and the admin know whose phone each one is.
+• In Sync, "My name" lets you change it any time (needs miga-server 1.4.0).

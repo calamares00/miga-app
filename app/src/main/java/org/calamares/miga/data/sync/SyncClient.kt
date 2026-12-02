@@ -1,5 +1,6 @@
 package org.calamares.miga.data.sync
 
+import org.calamares.miga.BuildConfig
 import org.calamares.miga.L10n
 import org.calamares.miga.R
 import org.calamares.miga.data.model.SyncConnection
@@ -20,6 +21,13 @@ import org.calamares.miga.data.support.AppDispatchers
 sealed interface SyncPingResult {
     data object Success : SyncPingResult
     data class Error(val reason: String) : SyncPingResult
+}
+
+/** This device's name on the server; [Unsupported] for servers before 1.4.0, which cannot store it. */
+sealed interface SyncDeviceResult {
+    data class Success(val name: String) : SyncDeviceResult
+    data object Unsupported : SyncDeviceResult
+    data class Error(val reason: String) : SyncDeviceResult
 }
 
 sealed interface SyncInvitationResult {
@@ -75,6 +83,13 @@ private const val PHOTO_TIMEOUT_MILLIS = 30000
  * HTTP client for the self-hosted sync server (see miga-server). Uses HttpURLConnection and
  * kotlinx.serialization, without retries.
  */
+
+/** Header with the app's version on every sync call (miga-server 1.4.0 shows it in the web admin). */
+private const val APP_VERSION_HEADER = "X-Miga-App"
+
+/** Longest member name the server keeps (miga-server 1.4.0). */
+const val DEVICE_NAME_MAX = 100
+
 object SyncClient {
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -196,6 +211,31 @@ object SyncClient {
             SyncPushResult.Error(e.message ?: e::class.simpleName ?: L10n.str(R.string.unknown_error))
         }
     }
+
+    /** The name of this device's token on the server, how the other members and the web admin see it. */
+    suspend fun fetchDeviceName(connection: SyncConnection): SyncDeviceResult =
+        deviceRequest(connection, "GET", null)
+
+    /** Names this device's token on the server (trimmed to one line of up to [DEVICE_NAME_MAX] characters there). */
+    suspend fun setDeviceName(connection: SyncConnection, name: String): SyncDeviceResult =
+        deviceRequest(connection, "PUT", json.encodeToString(DeviceNameRequest.serializer(), DeviceNameRequest(name)).toByteArray())
+
+    private suspend fun deviceRequest(connection: SyncConnection, method: String, body: ByteArray?): SyncDeviceResult =
+        withContext(AppDispatchers.io) {
+            try {
+                val result = request(connection, method, "/sync/device", body = body)
+                when (result.code) {
+                    HttpURLConnection.HTTP_OK -> SyncDeviceResult.Success(json.decodeFromString(DeviceDto.serializer(), result.body).name)
+                    HttpURLConnection.HTTP_NOT_FOUND, HttpURLConnection.HTTP_BAD_METHOD -> SyncDeviceResult.Unsupported
+                    else -> SyncDeviceResult.Error(errorMessageFor(result))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                coroutineContext.ensureActive()
+                SyncDeviceResult.Error(e.message ?: e::class.simpleName ?: L10n.str(R.string.unknown_error))
+            }
+        }
 
     /**
      * Asks the server for a new token for the same namespace to invite another device (see
@@ -347,6 +387,8 @@ object SyncClient {
             httpConnection.setRequestProperty("Authorization", "Bearer ${connection.accessToken}")
             // Error messages and server texts come back in the app's language.
             httpConnection.setRequestProperty("Accept-Language", L10n.locale().language)
+            // The web admin shows which Miga each member runs (miga-server 1.4.0).
+            httpConnection.setRequestProperty(APP_VERSION_HEADER, BuildConfig.VERSION_NAME)
             httpConnection.connectTimeout = timeoutMillis
             httpConnection.readTimeout = timeoutMillis
             if (body != null) {
@@ -370,6 +412,8 @@ object SyncClient {
             httpConnection.setRequestProperty("Authorization", "Bearer ${connection.accessToken}")
             // Error messages and server texts come back in the app's language.
             httpConnection.setRequestProperty("Accept-Language", L10n.locale().language)
+            // The web admin shows which Miga each member runs (miga-server 1.4.0).
+            httpConnection.setRequestProperty(APP_VERSION_HEADER, BuildConfig.VERSION_NAME)
             httpConnection.connectTimeout = timeoutMillis
             httpConnection.readTimeout = timeoutMillis
             val code = httpConnection.responseCode

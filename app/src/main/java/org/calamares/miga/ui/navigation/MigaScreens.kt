@@ -516,7 +516,7 @@ internal fun NavGraphBuilder.screens(
 
     screen(Destinations.SYNC_CONNECTIONS_ROUTE) {
         val viewModel: SyncConnectionsViewModel = viewModel(
-            factory = viewModelFactory { initializer { SyncConnectionsViewModel(repository) } }
+            factory = viewModelFactory { initializer { SyncConnectionsViewModel(repository, settingsRepository) } }
         )
         SyncConnectionsScreen(viewModel = viewModel, onBack = { navController.popBackStack() })
     }

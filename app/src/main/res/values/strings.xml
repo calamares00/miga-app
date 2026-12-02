@@ -2163,4 +2163,16 @@
         <item quantity="one">"%1$d title fixed"</item>
         <item quantity="other">"%1$d titles fixed"</item>
     </plurals>
+    <string name="who_is_invitation_for">"Invitation for…"</string>
+    <string name="who_is_invitation_for_explanation">"Write who it is for, so the server shows whose phone each one is. When joining, they can set their own name."</string>
+    <string name="member_name_example">"Martha"</string>
+    <string name="create_invitation">"Create invitation"</string>
+    <string name="your_name_explanation">"How the other members and the server admin will see you."</string>
+    <string name="connection_name">"Connection name"</string>
+    <string name="my_name">"My name"</string>
+    <string name="my_name_on_x">"Your name on "%1$s""</string>
+    <string name="my_name_explanation">"The name the other members and the admin see for this phone."</string>
+    <string name="server_name_saved_x">"Others now see you as "%1$s""</string>
+    <string name="server_cant_store_names">"This server does not keep each phone's name yet: it needs miga-server 1.4.0 or later."</string>
+    <string name="couldnt_save_name_x">"Couldn't save the name: %1$s"</string>
 </resources>

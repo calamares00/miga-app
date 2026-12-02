@@ -131,6 +131,14 @@ data class ChangesResponseDto(
 @Serializable
 data class CreateInvitationRequest(val label: String)
 
+/** Body of PUT /sync/device (miga-server 1.4.0): the name this device gives its own token. */
+@Serializable
+data class DeviceNameRequest(val label: String)
+
+/** This device's own token on the server (GET/PUT /sync/device, miga-server 1.4.0). */
+@Serializable
+data class DeviceDto(val tokenId: String, val name: String, val createdAt: Long)
+
 /**
  * Response of POST /sync/invitations: a new token for the same namespace to invite another device.
  */

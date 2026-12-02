@@ -1,0 +1,4 @@
+Novedades de la versión 1.1.11:
+• Al invitar a alguien a tu servidor, Miga pregunta para quién es la invitación.
+• Al unirte con el código QR pones tu nombre, y así los demás miembros y el administrador saben de quién es cada móvil.
+• En Sincronización, «Mi nombre» te deja cambiarlo cuando quieras (necesita miga-server 1.4.0).

@@ -1,5 +1,9 @@
 package org.calamares.miga.ui.sync
 
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.first
+import org.calamares.miga.data.sync.SyncDeviceResult
+import org.calamares.miga.data.local.SettingsRepository
 import org.calamares.miga.L10n
 import org.calamares.miga.R
 import android.content.Context
@@ -39,7 +43,10 @@ sealed interface InviteState {
     data class Error(val reason: String) : InviteState
 }
 
-class SyncConnectionsViewModel(internal val repository: RecipeRepository) : ViewModel() {
+/** Editing this device's name on a server: [current] is null until the server answers. */
+data class DeviceNameState(val connection: SyncConnection, val current: String?, val unsupported: Boolean = false)
+
+class SyncConnectionsViewModel(internal val repository: RecipeRepository, private val settings: SettingsRepository) : ViewModel() {
 
     private val syncEngine = SyncEngine(repository)
 
@@ -102,11 +109,18 @@ class SyncConnectionsViewModel(internal val repository: RecipeRepository) : View
         _message.value = null
     }
 
-    /** Asks the server for a new namespace token and gets it ready to show as a QR code. */
-    fun createInvite(connection: SyncConnection) {
+    /** Name used to sign the shared shopping list: the first guess for this device's name on a server. */
+    val ownName: StateFlow<String> = settings.observeShoppingAuthor()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
+
+    /**
+     * Asks the server for a new namespace token for [forWhom] (the server shows it as the member's
+     * name until that phone names itself) and gets it ready to show as a QR code.
+     */
+    fun createInvite(connection: SyncConnection, forWhom: String) {
         viewModelScope.launch {
             _inviteState.value = InviteState.Loading
-            val label = L10n.str(R.string.invitation_x, LocalDate.now())
+            val label = forWhom.trim().ifBlank { L10n.str(R.string.invitation_x, LocalDate.now()) }
             _inviteState.value = when (val result = SyncClient.createInvitation(connection, label)) {
                 is SyncInvitationResult.Success -> {
                     val invite = SyncInvite(connection.serverUrl, result.invitation.namespaceId, result.invitation.token, connection.label)
@@ -135,7 +149,7 @@ class SyncConnectionsViewModel(internal val repository: RecipeRepository) : View
      * Joins this device to a namespace from a scanned invite: tests the connection, saves it and
      * syncs (including the shared shopping list when [syncShopping]).
      */
-    fun joinFromInvite(context: Context, invite: SyncInvite, label: String, syncShopping: Boolean) {
+    fun joinFromInvite(context: Context, invite: SyncInvite, label: String, memberName: String, syncShopping: Boolean) {
         viewModelScope.launch {
             val candidate = SyncConnection(
                 id = 0L,
@@ -151,6 +165,7 @@ class SyncConnectionsViewModel(internal val repository: RecipeRepository) : View
                 is SyncPingResult.Error -> _message.value = L10n.str(R.string.couldnt_join_x, ping.reason)
                 is SyncPingResult.Success -> {
                     val id = repository.sync.addSyncConnection(label.ifBlank { invite.namespaceId }, invite.serverUrl, invite.namespaceId, invite.token)
+                    nameThisDevice(candidate, memberName)
                     if (syncShopping) repository.shopping.setShoppingSyncConnection(id)
                     val choose = chooseBooksFirst(id)
                     _syncingConnectionIds.value = _syncingConnectionIds.value + id
@@ -159,6 +174,53 @@ class SyncConnectionsViewModel(internal val repository: RecipeRepository) : View
                     _message.value = L10n.str(R.string.connection_x_added, label.ifBlank { invite.namespaceId })
                     if (choose) openServerBooks(id, firstTime = true)
                 }
+            }
+        }
+    }
+
+    /**
+     * Gives this device's token the member's name, so the others and the web admin know whose
+     * phone it is, and keeps it as the shopping list signature if there was none. Servers before
+     * 1.4.0 cannot store it: the invitation's name stays.
+     */
+    private suspend fun nameThisDevice(connection: SyncConnection, memberName: String) {
+        val name = memberName.trim()
+        if (name.isEmpty()) return
+        if (settings.observeShoppingAuthor().first().isBlank()) settings.setShoppingAuthor(name)
+        SyncClient.setDeviceName(connection, name)
+    }
+
+    private val _deviceName = MutableStateFlow<DeviceNameState?>(null)
+    val deviceName: StateFlow<DeviceNameState?> = _deviceName
+
+    /** Opens the "Your name on this server" dialog and asks the server for the current name. */
+    fun editDeviceName(connection: SyncConnection) {
+        _deviceName.value = DeviceNameState(connection, current = null)
+        viewModelScope.launch {
+            val result = SyncClient.fetchDeviceName(connection)
+            _deviceName.update { state ->
+                if (state?.connection?.id != connection.id) state
+                else when (result) {
+                    is SyncDeviceResult.Success -> state.copy(current = result.name)
+                    SyncDeviceResult.Unsupported -> state.copy(current = "", unsupported = true)
+                    is SyncDeviceResult.Error -> state.copy(current = "")
+                }
+            }
+        }
+    }
+
+    fun dismissDeviceName() {
+        _deviceName.value = null
+    }
+
+    fun saveDeviceName(name: String) {
+        val connection = _deviceName.value?.connection ?: return
+        _deviceName.value = null
+        viewModelScope.launch {
+            _message.value = when (val result = SyncClient.setDeviceName(connection, name.trim())) {
+                is SyncDeviceResult.Success -> L10n.str(R.string.server_name_saved_x, result.name)
+                SyncDeviceResult.Unsupported -> L10n.str(R.string.server_cant_store_names)
+                is SyncDeviceResult.Error -> L10n.str(R.string.couldnt_save_name_x, result.reason)
             }
         }
     }

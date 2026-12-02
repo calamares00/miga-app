@@ -1,5 +1,8 @@
 package org.calamares.miga.ui.sync
 
+import org.calamares.miga.data.sync.DEVICE_NAME_MAX
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.foundation.text.KeyboardOptions
 import org.calamares.miga.ui.components.SecretField
 import org.calamares.miga.ui.components.ButtonContent
 import androidx.compose.material3.Button
@@ -21,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
@@ -78,6 +82,9 @@ fun SyncConnectionsScreen(viewModel: SyncConnectionsViewModel, onBack: () -> Uni
     var showAddDialog by remember { mutableStateOf(false) }
     var connectionToRemove by remember { mutableStateOf<SyncConnection?>(null) }
     var pendingInvite by remember { mutableStateOf<SyncInvite?>(null) }
+    var inviteFrom by remember { mutableStateOf<SyncConnection?>(null) }
+    val ownName by viewModel.ownName.collectAsStateWithLifecycle()
+    val deviceName by viewModel.deviceName.collectAsStateWithLifecycle()
     val inviteState by viewModel.inviteState.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -169,9 +176,15 @@ fun SyncConnectionsScreen(viewModel: SyncConnectionsViewModel, onBack: () -> Uni
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (connection.lastSyncError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            TextButton(onClick = { viewModel.openServerBooks(connection.id) }, contentPadding = PaddingValues(0.dp)) {
-                                Icon(Icons.AutoMirrored.Filled.LibraryBooks, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Text(L10n.str(R.string.server_books), modifier = Modifier.padding(start = 6.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                TextButton(onClick = { viewModel.openServerBooks(connection.id) }, contentPadding = PaddingValues(0.dp)) {
+                                    Icon(Icons.AutoMirrored.Filled.LibraryBooks, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Text(L10n.str(R.string.server_books), modifier = Modifier.padding(start = 6.dp))
+                                }
+                                TextButton(onClick = { viewModel.editDeviceName(connection) }, contentPadding = PaddingValues(0.dp)) {
+                                    Icon(Icons.Filled.Badge, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Text(L10n.str(R.string.my_name), modifier = Modifier.padding(start = 6.dp))
+                                }
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
@@ -192,7 +205,7 @@ fun SyncConnectionsScreen(viewModel: SyncConnectionsViewModel, onBack: () -> Uni
                                 Icon(Icons.Filled.Sync, contentDescription = L10n.str(R.string.sync_now))
                             }
                         }
-                        IconButton(onClick = { viewModel.createInvite(connection) }) {
+                        IconButton(onClick = { inviteFrom = connection }) {
                             Icon(Icons.Filled.QrCode2, contentDescription = L10n.str(R.string.invite_another_app_qr_code))
                         }
                         IconButton(onClick = { connectionToRemove = connection }) {
@@ -219,11 +232,31 @@ fun SyncConnectionsScreen(viewModel: SyncConnectionsViewModel, onBack: () -> Uni
     pendingInvite?.let { invite ->
         JoinInviteDialog(
             invite = invite,
+            ownName = ownName,
             onDismiss = { pendingInvite = null },
-            onJoin = { label, syncShopping ->
+            onJoin = { label, memberName, syncShopping ->
                 pendingInvite = null
-                viewModel.joinFromInvite(context, invite, label, syncShopping)
+                viewModel.joinFromInvite(context, invite, label, memberName, syncShopping)
             }
+        )
+    }
+
+    inviteFrom?.let { connection ->
+        InviteForDialog(
+            onDismiss = { inviteFrom = null },
+            onCreate = { forWhom ->
+                inviteFrom = null
+                viewModel.createInvite(connection, forWhom)
+            }
+        )
+    }
+
+    deviceName?.let { state ->
+        DeviceNameDialog(
+            state = state,
+            ownName = ownName,
+            onDismiss = { viewModel.dismissDeviceName() },
+            onSave = { viewModel.saveDeviceName(it) }
         )
     }
 
@@ -294,13 +327,86 @@ fun SyncConnectionsScreen(viewModel: SyncConnectionsViewModel, onBack: () -> Uni
 
 private const val INVITE_QR_SIZE_PX = 720
 
+/** Before creating an invitation: who it is for, the name the server shows until that phone names itself. */
+@Composable
+private fun InviteForDialog(onDismiss: () -> Unit, onCreate: (forWhom: String) -> Unit) {
+    var forWhom by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(L10n.str(R.string.who_is_invitation_for)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    L10n.str(R.string.who_is_invitation_for_explanation),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = forWhom,
+                    onValueChange = { forWhom = it.take(DEVICE_NAME_MAX) },
+                    label = { Text(L10n.str(R.string.name)) },
+                    placeholder = { Text(L10n.str(R.string.member_name_example)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { onCreate(forWhom.trim()) }) { Text(L10n.str(R.string.create_invitation)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(L10n.str(R.string.cancel)) } }
+    )
+}
+
+/** This device's name on a server, as the other members and the web admin see it. */
+@Composable
+private fun DeviceNameDialog(state: DeviceNameState, ownName: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var name by remember(state.connection.id) { mutableStateOf<String?>(null) }
+    val shown = name ?: state.current?.takeIf { it.isNotBlank() } ?: if (state.current != null) ownName else ""
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(L10n.str(R.string.my_name_on_x, state.connection.label)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    L10n.str(if (state.unsupported) R.string.server_cant_store_names else R.string.my_name_explanation),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (state.unsupported) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (state.current == null) {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                } else if (!state.unsupported) {
+                    OutlinedTextField(
+                        value = shown,
+                        onValueChange = { name = it.take(DEVICE_NAME_MAX) },
+                        label = { Text(L10n.str(R.string.your_name)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            if (state.unsupported) {
+                TextButton(onClick = onDismiss) { Text(L10n.str(R.string.close)) }
+            } else {
+                TextButton(onClick = { onSave(shown) }, enabled = state.current != null && shown.isNotBlank()) { Text(L10n.str(R.string.save)) }
+            }
+        },
+        dismissButton = if (state.unsupported) null else ({ TextButton(onClick = onDismiss) { Text(L10n.str(R.string.cancel)) } })
+    )
+}
+
 @Composable
 private fun JoinInviteDialog(
     invite: SyncInvite,
+    ownName: String,
     onDismiss: () -> Unit,
-    onJoin: (label: String, syncShopping: Boolean) -> Unit
+    onJoin: (label: String, memberName: String, syncShopping: Boolean) -> Unit
 ) {
     var label by remember { mutableStateOf(invite.label.ifBlank { invite.namespaceId }) }
+    var memberName by remember { mutableStateOf<String?>(null) }
+    val shownName = memberName ?: ownName
     var syncShopping by remember { mutableStateOf(true) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -316,9 +422,18 @@ private fun JoinInviteDialog(
                     Text(ServerUrlSecurity.INSECURE_WARNING, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
                 OutlinedTextField(
+                    value = shownName,
+                    onValueChange = { memberName = it.take(DEVICE_NAME_MAX) },
+                    label = { Text(L10n.str(R.string.your_name)) },
+                    supportingText = { Text(L10n.str(R.string.your_name_explanation)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
                     value = label,
                     onValueChange = { label = it },
-                    label = { Text(L10n.str(R.string.name)) },
+                    label = { Text(L10n.str(R.string.connection_name)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -328,7 +443,11 @@ private fun JoinInviteDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onJoin(label.trim(), syncShopping) }) { Text(L10n.str(R.string.join)) } },
+        confirmButton = {
+            TextButton(onClick = { onJoin(label.trim(), shownName.trim(), syncShopping) }, enabled = shownName.isNotBlank()) {
+                Text(L10n.str(R.string.join))
+            }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text(L10n.str(R.string.cancel)) } }
     )
 }
