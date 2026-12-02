@@ -1,0 +1,3 @@
+What's new in version 1.1.13:
+• The health rating and nutrition estimate are shared between the phones of a server: if another member (or the server, from miga-server 1.7.0) already worked them out, they arrive with the recipe and need not be repeated.
+• General stability improvements to enhance your experience with Miga.

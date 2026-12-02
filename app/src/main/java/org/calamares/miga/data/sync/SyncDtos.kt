@@ -34,8 +34,25 @@ data class BookSyncDto(
     val coverEmoji: String? = null
 )
 
-/** Recipe schema this app version syncs (see [RecipeSyncDto.schema]). */
-const val RECIPE_SYNC_SCHEMA = 2
+/** Recipe schema this app version syncs (see [RecipeSyncDto.schema]): 2 adds the origin, 3 the health rating and nutrition. */
+const val RECIPE_SYNC_SCHEMA = 3
+
+/** First schema with the origin (miga-server 0.3.0). */
+const val ORIGIN_SYNC_SCHEMA = 2
+
+/** The assistant's health rating as it travels with a recipe (miga-server 1.7.0). */
+@Serializable
+data class HealthSyncDto(val colorLevel: String, val description: String, val analyzedAt: Long)
+
+/** The assistant's nutrition estimate per serving as it travels with a recipe (miga-server 1.7.0). */
+@Serializable
+data class NutritionSyncDto(
+    val caloriesPerServing: Int,
+    val proteinGrams: Double,
+    val carbsGrams: Double,
+    val fatGrams: Double,
+    val analyzedAt: Long
+)
 
 @Serializable
 data class RecipeSyncDto(
@@ -64,6 +81,12 @@ data class RecipeSyncDto(
     val schema: Int = 1,
     val ingredientGroups: List<IngredientGroupDto> = emptyList(),
     val stepGroups: List<StepGroupDto> = emptyList(),
+    /**
+     * Schema 3: the assistant's analyses, made on this phone, another one or the server. Sent only
+     * while they match the recipe's ingredients and steps; null means "none sent".
+     */
+    val health: HealthSyncDto? = null,
+    val nutrition: NutritionSyncDto? = null,
     val tags: List<String> = emptyList(),
     val utensils: List<String> = emptyList(),
     val updatedAt: Long,
