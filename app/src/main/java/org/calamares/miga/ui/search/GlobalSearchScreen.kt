@@ -29,7 +29,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.exclude
@@ -41,22 +40,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.InputChip
-import org.calamares.miga.data.model.MissingField
-import org.calamares.miga.data.model.RecipeFilter
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingCart
@@ -69,7 +63,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -88,7 +81,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -107,8 +99,11 @@ fun GlobalSearchScreen(
     onBack: (() -> Unit)? = null,
     /** Improve the selected recipes with AI, all together (see BulkPolishScreen). */
     onPolishRecipes: ((List<Long>) -> Unit)? = null,
-    /** Shown above the search field (the Favourites tab's views). */
-    header: (@Composable () -> Unit)? = null
+    /**
+     * Inside the Favourites tab, under its title and section chips: no title bar of its own, only
+     * the selection bar while recipes are being chosen.
+     */
+    embedded: Boolean = false
 ) {
     val aiEnabled = rememberAiReady()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -149,7 +144,7 @@ fun GlobalSearchScreen(
     }
 
     AdaptiveScaffold(
-        contentWindowInsets = WindowInsets.safeDrawing.exclude(WindowInsets.navigationBars).exclude(WindowInsets.ime),
+        contentWindowInsets = if (embedded) WindowInsets(0) else WindowInsets.safeDrawing.exclude(WindowInsets.navigationBars).exclude(WindowInsets.ime),
         topBar = {
             if (selectionMode) {
                 TopAppBar(
@@ -174,7 +169,7 @@ fun GlobalSearchScreen(
                         }
                     }
                 )
-            } else {
+            } else if (!embedded) {
                 TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
                     title = { Text(if (pantryMode) L10n.str(R.string.pantry_title) else title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -202,7 +197,6 @@ fun GlobalSearchScreen(
             return@AdaptiveScaffold
         }
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            header?.invoke()
             // The same header on Search and Favourites: the search field with the filters next to
             // it, the filters applied as chips and, over the results, how many and their order.
             Row(

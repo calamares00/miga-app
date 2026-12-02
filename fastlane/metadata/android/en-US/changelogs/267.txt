@@ -1,0 +1,4 @@
+What's new in version 1.1.9:
+• Favourites: when you swipe between sections, the title and section buttons stay put and only the content moves, as in Books.
+• Milk and similar items go to their aisle (Dairy) even when plant drinks have similar names.
+• Packs: long titles show in full in the catalogue.

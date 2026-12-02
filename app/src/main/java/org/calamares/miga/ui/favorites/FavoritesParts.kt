@@ -229,7 +229,7 @@ internal fun PostCell(post: FavoritePost, onImport: () -> Unit, onOpenRecipe: (L
     Column {
         PostThumbnail(post, Modifier.fillMaxWidth().aspectRatio(if (vertical) 9f / 13f else 16f / 10f).clickable(onClick = onOpen), showNetwork)
         Text(post.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
-        if (showNetwork) post.author?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
+        if (showNetwork) post.author?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         val imported = post.imported
         if (imported != null) {
             TextButton(onClick = { onOpenRecipe(imported.recipeId) }, modifier = Modifier.padding(top = 2.dp)) {

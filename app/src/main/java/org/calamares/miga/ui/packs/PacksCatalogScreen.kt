@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.packs
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material.icons.filled.Storefront
 import org.calamares.miga.ui.components.EmptyState
@@ -497,7 +498,9 @@ private fun PackListCard(
                 }
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(text = item.entry.name, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                // Two lines: with one, a long last word ("Cocina fusión: italoestadounidense") moved to a
+                // second line that was not drawn and the title was cut to its first words.
+                Text(text = item.entry.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
                     text = listOfNotNull(L10n.str(R.string.x_x_recipes, item.entry.author, item.entry.recipeCount), installs).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,

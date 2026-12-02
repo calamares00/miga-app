@@ -1,5 +1,17 @@
 package org.calamares.miga.ui
 
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasScrollToNodeAction
+import kotlinx.coroutines.flow.first
+import org.calamares.miga.data.model.displayCategoryName
+import org.calamares.miga.data.model.ShoppingGrouping
+import org.calamares.miga.data.model.ColorTheme
+import org.calamares.miga.ui.theme.lightColorSchemeFor
+import org.calamares.miga.widget.WidgetLines
+import org.calamares.miga.widget.WidgetStyle
+import org.calamares.miga.widget.WidgetSettingsScreen
+import org.calamares.miga.data.backup.BackupFrequency
+import org.calamares.miga.data.backup.AutoBackupConfig
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
@@ -85,14 +97,33 @@ abstract class StoreShotsTest(
 
     private fun log(message: String) = File(out!!, "progress.log").appendText("${System.currentTimeMillis() / 1000} $message\n")
 
-    private fun waitFor(text: String, substring: Boolean = true) =
-        compose.waitUntil(15_000) { compose.onAllNodes(hasText(text, substring = substring)).fetchSemanticsNodes().isNotEmpty() }
+    private fun waitFor(text: String, substring: Boolean = true) {
+        runCatching {
+            compose.waitUntil(45_000) { compose.onAllNodes(hasText(text, substring = substring)).fetchSemanticsNodes().isNotEmpty() }
+        }.onFailure {
+            log("not found: $text")
+            captureScreenRoboImage("$out/fail.png")
+            throw it
+        }
+    }
 
     private fun tap(text: String, substring: Boolean = true) {
         log("tap $text")
         waitFor(text, substring)
-        compose.onAllNodesWithText(text, substring = substring).onFirst().performClick()
+        // Pagers keep the neighbouring pages composed off screen (the books filters): tap the
+        // copy that is on screen.
+        val width = compose.onAllNodes(androidx.compose.ui.test.isRoot())[0].fetchSemanticsNode().boundsInRoot.right
+        val nodes = compose.onAllNodesWithText(text, substring = substring)
+        val visible = nodes.fetchSemanticsNodes().indexOfFirst { it.boundsInRoot.left >= 0f && it.boundsInRoot.left < width }
+        nodes[if (visible >= 0) visible else 0].performClick()
         settle()
+    }
+
+    /** A row of a lazy list (a book's recipes), scrolled into view first: off screen it is not composed. */
+    private fun reveal(text: String) {
+        runCatching { compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(text)) }
+        settle()
+        waitFor(text)
     }
 
     /** By its label or, when it only shows an icon, by its description. */
@@ -152,6 +183,14 @@ abstract class StoreShotsTest(
         // The default categories, utensils and products are set up when the app starts.
         val start = System.currentTimeMillis()
         while (!app.settingsRepository.areDefaultsSetUp() && System.currentTimeMillis() - start < 30_000) Thread.sleep(200)
+        // The settings outlive a test in the same process while the database does not: after
+        // another test the defaults count as set up in an empty database. Set them up again.
+        if (app.database.ingredientCategoryDao().observeAll().first().isEmpty()) {
+            val language = if (L10n.locale().language == "es") "es" else "en"
+            app.repository.seedDefaultUtensils(language)
+            app.repository.seedDefaultCategories(language)
+            app.repository.seedIngredientCatalogDefaults(language)
+        }
         app.settingsRepository.setOnboardingDone()
         // The assistant ready (a key is enough to show its options; nothing is sent), but no
         // automatic health or nutrition check, which would call it on every recipe.
@@ -179,6 +218,48 @@ abstract class StoreShotsTest(
 
     private companion object {
         const val INSTAGRAM_LINK = "https://www.instagram.com/reel/DMigaRecetas/"
+        const val BACKUP_FOLDER = "content://com.android.externalstorage.documents/tree/primary%3ADownload%2FMiga"
+    }
+
+    /**
+     * The list widget's settings with its preview, drawn from the same shopping list (the widget
+     * itself lives on the home screen, out of reach of these tests).
+     */
+    @Test
+    fun widget() {
+        assumeTrue(out != null && dist != null)
+        prepareLibrary()
+        val groups = runBlocking {
+            app.repository.shopping.addIngredientsToShoppingList(shopping.map { (name, quantity, unit) -> Ingredient(name, quantity, unit) })
+            app.repository.shopping.observeShoppingList().first().also { list ->
+                list.flatMap { it.items }.takeLast(2).forEach { app.repository.shopping.setShoppingListItemChecked(it.id, true) }
+            }
+            app.repository.shopping.observeShoppingList().first()
+        }
+        val lists = runBlocking { app.repository.shopping.observeShoppingLists().first() }
+        val style = WidgetStyle(opacity = 90)
+        compose.setContent {
+            MigaTheme(darkTheme = false) {
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    WidgetSettingsScreen(
+                        style = style,
+                        lists = lists,
+                        previewTitle = lists.first().name.let { if (it.isBlank()) str(R.string.shopping) else it },
+                        shared = false,
+                        previewScheme = lightColorSchemeFor(ColorTheme.DEFAULT),
+                        previewLines = WidgetLines.build(
+                            groups, ShoppingGrouping.CATEGORIES, emptyList(), emptySet(), style,
+                            missingTitle = str(R.string.not_available),
+                            trolleyTitle = str(R.string.trolley),
+                            categoryTitle = ::displayCategoryName
+                        ),
+                        onChange = {},
+                        onDone = {}
+                    )
+                }
+            }
+        }
+        shot("18_widget")
     }
 
     @Test
@@ -192,8 +273,9 @@ abstract class StoreShotsTest(
         shot("01_books")
 
         tap(familyBook)
-        waitFor(familyRecipes.first())
+        waitFor(familyBook)
         shot("02_book")
+        reveal(familyRecipes.first())
 
         tap(familyRecipes.first())
         waitFor(str(R.string.ingredients))
@@ -211,8 +293,20 @@ abstract class StoreShotsTest(
         runBlocking {
             app.repository.shopping.addIngredientsToShoppingList(shopping.map { (name, quantity, unit) -> Ingredient(name, quantity, unit) })
         }
+        // The list is sorted by aisle once the ingredient catalogue has been read.
+        val sortedBy = System.currentTimeMillis() + 45_000
+        while (runBlocking { app.repository.shopping.observeShoppingList().first().size } <= 1 && System.currentTimeMillis() < sortedBy) Thread.sleep(200)
+        log("aisles " + runBlocking { app.repository.shopping.observeShoppingList().first().map { it.categoryName } })
         tap(str(R.string.shopping), substring = false)
         shot("06_shopping")
+        // At the shop: big rows in aisle order, with a few things already in the trolley.
+        runBlocking {
+            app.repository.shopping.observeShoppingList().first().flatMap { it.items }.take(3)
+                .forEach { app.repository.shopping.setShoppingListItemChecked(it.id, true) }
+        }
+        tap(str(R.string.at_the_shop), substring = false)
+        shot("17_shopping_shop")
+        tap(str(R.string.list_mode), substring = false)
 
         tap(str(R.string.search), substring = false)
         shot("07_search")
@@ -235,8 +329,22 @@ abstract class StoreShotsTest(
         shot("09_health_settings")
         back()
 
+        // Automatic backup: weekly into a folder, the last one a few hours ago.
+        runBlocking {
+            app.settingsRepository.setAutoBackupConfig(
+                AutoBackupConfig(enabled = true, frequency = BackupFrequency.WEEKLY, folderUri = BACKUP_FOLDER)
+            )
+            app.settingsRepository.recordAutoBackupSuccess("miga-auto.zip", System.currentTimeMillis() - 3 * 3_600_000L)
+        }
+        scrollTo(str(R.string.backup))
+        tap(str(R.string.backup), substring = false)
+        scrollTo(str(R.string.auto_backup_now))
+        shot("19_backup")
+        back()
+
         tap(str(R.string.books), substring = false)
         tap(familyBook)
+        reveal(healthRecipe)
         tap(healthRecipe)
         waitFor(str(R.string.carb_title))
         shot("10_recipe_health")
@@ -261,6 +369,7 @@ abstract class StoreShotsTest(
         tap(familyBook)
 
         dark = true
+        reveal(darkRecipe)
         tap(darkRecipe)
         shot("13_recipe_dark")
         log("done")

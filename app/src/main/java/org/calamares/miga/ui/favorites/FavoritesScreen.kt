@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -88,23 +89,33 @@ import org.calamares.miga.ui.components.AdaptiveScaffold
 import org.calamares.miga.ui.components.openWebLink
 
 /**
- * The Favourites tab. "Recipes" is the favourite recipes with their search and filters
- * ([recipes], which shows [FavoritesFilterChips] as its header); the other views are the followed
- * channels and profiles and the saved videos and reels. One page per view, so a horizontal swipe
- * moves to the next or previous one, as in the books tab; not while recipes are being selected
- * ([swipeEnabled]).
+ * The Favourites tab, laid out like the books tab: the title, its actions and the section chips
+ * stay put, and only the content below them is a [HorizontalPager], so a sideways swipe moves to
+ * the next or previous section. "Recipes" is the favourite recipes with their search and filters
+ * ([recipes], without a title of its own); the other sections are the followed channels and
+ * profiles and the saved videos and reels. While recipes are being selected ([selectingRecipes])
+ * the recipes page shows its selection bar in place of the header and the swipe is off.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FavoritesTab(
     viewModel: FavoritesViewModel,
-    recipes: @Composable (header: @Composable () -> Unit) -> Unit,
+    recipes: @Composable () -> Unit,
     onRecipeClick: (Long) -> Unit,
     onOpenSource: (Long) -> Unit,
     onImport: (bookId: Long, url: String) -> Unit,
-    swipeEnabled: Boolean = true
+    selectingRecipes: Boolean = false
 ) {
+    val context = LocalContext.current
     val filter by viewModel.filter.collectAsStateWithLifecycle()
-    val chips: @Composable () -> Unit = { FavoritesFilterChips(viewModel) }
+    val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
+    val message by viewModel.message.collectAsStateWithLifecycle()
+    val openSource by viewModel.openSource.collectAsStateWithLifecycle()
+    val books by viewModel.books.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    var showAdd by rememberSaveable { mutableStateOf(false) }
+    var importing by remember { mutableStateOf<String?>(null) }
+
     val pager = rememberPagerState(initialPage = filter.ordinal) { FavoritesFilter.entries.size }
     LaunchedEffect(pager) {
         snapshotFlow { pager.settledPage }.collect { page -> viewModel.setFilter(FavoritesFilter.entries[page]) }
@@ -112,16 +123,69 @@ fun FavoritesTab(
     LaunchedEffect(filter) {
         if (pager.settledPage != filter.ordinal) pager.animateScrollToPage(filter.ordinal)
     }
-    HorizontalPager(
-        state = pager,
-        userScrollEnabled = swipeEnabled,
-        verticalAlignment = Alignment.Top,
-        key = { page -> FavoritesFilter.entries[page].name },
-        modifier = Modifier.fillMaxSize()
-    ) { page ->
-        val pageFilter = FavoritesFilter.entries[page]
-        if (pageFilter == FavoritesFilter.RECIPES) recipes(chips)
-        else FavoritesHub(viewModel, pageFilter, chips, onRecipeClick, onOpenSource, onImport)
+    LaunchedEffect(message) { message?.let { snackbar.showSnackbar(it); viewModel.consumeMessage() } }
+    LaunchedEffect(openSource) {
+        openSource?.let { showAdd = false; viewModel.consumeOpenSource(); onOpenSource(it) }
+    }
+
+    val actions = PostCallbacks(
+        onImport = { post -> importing = post.url },
+        onOpenRecipe = onRecipeClick,
+        onOpen = { post -> openWebLink(context, post.url) },
+        onToggleSaved = viewModel::toggleSaved
+    )
+
+    AdaptiveScaffold(
+        contentWindowInsets = WindowInsets.safeDrawing.exclude(WindowInsets.navigationBars).exclude(WindowInsets.ime),
+        snackbarHost = { SnackbarHost(snackbar) },
+        topBar = {
+            if (!selectingRecipes) {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                    title = { Text(L10n.str(R.string.favourites_2)) },
+                    actions = {
+                        if (refreshing) {
+                            CircularProgressIndicator(modifier = Modifier.padding(end = 16.dp).size(22.dp), strokeWidth = 2.dp)
+                        } else if (filter == FavoritesFilter.ALL || filter == FavoritesFilter.CHANNELS) {
+                            IconButton(onClick = { viewModel.refresh() }) { Icon(Icons.Filled.Refresh, contentDescription = L10n.str(R.string.favorites_refresh)) }
+                        }
+                    }
+                )
+            }
+        },
+        floatingActionButton = {
+            if (filter != FavoritesFilter.RECIPES) {
+                ExtendedFloatingActionButton(onClick = { showAdd = true }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text(L10n.str(R.string.favorites_add)) })
+            }
+        }
+    ) { padding ->
+        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            if (!selectingRecipes) FavoritesFilterChips(viewModel)
+            HorizontalPager(
+                state = pager,
+                // While choosing recipes a swipe would leave them half selected.
+                userScrollEnabled = !selectingRecipes,
+                verticalAlignment = Alignment.Top,
+                key = { page -> FavoritesFilter.entries[page].name },
+                modifier = Modifier.fillMaxWidth().weight(1f)
+            ) { page ->
+                // Each page lays out its own section; a page left behind is dropped, so coming
+                // back to a section always starts from the top.
+                Box(modifier = Modifier.fillMaxSize()) {
+                    when (FavoritesFilter.entries[page]) {
+                        FavoritesFilter.RECIPES -> recipes()
+                        FavoritesFilter.ALL -> AllView(viewModel, actions, onRecipeClick, onOpenSource) { showAdd = true }
+                        FavoritesFilter.CHANNELS -> ChannelsView(viewModel, onOpenSource) { showAdd = true }
+                        FavoritesFilter.POSTS -> PostsView(viewModel, actions) { showAdd = true }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showAdd) AddSheet(viewModel, onDismiss = { showAdd = false; viewModel.resetAdd() }, onImport = { url -> showAdd = false; importing = url })
+    importing?.let { url ->
+        ImportBookDialog(books, onBook = { bookId -> importing = null; onImport(bookId, url) }, onDismiss = { importing = null })
     }
 }
 
@@ -144,74 +208,6 @@ fun FavoritesFilterChips(viewModel: FavoritesViewModel) {
         ).forEach { (value, label) ->
             FilterChip(selected = filter == value, onClick = { viewModel.setFilter(value) }, label = { Text(label) })
         }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun FavoritesHub(
-    viewModel: FavoritesViewModel,
-    filter: FavoritesFilter,
-    chips: @Composable () -> Unit,
-    onRecipeClick: (Long) -> Unit,
-    onOpenSource: (Long) -> Unit,
-    onImport: (bookId: Long, url: String) -> Unit
-) {
-    val context = LocalContext.current
-    val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
-    val message by viewModel.message.collectAsStateWithLifecycle()
-    val openSource by viewModel.openSource.collectAsStateWithLifecycle()
-    val books by viewModel.books.collectAsStateWithLifecycle()
-    val snackbar = remember { SnackbarHostState() }
-    var showAdd by rememberSaveable { mutableStateOf(false) }
-    var importing by remember { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(message) { message?.let { snackbar.showSnackbar(it); viewModel.consumeMessage() } }
-    LaunchedEffect(openSource) {
-        openSource?.let { showAdd = false; viewModel.consumeOpenSource(); onOpenSource(it) }
-    }
-
-    val actions = PostCallbacks(
-        onImport = { post -> importing = post.url },
-        onOpenRecipe = onRecipeClick,
-        onOpen = { post -> openWebLink(context, post.url) },
-        onToggleSaved = viewModel::toggleSaved
-    )
-
-    AdaptiveScaffold(
-        contentWindowInsets = WindowInsets.safeDrawing.exclude(WindowInsets.navigationBars),
-        snackbarHost = { SnackbarHost(snackbar) },
-        topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-                title = { Text(L10n.str(R.string.favourites_2)) },
-                actions = {
-                    if (refreshing) {
-                        CircularProgressIndicator(modifier = Modifier.padding(end = 16.dp).size(22.dp), strokeWidth = 2.dp)
-                    } else if (filter != FavoritesFilter.POSTS) {
-                        IconButton(onClick = { viewModel.refresh() }) { Icon(Icons.Filled.Refresh, contentDescription = L10n.str(R.string.favorites_refresh)) }
-                    }
-                }
-            )
-        },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = { showAdd = true }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text(L10n.str(R.string.favorites_add)) })
-        }
-    ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            chips()
-            when (filter) {
-                FavoritesFilter.ALL -> AllView(viewModel, actions, onRecipeClick, onOpenSource) { showAdd = true }
-                FavoritesFilter.CHANNELS -> ChannelsView(viewModel, onOpenSource) { showAdd = true }
-                FavoritesFilter.POSTS -> PostsView(viewModel, actions) { showAdd = true }
-                FavoritesFilter.RECIPES -> Unit
-            }
-        }
-    }
-
-    if (showAdd) AddSheet(viewModel, onDismiss = { showAdd = false; viewModel.resetAdd() }, onImport = { url -> showAdd = false; importing = url })
-    importing?.let { url ->
-        ImportBookDialog(books, onBook = { bookId -> importing = null; onImport(bookId, url) }, onDismiss = { importing = null })
     }
 }
 
@@ -326,7 +322,7 @@ private fun ChannelsView(viewModel: FavoritesViewModel, onOpenSource: (Long) -> 
             ListItem(
                 onClick = { onOpenSource(source.id) },
                 leadingContent = { SourceAvatar(source, 48.dp, showCount = false) },
-                supportingContent = { Text(listOfNotNull(source.handle, networkLabel(source.network)).joinToString(" · "), maxLines = 1) },
+                supportingContent = { Text(listOfNotNull(source.handle, networkLabel(source.network)).joinToString(" · "), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 trailingContent = {
                     if (source.newCount > 0) Text(newCountText(source.newCount), color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.labelLarge)
                 }

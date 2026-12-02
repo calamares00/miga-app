@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.settings
 
+import androidx.compose.ui.text.style.TextOverflow
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
@@ -93,14 +94,22 @@ class AutoBackupViewModel(application: Application) : AndroidViewModel(applicati
         WorkManager.getInstance(app).getWorkInfosByTagFlow(AutoBackupWorker.WORK_TAG).map { infos -> infos.any { it.state == WorkInfo.State.RUNNING } }
     }.getOrElse { flowOf(false) } // interface tests run without WorkManager
 
-    /** The chosen folder's name, as the system shows it. */
-    fun folderName(uri: String): String = runCatching {
+    /**
+     * The chosen folder's name, as the system shows it; if the folder's app does not answer, its
+     * path ("primary:Download/Miga" gives "Download/Miga").
+     */
+    fun folderName(uri: String): String {
         val tree = uri.toUri()
-        val document = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
-        app.contentResolver.query(document, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { cursor ->
-            if (cursor.moveToFirst()) cursor.getString(0) else null
-        }
-    }.getOrNull() ?: L10n.str(R.string.auto_backup_folder_unknown)
+        val treeId = runCatching { DocumentsContract.getTreeDocumentId(tree) }.getOrNull()
+        return runCatching {
+            val document = DocumentsContract.buildDocumentUriUsingTree(tree, treeId)
+            app.contentResolver.query(document, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+        }.getOrNull()
+            ?: treeId?.substringAfter(':')?.takeIf { it.isNotBlank() }
+            ?: L10n.str(R.string.auto_backup_folder_unknown)
+    }
 
     private fun update(transform: (AutoBackupConfig) -> AutoBackupConfig) {
         viewModelScope.launch {
@@ -268,7 +277,7 @@ private fun <T> Choice(title: String, options: List<Pair<T, String>>, selected: 
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             options.forEachIndexed { index, (value, label) ->
                 SegmentedButton(selected = value == selected, onClick = { onSelect(value) }, shape = SegmentedButtonDefaults.itemShape(index, options.size)) {
-                    Text(label, maxLines = 1)
+                    Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

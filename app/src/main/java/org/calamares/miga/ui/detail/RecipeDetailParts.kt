@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.detail
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.FlowRow
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -276,7 +277,7 @@ internal fun FactsStrip(facts: List<Fact>) {
                 ) {
                     Icon(fact.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(fact.text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    Text(fact.text, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

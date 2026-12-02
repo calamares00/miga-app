@@ -148,16 +148,15 @@ internal fun NavGraphBuilder.screens(
         val selectedRecipes by viewModel.selectedIds.collectAsStateWithLifecycle()
         FavoritesTab(
             viewModel = favorites,
-            // While choosing recipes a swipe would leave them half selected.
-            swipeEnabled = selectedRecipes.isEmpty(),
-            recipes = { header ->
+            selectingRecipes = selectedRecipes.isNotEmpty(),
+            recipes = {
                 GlobalSearchScreen(
                     viewModel = viewModel,
                     onRecipeClick = { navController.navigate(Destinations.detail(it)) },
                     title = L10n.str(R.string.favourites_2),
                     favoritesOnly = true,
                     onPolishRecipes = polish,
-                    header = header
+                    embedded = true
                 )
             },
             onRecipeClick = { navController.navigate(Destinations.detail(it)) },
