@@ -151,7 +151,7 @@ class LargeFontShotsTest {
     fun favorites() {
         assumeTrue(out != null)
         val viewModel = FavoritesViewModel(app.repository)
-        large { FavoritesTab(viewModel, recipes = { header -> header() }, onRecipeClick = {}, onOpenSource = {}, onImport = { _, _ -> }) }
+        large { FavoritesTab(viewModel, recipes = {}, onRecipeClick = {}, onOpenSource = {}, onImport = { _, _ -> }) }
         shot("font200_favorites")
     }
 }

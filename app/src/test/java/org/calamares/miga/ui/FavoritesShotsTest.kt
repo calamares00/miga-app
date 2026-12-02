@@ -129,7 +129,7 @@ abstract class FavoritesShotsTest(private val texts: Map<String, String>) {
                 Surface(Modifier.fillMaxSize()) {
                     val id = source
                     if (id == null) {
-                        FavoritesTab(viewModel, recipes = { header -> header(); Text("…") }, onRecipeClick = {}, onOpenSource = {}, onImport = { _, _ -> })
+                        FavoritesTab(viewModel, recipes = { Text("…") }, onRecipeClick = {}, onOpenSource = {}, onImport = { _, _ -> })
                     } else {
                         SourceScreen(sources.getValue(id), onBack = {}, onRecipeClick = {}, onImport = { _, _ -> })
                     }

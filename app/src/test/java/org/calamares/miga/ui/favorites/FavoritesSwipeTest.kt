@@ -1,5 +1,9 @@
 package org.calamares.miga.ui.favorites
 
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import org.calamares.miga.R
+import org.calamares.miga.L10n
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,7 +35,7 @@ class FavoritesSwipeTest {
 
     private val app: MigaApp = ApplicationProvider.getApplicationContext()
     private lateinit var viewModel: FavoritesViewModel
-    private var swipeEnabled by mutableStateOf(true)
+    private var selecting by mutableStateOf(false)
 
     @Before
     fun setUp() {
@@ -40,11 +44,11 @@ class FavoritesSwipeTest {
             MigaTheme(darkTheme = false) {
                 FavoritesTab(
                     viewModel = viewModel,
-                    recipes = { header -> header(); Text("recipes") },
+                    recipes = { Text("recipes") },
                     onRecipeClick = {},
                     onOpenSource = {},
                     onImport = { _, _ -> },
-                    swipeEnabled = swipeEnabled
+                    selectingRecipes = selecting
                 )
             }
         }
@@ -77,9 +81,23 @@ class FavoritesSwipeTest {
         swipe(left = false)
         assertEquals(FavoritesFilter.RECIPES, viewModel.filter.value)
 
-        swipeEnabled = false
+        selecting = true
         compose.waitForIdle()
         swipe(left = true)
         assertEquals(FavoritesFilter.RECIPES, viewModel.filter.value)
+    }
+
+    @Test
+    fun `the title and the section chips stay put while the content swipes`() {
+        val title = L10n.str(R.string.favourites_2)
+        val before = compose.onNodeWithText(title).fetchSemanticsNode().boundsInRoot
+        compose.mainClock.autoAdvance = false
+        compose.onAllNodes(isRoot())[0].performTouchInput { down(center); moveBy(androidx.compose.ui.geometry.Offset(-width / 3f, 0f)) }
+        compose.mainClock.advanceTimeBy(100)
+        // Halfway through the swipe there is still one title, where it was.
+        assertEquals(1, compose.onAllNodesWithText(title).fetchSemanticsNodes().size)
+        assertEquals(before, compose.onNodeWithText(title).fetchSemanticsNode().boundsInRoot)
+        compose.onAllNodes(isRoot())[0].performTouchInput { up() }
+        compose.mainClock.autoAdvance = true
     }
 }

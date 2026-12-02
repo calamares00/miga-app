@@ -1,0 +1,2 @@
+Novedades de la versión 1.1.9:
+• Favoritos: al deslizar entre secciones, el título y los botones de sección se quedan fijos y solo se mueve el contenido, como en Libros.
