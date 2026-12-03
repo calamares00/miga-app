@@ -126,5 +126,266 @@
   "healthOdd": "{\"colorLevel\":\"purple\",\"description\":null}",
   "nutrition": "{\"caloriesPerServing\":\"312.6\",\"proteinGrams\":\"7,5\",\"carbsGrams\":45,\"fatGrams\":null}",
   "filing": "{\"recipes\":[{\"id\":1,\"category\":\"repostería\"},{\"id\":2,\"category\":\"Platos raros\"},{\"id\":9,\"category\":\"Postres\"}]}"
+ },
+ "analysisRecipes": [
+  {
+   "name": "Croquetas de jamón",
+   "servings": 4,
+   "ingredients": [
+    {
+     "name": "leche entera",
+     "quantity": 750,
+     "unit": "ml"
+    },
+    {
+     "name": "harina de trigo",
+     "quantity": 90,
+     "unit": "g"
+    },
+    {
+     "name": "mantequilla",
+     "quantity": 60,
+     "unit": "g"
+    },
+    {
+     "name": "jamón serrano",
+     "quantity": 150,
+     "unit": "g"
+    },
+    {
+     "name": "huevos",
+     "quantity": 2,
+     "unit": null
+    },
+    {
+     "name": "pan rallado",
+     "quantity": 100,
+     "unit": "g"
+    },
+    {
+     "name": "aceite de oliva para freír",
+     "quantity": null,
+     "unit": null
+    },
+    {
+     "name": "nuez moscada",
+     "quantity": null,
+     "unit": null,
+     "optional": true
+    },
+    {
+     "name": "pastilla de caldo de pollo",
+     "quantity": 1,
+     "unit": null
+    }
+   ]
+  },
+  {
+   "name": "Ensalada de lentejas sin gluten",
+   "servings": 2,
+   "ingredients": [
+    {
+     "name": "lentejas cocidas",
+     "quantity": 400,
+     "unit": "g"
+    },
+    {
+     "name": "tomate",
+     "quantity": 2,
+     "unit": null
+    },
+    {
+     "name": "pepino",
+     "quantity": 1,
+     "unit": null
+    },
+    {
+     "name": "atún en aceite",
+     "quantity": 1,
+     "unit": "lata"
+    },
+    {
+     "name": "mostaza de Dijon",
+     "quantity": 1,
+     "unit": "cucharadita"
+    },
+    {
+     "name": "salsa de soja sin gluten",
+     "quantity": 1,
+     "unit": "cucharada"
+    },
+    {
+     "name": "vinagre de vino",
+     "quantity": 2,
+     "unit": "cucharada"
+    },
+    {
+     "name": "sésamo tostado",
+     "quantity": 1,
+     "unit": "cucharada",
+     "optional": true
+    },
+    {
+     "name": "anacardos",
+     "quantity": 30,
+     "unit": "g"
+    }
+   ]
+  },
+  {
+   "name": "Smoothie",
+   "servings": 0,
+   "ingredients": [
+    {
+     "name": "plátano",
+     "quantity": 2,
+     "unit": null
+    },
+    {
+     "name": "bebida de avena",
+     "quantity": 300,
+     "unit": "ml"
+    },
+    {
+     "name": "dátiles",
+     "quantity": 3,
+     "unit": null
+    },
+    {
+     "name": "cacao puro en polvo",
+     "quantity": 1,
+     "unit": "cucharada"
+    },
+    {
+     "name": "gambas",
+     "quantity": 100,
+     "unit": "g"
+    },
+    {
+     "name": "ingrediente desconocido xyz",
+     "quantity": 50,
+     "unit": "g"
+    },
+    {
+     "name": "arroz",
+     "quantity": null,
+     "unit": null
+    },
+    {
+     "name": "miel",
+     "quantity": 1,
+     "unit": "cucharada"
+    },
+    {
+     "name": "sal",
+     "quantity": null,
+     "unit": null
+    }
+   ]
+  },
+  {
+   "name": "Pancakes",
+   "servings": 4,
+   "ingredients": [
+    {
+     "name": "all-purpose flour",
+     "quantity": 1.5,
+     "unit": "cup"
+    },
+    {
+     "name": "milk",
+     "quantity": 1.25,
+     "unit": "cup"
+    },
+    {
+     "name": "egg",
+     "quantity": 1,
+     "unit": null
+    },
+    {
+     "name": "butter, melted",
+     "quantity": 3,
+     "unit": "tbsp"
+    },
+    {
+     "name": "sugar",
+     "quantity": 1,
+     "unit": "tbsp"
+    },
+    {
+     "name": "baking powder",
+     "quantity": 2,
+     "unit": "tsp"
+    },
+    {
+     "name": "maple syrup",
+     "quantity": 4,
+     "unit": "tbsp",
+     "optional": true
+    },
+    {
+     "name": "blueberries",
+     "quantity": 1,
+     "unit": "cup"
+    }
+   ]
+  }
+ ],
+ "captions": [
+  "Hoy te enseño otro clásico, ternera a la jardinera, un guiso sencillo y rápido.",
+  "Lentejas con chorizo que siempre me pedís 😍 #receta @cocina",
+  "TARTA INVISIBLE DE MANZANA",
+  "Receta de bizcocho de yogur fácil",
+  "Today I'm sharing my favourite banana bread, so moist!",
+  "Pollo al ajillo",
+  "Mi receta favorita para estos días de frío, con amor y paciencia y mucho cariño"
+ ],
+ "titleCleanup": {
+  "categories": [
+   "Carnes",
+   "Legumbres",
+   "Repostería",
+   "Postres",
+   "Sopas y cremas"
+  ],
+  "recipes": [
+   {
+    "id": 1,
+    "name": "Hoy te enseño otro clásico, ternera a la jardinera, un guiso sencillo y rápido.",
+    "categoryName": "Postres",
+    "ingredients": [
+     "ternera",
+     "guisantes",
+     "zanahoria"
+    ]
+   },
+   {
+    "id": 2,
+    "name": "Lentejas con chorizo que siempre me pedís 😍 #receta",
+    "categoryName": "Legumbres",
+    "ingredients": [
+     "lentejas",
+     "chorizo"
+    ]
+   },
+   {
+    "id": 3,
+    "name": "Pollo al ajillo",
+    "categoryName": "Carnes",
+    "ingredients": [
+     "pollo",
+     "ajo"
+    ]
+   },
+   {
+    "id": 4,
+    "name": "Receta de bizcocho de yogur fácil",
+    "categoryName": null,
+    "ingredients": [
+     "yogur",
+     "harina"
+    ]
+   }
+  ]
  }
 }
