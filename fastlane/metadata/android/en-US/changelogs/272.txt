@@ -1,0 +1,2 @@
+What's new in version 1.1.14:
+• After updating with Miga's "Update" button, the release notes show again when it opens, and a tap outside or Back no longer loses them: only "Got it" closes them.

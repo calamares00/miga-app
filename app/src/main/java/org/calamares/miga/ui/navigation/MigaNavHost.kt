@@ -88,6 +88,7 @@ import org.calamares.miga.data.share.BookFileIntents
 import kotlinx.coroutines.flow.filterNotNull
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.Lifecycle
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.calamares.miga.data.share.AppShortcuts
@@ -369,16 +370,23 @@ fun MigaNavHost(initialRoute: String? = null) {
             modifier = Modifier.align(Alignment.BottomCenter)
         )
     }
-    whatsNew?.let { announcement ->
+    // Only while Miga is really in front: right after an update from the "Update" button, Google
+    // Play's screen can still be over it, and a tap meant for that screen must not close the notes.
+    val resumed = LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsStateWithLifecycle().value.isAtLeast(Lifecycle.State.RESUMED)
+    whatsNew?.takeIf { resumed }?.let { announcement ->
         WhatsNewDialog(announcement) { whatsNewScope.launch { WhatsNew.dismiss(settingsRepository) } }
     }
 }
 
-/** The release notes of the versions installed since the last one seen. */
+/**
+ * The release notes of the versions installed since the last one seen. They count as seen only
+ * with the button: a tap outside or Back (easy by mistake right after an update) does not lose them.
+ */
 @Composable
 private fun WhatsNewDialog(announcement: ChangelogAnnouncement, onDismiss: () -> Unit) {
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = {},
+        properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
         title = { Text(L10n.str(R.string.whats_new_version_x, announcement.versionName)) },
         text = {
             Column(

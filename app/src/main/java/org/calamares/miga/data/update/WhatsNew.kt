@@ -46,6 +46,13 @@ object WhatsNew {
         }
     }
 
+    /** Tests run many "processes" in one: forget what this one worked out. */
+    internal fun resetForTests() {
+        loaded = false
+        currentCode = 0
+        _pending.value = null
+    }
+
     /** The user closed the notes: this version is seen. */
     suspend fun dismiss(settings: SettingsRepository) {
         _pending.value = null

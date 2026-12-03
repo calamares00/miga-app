@@ -1,0 +1,2 @@
+Novedades de la versión 1.1.14:
+• Tras actualizar con el botón «Actualizar» de Miga, las novedades vuelven a aparecer al abrirse, y ya no se pierden con un toque fuera o con el botón atrás: solo se cierran con «Entendido».
