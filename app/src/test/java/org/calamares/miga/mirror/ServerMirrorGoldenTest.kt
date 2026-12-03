@@ -20,6 +20,14 @@ import kotlinx.serialization.json.long
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import org.calamares.miga.data.ai.decodeAiJson
+import org.calamares.miga.data.content.AiCleanupDto
+import org.calamares.miga.data.content.assignmentsFor
+import org.calamares.miga.data.health.RecipeHealthResultDto
+import org.calamares.miga.data.model.HealthColorLevel
+import org.calamares.miga.data.nutrition.RecipeNutritionResultDto
+import org.calamares.miga.data.polish.PolishedRecipeDto
+import org.calamares.miga.data.polish.toPolished
 import org.calamares.miga.data.ai.recipeIngredientsText
 import org.calamares.miga.data.ai.recipeStepsText
 import org.calamares.miga.data.content.CategoryAssignment
@@ -125,6 +133,64 @@ class ServerMirrorGoldenTest {
                 CategoryAssignment(item.getValue("id").jsonPrimitive.long, item.string("name")!!, null) to item.string("from")!!
             }
             put("filing", buildFilingPrompt(toFile, language))
+        }
+        // How the assistant's answers are read: lenient JSON, then the same checks and tidying.
+        val answers = input.getValue("answers").jsonObject
+        putJsonObject("answers") {
+            put("polish", polished(answers.string("polish")!!, recipe))
+            put("polishTooShort", polished(answers.string("polishTooShort")!!, recipe))
+            listOf("health", "healthOdd").forEach { key ->
+                val health = decodeAiJson(RecipeHealthResultDto.serializer(), answers.string(key)!!)
+                putJsonObject(key) {
+                    put("level", runCatching { HealthColorLevel.valueOf(health.colorLevel.uppercase()) }.getOrDefault(HealthColorLevel.YELLOW).name)
+                    put("description", health.description)
+                }
+            }
+            val nutrition = decodeAiJson(RecipeNutritionResultDto.serializer(), answers.string("nutrition")!!)
+            putJsonObject("nutrition") {
+                put("caloriesPerServing", nutrition.caloriesPerServing)
+                put("proteinGrams", nutrition.proteinGrams)
+                put("carbsGrams", nutrition.carbsGrams)
+                put("fatGrams", nutrition.fatGrams)
+            }
+            val filing = decodeAiJson(AiCleanupDto.serializer(), answers.string("filing")!!).assignmentsFor(setOf(1L, 2L), language)
+            putJsonObject("filing") { filing.toSortedMap().forEach { (id, category) -> put(id.toString(), category) } }
+        }
+    }
+
+    /** The polished recipe as the app would offer it, or the reason it is refused. */
+    private fun polished(answer: String, recipe: Recipe): JsonObject = buildJsonObject {
+        val result = runCatching { decodeAiJson(PolishedRecipeDto.serializer(), answer).toPolished(recipe) }
+        result.onFailure { put("error", it.message) }
+        result.onSuccess { polished ->
+            put("name", polished.name)
+            put("notes", polished.notes)
+            putJsonArray("ingredientGroups") {
+                polished.ingredientGroups.forEach { group ->
+                    add(buildJsonObject {
+                        put("name", group.name)
+                        putJsonArray("ingredients") {
+                            group.ingredients.forEach {
+                                add(buildJsonObject {
+                                    put("name", it.name)
+                                    put("quantity", it.quantity)
+                                    put("unit", it.unit)
+                                    put("optional", it.optional)
+                                })
+                            }
+                        }
+                    })
+                }
+            }
+            putJsonArray("stepGroups") {
+                polished.stepGroups.forEach { group ->
+                    add(buildJsonObject {
+                        put("name", group.name)
+                        put("instructions", strings(group.instructions))
+                    })
+                }
+            }
+            put("changes", strings(polished.changes))
         }
     }
 

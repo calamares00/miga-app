@@ -1,5 +1,10 @@
 package org.calamares.miga.data.repository
 
+import org.calamares.miga.data.model.HealthFingerprint
+import org.calamares.miga.data.model.HealthColorLevel
+import org.calamares.miga.data.sync.NutritionSyncDto
+import org.calamares.miga.data.sync.HealthSyncDto
+import org.calamares.miga.data.sync.ORIGIN_SYNC_SCHEMA
 import androidx.room.withTransaction
 import org.calamares.miga.data.export.IngredientDto
 import org.calamares.miga.data.export.IngredientGroupDto
@@ -256,6 +261,8 @@ class SyncRepository internal constructor(
         val details = recipeDao.observeWithDetails(recipeId).first() ?: return null
         val book = recipeBookDao.getOnce(details.recipe.recipeBookId) ?: return null
         val recipe = details.toDomain()
+        // Analyses travel only while they still describe this recipe (see HealthFingerprint).
+        val fingerprint = HealthFingerprint.compute(recipe.ingredientGroups, recipe.stepGroups)
         return RecipeSyncDto(
             uid = recipe.uid,
             bookUid = book.uid,
@@ -279,6 +286,10 @@ class SyncRepository internal constructor(
             rating = null, // personal: never uploaded (see RecipeSyncDto)
             origin = recipe.origin,
             originCountry = recipe.originCountry,
+            health = recipe.healthRating?.takeIf { it.fingerprint == fingerprint }
+                ?.let { HealthSyncDto(it.color.name, it.description, it.analyzedAt) },
+            nutrition = recipe.nutritionInfo?.takeIf { it.fingerprint == fingerprint }
+                ?.let { NutritionSyncDto(it.caloriesPerServing, it.proteinGrams, it.carbsGrams, it.fatGrams, it.analyzedAt) },
             schema = RECIPE_SYNC_SCHEMA
         )
     }
@@ -415,6 +426,14 @@ class SyncRepository internal constructor(
         val domainStepGroups = dto.stepGroups.map { g -> StepGroup(g.name, g.instructions) }
         val newFingerprint = recipeRepository.computeHealthFingerprint(domainIngredientGroups, domainStepGroups)
         val keepHealth = existing != null && existing.healthFingerprint == newFingerprint
+        // The server's analyses (made by another phone or the server itself) win unless this
+        // device has a newer one that still matches the recipe.
+        val remoteHealth = dto.health?.takeIf { remote ->
+            !keepHealth || existing?.healthColor == null || (existing.healthAnalyzedAt ?: 0L) <= remote.analyzedAt
+        }
+        val remoteNutrition = dto.nutrition?.takeIf { remote ->
+            !keepHealth || existing?.nutritionCalories == null || (existing.nutritionAnalyzedAt ?: 0L) <= remote.analyzedAt
+        }
 
         val recipeId = if (existing == null) {
             recipeDao.insertRecipe(
@@ -435,7 +454,17 @@ class SyncRepository internal constructor(
                     updatedAt = dto.updatedAt,
                     rating = null, // personal: never taken from the server
                     origin = dto.origin,
-                    originCountry = RecipeOrigin.normalizeCountry(dto.originCountry)
+                    originCountry = RecipeOrigin.normalizeCountry(dto.originCountry),
+                    healthColor = remoteHealth?.let { healthLevel(it.colorLevel) },
+                    healthDescription = remoteHealth?.description,
+                    healthFingerprint = remoteHealth?.let { newFingerprint },
+                    healthAnalyzedAt = remoteHealth?.analyzedAt,
+                    nutritionCalories = remoteNutrition?.caloriesPerServing,
+                    nutritionProteinGrams = remoteNutrition?.proteinGrams,
+                    nutritionCarbsGrams = remoteNutrition?.carbsGrams,
+                    nutritionFatGrams = remoteNutrition?.fatGrams,
+                    nutritionFingerprint = remoteNutrition?.let { newFingerprint },
+                    nutritionAnalyzedAt = remoteNutrition?.analyzedAt
                 )
             )
         } else {
@@ -454,22 +483,22 @@ class SyncRepository internal constructor(
                     updatedAt = dto.updatedAt,
                     // rating stays as this device has it (personal, see RecipeSyncDto).
                     // An older server does not know the fields and returns null: keep what the device has.
-                    origin = if (dto.schema >= RECIPE_SYNC_SCHEMA) dto.origin else dto.origin ?: existing.origin,
-                    originCountry = if (dto.schema >= RECIPE_SYNC_SCHEMA) {
+                    origin = if (dto.schema >= ORIGIN_SYNC_SCHEMA) dto.origin else dto.origin ?: existing.origin,
+                    originCountry = if (dto.schema >= ORIGIN_SYNC_SCHEMA) {
                         RecipeOrigin.normalizeCountry(dto.originCountry)
                     } else {
                         RecipeOrigin.normalizeCountry(dto.originCountry) ?: existing.originCountry
                     },
-                    healthColor = if (keepHealth) existing.healthColor else null,
-                    healthDescription = if (keepHealth) existing.healthDescription else null,
-                    healthFingerprint = if (keepHealth) existing.healthFingerprint else null,
-                    healthAnalyzedAt = if (keepHealth) existing.healthAnalyzedAt else null,
-                    nutritionCalories = if (keepHealth) existing.nutritionCalories else null,
-                    nutritionProteinGrams = if (keepHealth) existing.nutritionProteinGrams else null,
-                    nutritionCarbsGrams = if (keepHealth) existing.nutritionCarbsGrams else null,
-                    nutritionFatGrams = if (keepHealth) existing.nutritionFatGrams else null,
-                    nutritionFingerprint = if (keepHealth) existing.nutritionFingerprint else null,
-                    nutritionAnalyzedAt = if (keepHealth) existing.nutritionAnalyzedAt else null
+                    healthColor = remoteHealth?.let { healthLevel(it.colorLevel) } ?: if (keepHealth) existing.healthColor else null,
+                    healthDescription = remoteHealth?.description ?: if (keepHealth) existing.healthDescription else null,
+                    healthFingerprint = remoteHealth?.let { newFingerprint } ?: if (keepHealth) existing.healthFingerprint else null,
+                    healthAnalyzedAt = remoteHealth?.analyzedAt ?: if (keepHealth) existing.healthAnalyzedAt else null,
+                    nutritionCalories = remoteNutrition?.caloriesPerServing ?: if (keepHealth) existing.nutritionCalories else null,
+                    nutritionProteinGrams = remoteNutrition?.proteinGrams ?: if (keepHealth) existing.nutritionProteinGrams else null,
+                    nutritionCarbsGrams = remoteNutrition?.carbsGrams ?: if (keepHealth) existing.nutritionCarbsGrams else null,
+                    nutritionFatGrams = remoteNutrition?.fatGrams ?: if (keepHealth) existing.nutritionFatGrams else null,
+                    nutritionFingerprint = remoteNutrition?.let { newFingerprint } ?: if (keepHealth) existing.nutritionFingerprint else null,
+                    nutritionAnalyzedAt = remoteNutrition?.analyzedAt ?: if (keepHealth) existing.nutritionAnalyzedAt else null
                 )
             )
             existing.id
@@ -585,3 +614,7 @@ class SyncRepository internal constructor(
         return existing.uri
     }
 }
+
+/** A synced health level as stored (GREEN, YELLOW or RED; YELLOW for anything else, as the app reads its own). */
+private fun healthLevel(value: String): String =
+    runCatching { HealthColorLevel.valueOf(value.uppercase()) }.getOrDefault(HealthColorLevel.YELLOW).name
