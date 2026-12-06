@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 36px; background: #f3f1ec; font-family: "DejaVu Sans", sans-serif; color: #1d1b19; width: 1400px; }
+  h1 { font-size: 30px; margin: 0 0 4px; }
+  .sub { color: #6b665f; font-size: 15px; margin-bottom: 26px; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; }
+  .card { background: #fff; border-radius: 26px; padding: 26px; box-shadow: 0 1px 3px rgb(0 0 0 / 8%); }
+  .card.now { grid-column: 1 / 3; display: flex; align-items: center; gap: 26px; padding: 18px 26px; }
+  .tag { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #8a847b; }
+  h2 { font-size: 22px; margin: 4px 0 6px; }
+  p { font-size: 14px; line-height: 1.45; color: #4d4944; margin: 0 0 14px; }
+  .row { display: flex; align-items: center; gap: 18px; }
+  .icons { display: flex; align-items: flex-end; gap: 14px; }
+  .sw { display: flex; gap: 8px; margin-top: 14px; }
+  .sw div { flex: 1; height: 54px; border-radius: 12px; font-size: 10.5px; padding: 6px 8px; display: flex; align-items: flex-end; font-weight: 600; }
+  .ui { margin-top: 16px; border-radius: 18px; padding: 14px 16px; display: flex; align-items: center; gap: 10px; }
+  .btn { border-radius: 99px; padding: 9px 18px; font-size: 13px; font-weight: 700; }
+  .chip { border-radius: 99px; padding: 6px 12px; font-size: 12px; font-weight: 600; }
+  .title { font-size: 15px; font-weight: 700; margin-right: auto; }
+  .word { margin-left: 6px; }
+</style></head><body>
+<h1>Miga · propuestas de restyling</h1>
+<div class="sub">Cuatro direcciones para el icono, el logotipo y los colores. Arriba, el logo actual para comparar.</div>
+<div class="grid" id="grid"></div>
+<script>
+// Monoline "miga" wordmark, drawn with round strokes.
+function word(color, dot, w) {
+  return '<svg class="word" width="' + (w || 190) + '" viewBox="-8 -18 164 84" fill="none" stroke="' + color + '" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M0 40V16a10 10 0 0 1 20 0V40M20 16a10 10 0 0 1 20 0V40"/>' +
+    '<path d="M56 9V40"/><circle cx="56" cy="-8" r="5.5" fill="' + dot + '" stroke="none"/>' +
+    '<circle cx="86" cy="24" r="14"/><path d="M100 9V46q0 14-14 14q-7 0-11-3"/>' +
+    '<circle cx="132" cy="24" r="14"/><path d="M146 9V40"/></svg>';
+}
+function icon(size, bg, inner, shape) {
+  const id = 'g' + Math.random().toString(36).slice(2);
+  const clip = shape === 'circle' ? '<circle cx="54" cy="54" r="54"/>' : '<rect width="108" height="108" rx="26"/>';
+  return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 108 108"><defs><clipPath id="' + id + '">' + clip + '</clipPath>' + (bg.defs || '') + '</defs>' +
+    '<g clip-path="url(#' + id + ')"><rect width="108" height="108" fill="' + bg.fill + '"/>' + inner + '</g></svg>';
+}
+const P = [
+  {
+    tag: 'A · Evolución', name: 'Libro suave',
+    text: 'El mismo libro abierto con marcapáginas, redibujado con curvas y un terracota más vivo con degradado. Se reconoce como Miga, pero más actual. Es el cambio con menos riesgo.',
+    bg: { fill: 'url(#ga)', defs: '<linearGradient id="ga" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E8703F"/><stop offset="1" stop-color="#C24A22"/></linearGradient>' },
+    mono: '#C24A22',
+    art: (fg, ac) => '<path fill="' + fg + '" d="M52 40C43 33 31 32 22 36a3 3 0 0 0-2 3V74a2 2 0 0 0 3 2c9-3 19-2 29 4Z"/><path fill="' + fg + '" d="M56 40c9-7 21-8 30-4a3 3 0 0 1 2 3V74a2 2 0 0 1-3 2c-9-3-19-2-29 4Z"/><path fill="' + ac + '" d="M62 22h10a2 2 0 0 1 2 2v24l-7-6-7 6V24a2 2 0 0 1 2-2Z"/>',
+    fg: '#FFF6EC', ac: '#FFC857',
+    colors: [['#D9552B', 'Tomate', '#fff'], ['#FFC857', 'Yema', '#3a2a00'], ['#FFF6EC', 'Crema', '#5a4a3a'], ['#2A1F1A', 'Café', '#fff'], ['#6F8F72', 'Salvia', '#fff']],
+    ui: { bg: '#FFF6EC', ink: '#2A1F1A', primary: '#D9552B', on: '#fff', chip: '#FFE3D3', chipInk: '#8f3513' }
+  },
+  {
+    tag: 'B · Monograma', name: 'La eme',
+    text: 'Una «m» de trazo continuo cuyas dos curvas son también las páginas de un libro abierto; el punto es la miga. Muy legible en pequeño y funciona sola como marca. Coral cálido sobre tinta.',
+    bg: { fill: '#1F1A17' }, mono: '#1F1A17',
+    art: (fg, ac) => '<path fill="none" stroke="' + fg + '" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" d="M28 76V52a13 13 0 0 1 26 0V76M54 52a13 13 0 0 1 26 0V76"/><circle cx="80" cy="30" r="6.5" fill="' + ac + '"/>',
+    fg: '#FF8A5B', ac: '#FFD9A0',
+    colors: [['#FF8A5B', 'Coral', '#3a1505'], ['#1F1A17', 'Tinta', '#fff'], ['#FFD9A0', 'Miga', '#4a3410'], ['#FBF7F1', 'Papel', '#5a4a3a'], ['#7FB5A0', 'Menta', '#0f3327']],
+    ui: { bg: '#FBF7F1', ink: '#1F1A17', primary: '#1F1A17', on: '#FF8A5B', chip: '#FFE7DB', chipInk: '#a2441c' }
+  },
+  {
+    tag: 'C · Concepto nuevo', name: 'La hogaza',
+    text: 'Miga es pan: una hogaza con tres cortes, que a la vez parecen las líneas de una receta. Verde huerta profundo con crema y un toque lima. La más distinta a lo que hay en las tiendas de apps de recetas.',
+    bg: { fill: 'url(#gc)', defs: '<linearGradient id="gc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2F7A57"/><stop offset="1" stop-color="#1E5A3F"/></linearGradient>' },
+    mono: '#1E5A3F',
+    art: (fg, ac) => '<path fill="' + fg + '" d="M22 68C22 46 37 34 54 34s32 12 32 34v2a6 6 0 0 1-6 6H28a6 6 0 0 1-6-6Z"/><g stroke="#256B4B" stroke-width="5.5" stroke-linecap="round"><path d="M38 60l8-12"/><path d="M51 62l8-14"/><path d="M64 60l8-12"/></g><circle cx="82" cy="28" r="5" fill="' + ac + '"/>',
+    fg: '#FBF3E2', ac: '#D7EE6B',
+    colors: [['#256B4B', 'Huerta', '#fff'], ['#D7EE6B', 'Lima', '#2c3a00'], ['#FBF3E2', 'Masa', '#5a4a3a'], ['#17251E', 'Noche', '#fff'], ['#E8A15A', 'Corteza', '#3a2205']],
+    ui: { bg: '#F6F4EA', ink: '#17251E', primary: '#256B4B', on: '#fff', chip: '#DDEFD9', chipInk: '#1E5A3F' }
+  },
+  {
+    tag: 'D · Atrevida', name: 'Cuenco y marcapáginas',
+    text: 'Un cuenco del que sale un marcapáginas como si fuera el vapor: cocina y libro en una sola figura. Azafrán sobre berenjena, una paleta con mucha personalidad y muy buen contraste en modo oscuro.',
+    bg: { fill: 'url(#gd)', defs: '<linearGradient id="gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4A2545"/><stop offset="1" stop-color="#2E1630"/></linearGradient>' },
+    mono: '#3A1F3D',
+    art: (fg, ac) => '<path fill="' + fg + '" d="M22 56h64a2 2 0 0 1 2 2c0 15-15 26-34 26S20 73 20 58a2 2 0 0 1 2-2Z"/><path fill="' + ac + '" d="M45 20l9 8 9-8V50H45Z"/>',
+    fg: '#F6B23C', ac: '#FFF1DC',
+    colors: [['#3A1F3D', 'Berenjena', '#fff'], ['#F6B23C', 'Azafrán', '#3a2600'], ['#FFF1DC', 'Nata', '#5a4a3a'], ['#E4572E', 'Pimentón', '#fff'], ['#8FB8A8', 'Hinojo', '#0f3327']],
+    ui: { bg: '#FBF6F0', ink: '#2E1630', primary: '#3A1F3D', on: '#F6B23C', chip: '#F3E1F0', chipInk: '#5b2b58' }
+  }
+];
+const now = '<path fill="#F9F4EE" d="M53 34 20 42v34l33 6Z"/><path fill="#F9F4EE" d="M55 34l33 8v34l-33 6Z"/><path fill="#2B2118" d="M50 20h8v18l-4-5-4 5Z"/>';
+let html = '<div class="card now"><div>' + icon(84, { fill: '#C1633D' }, now) + '</div><div><div class="tag">Ahora</div><h2 style="margin:2px 0">Logo actual</h2>' +
+  '<p style="margin:0">Libro abierto de líneas rectas con marcapáginas oscuro sobre terracota #C1633D, papel #F7F8F4 y salvia #6E7F68.</p></div>' +
+  '<div style="margin-left:auto" class="icons">' + icon(48, { fill: '#C1633D' }, now, 'circle') + icon(32, { fill: '#C1633D' }, now, 'circle') + '</div></div>';
+for (const p of P) {
+  const art = p.art(p.fg, p.ac);
+  html += '<div class="card"><div class="tag">' + p.tag + '</div><h2>' + p.name + '</h2><p>' + p.text + '</p>' +
+    '<div class="row"><div>' + icon(150, p.bg, art) + '</div><div><div class="icons">' + icon(64, p.bg, art, 'circle') + icon(40, p.bg, art, 'circle') +
+    icon(64, { fill: '#ECEAE4' }, p.art(p.mono, p.mono)) + '</div>' +
+    '<div style="margin-top:14px">' + word(p.ui.ink, p.colors[0][0]) + '</div></div></div>' +
+    '<div class="sw">' + p.colors.map(c => '<div style="background:' + c[0] + ';color:' + c[2] + (c[0].toUpperCase() > '#F0' ? ';border:1px solid #e6e0d6' : '') + '">' + c[1] + '<br>' + c[0] + '</div>').join('') + '</div>' +
+    '<div class="ui" style="background:' + p.ui.bg + ';color:' + p.ui.ink + ';border:1px solid #ece6dc"><span class="title">Tarta de Santiago</span>' +
+    '<span class="chip" style="background:' + p.ui.chip + ';color:' + p.ui.chipInk + '">Repostería</span>' +
+    '<span class="btn" style="background:' + p.ui.primary + ';color:' + p.ui.on + '">Cocinar</span></div></div>';
+}
+document.getElementById('grid').innerHTML = html;
+</script></body></html>
