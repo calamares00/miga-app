@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 36px; background: #f3f1ec; font-family: "DejaVu Sans", sans-serif; color: #1d1b19; width: 1560px; }
+  h1 { font-size: 30px; margin: 0 0 4px; }
+  .sub { color: #6b665f; font-size: 15px; margin-bottom: 26px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 22px; }
+  .card { background: #fff; border-radius: 26px; padding: 24px; box-shadow: 0 1px 3px rgb(0 0 0 / 8%); }
+  .tag { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #8a847b; }
+  h2 { font-size: 20px; margin: 4px 0 6px; }
+  p { font-size: 13.5px; line-height: 1.45; color: #4d4944; margin: 0 0 14px; }
+  .icons { display: flex; align-items: flex-end; gap: 12px; margin-top: 12px; }
+  .sw { display: flex; gap: 8px; }
+  .sw div { flex: 1; height: 64px; border-radius: 12px; font-size: 11px; padding: 7px 9px; display: flex; align-items: flex-end; font-weight: 600; line-height: 1.3; }
+  .phone { border-radius: 30px; padding: 16px; width: 300px; height: 520px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
+  .phones { display: flex; gap: 18px; justify-content: center; }
+  .bar { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 17px; }
+  .rc { border-radius: 18px; padding: 12px; display: flex; gap: 10px; align-items: center; }
+  .ph { width: 54px; height: 54px; border-radius: 12px; flex: none; }
+  .chip { border-radius: 99px; padding: 4px 10px; font-size: 11px; font-weight: 600; display: inline-block; }
+  .btn { border-radius: 99px; padding: 11px 18px; font-size: 13px; font-weight: 700; text-align: center; }
+  .nav { margin-top: auto; border-radius: 22px; display: flex; justify-content: space-around; padding: 10px 6px; font-size: 10.5px; font-weight: 600; }
+  .nav span { padding: 6px 12px; border-radius: 99px; }
+  .strip { border-radius: 20px; padding: 26px 30px; display: flex; align-items: center; gap: 22px; }
+</style></head><body>
+<h1>Miga · «La eme» sobre negro</h1>
+<div class="sub">La propuesta B afinada: negro casi puro, la «m» más gruesa y compacta, y el punto colocado como la tilde de una «i» para que se lea «mi». Tres variantes de color para elegir.</div>
+<div class="grid3" id="variants"></div>
+<div class="grid2">
+  <div class="card"><div class="tag">Paleta</div><h2>Negro muy oscuro, cálido</h2>
+    <p>Un negro casi puro con una pizca de calidez para que no se vea azulado junto al coral. Dos grises de superficie para tarjetas y barras en modo oscuro, y papel para el modo claro.</p>
+    <div class="sw" id="sw1"></div><div class="sw" id="sw2" style="margin-top:8px"></div>
+    <div class="strip" id="strip1" style="margin-top:16px"></div>
+    <div class="strip" id="strip2" style="margin-top:10px"></div>
+  </div>
+  <div class="card"><div class="tag">En la app</div><h2>Inicio, modo oscuro y modo claro</h2>
+    <div class="phones" id="phones"></div>
+  </div>
+</div>
+<script>
+const BLACK = '#0B0A09', CARBON = '#161412', SMOKE = '#24201D', CORAL = '#FF7F50', CRUMB = '#FFD9A0', PAPER = '#FBF7F1', MINT = '#7FB5A0', INK2 = '#A69E95';
+function word(color, dot, w) {
+  return '<svg width="' + (w || 190) + '" viewBox="-8 -18 164 84" fill="none" stroke="' + color + '" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M0 40V16a10 10 0 0 1 20 0V40M20 16a10 10 0 0 1 20 0V40"/>' +
+    '<path d="M56 9V40"/><circle cx="56" cy="-8" r="5.8" fill="' + dot + '" stroke="none"/>' +
+    '<circle cx="86" cy="24" r="14"/><path d="M100 9V46q0 14-14 14q-7 0-11-3"/>' +
+    '<circle cx="132" cy="24" r="14"/><path d="M146 9V40"/></svg>';
+}
+// The refined mark: a compact, heavier "m" and the crumb as the dot of an "i" over its last stem.
+function mark(m, dot) {
+  return '<path fill="none" stroke="' + m + '" stroke-width="12.5" stroke-linecap="round" stroke-linejoin="round" d="M29 77V55a12.5 12.5 0 0 1 25 0V77M54 55a12.5 12.5 0 0 1 25 0V77"/><circle cx="79" cy="30" r="7" fill="' + dot + '"/>';
+}
+function icon(size, bg, inner, shape, defs) {
+  const id = 'c' + Math.random().toString(36).slice(2);
+  const clip = shape === 'circle' ? '<circle cx="54" cy="54" r="54"/>' : '<rect width="108" height="108" rx="26"/>';
+  return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 108 108"><defs><clipPath id="' + id + '">' + clip + '</clipPath>' + (defs || '') + '</defs>' +
+    '<g clip-path="url(#' + id + ')"><rect width="108" height="108" fill="' + bg + '"/>' + inner + '</g></svg>';
+}
+const GRAD = '<linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF9A62"/><stop offset="1" stop-color="#FF6A3D"/></linearGradient>';
+const V = [
+  { tag: 'B1', name: 'Coral sobre negro', text: 'La «m» en coral y la miga en tono masa. La más directa y la que más destaca entre otros iconos.', m: CORAL, dot: CRUMB },
+  { tag: 'B2', name: 'Crema con miga coral', text: 'La «m» en crema y solo la miga en coral. Más sobria y elegante; el color queda como acento.', m: '#FBF3E6', dot: CORAL },
+  { tag: 'B3', name: 'Coral con degradado', text: 'Como la B1 con un degradado suave de melocotón a coral. Más viva, con algo de volumen.', m: 'url(#gm)', dot: '#FFF1DC', defs: GRAD }
+];
+document.getElementById('variants').innerHTML = V.map(v => {
+  const art = mark(v.m, v.dot);
+  return '<div class="card"><div class="tag">' + v.tag + '</div><h2>' + v.name + '</h2><p>' + v.text + '</p>' +
+    icon(170, BLACK, art, null, v.defs) +
+    '<div class="icons">' + icon(64, BLACK, art, 'circle', v.defs) + icon(44, BLACK, art, 'circle', v.defs) + icon(30, BLACK, art, 'circle', v.defs) +
+    icon(64, '#E9E6E0', mark(BLACK, BLACK)) + icon(64, '#D6E6F5', mark('#1C3A57', '#1C3A57'), 'circle') + '</div>' +
+    '<div class="tag" style="margin-top:8px;font-weight:500;letter-spacing:0;text-transform:none">Redondo en tres tamaños · monocromo · icono con tema de Android</div></div>';
+}).join('');
+const sw = (list) => list.map(c => '<div style="background:' + c[0] + ';color:' + c[2] + (c[3] ? ';border:1px solid #e6e0d6' : '') + '">' + c[1] + '<br>' + c[0] + '</div>').join('');
+document.getElementById('sw1').innerHTML = sw([[BLACK, 'Negro', '#fff'], [CARBON, 'Carbón', '#fff'], [SMOKE, 'Humo', '#fff'], [CORAL, 'Coral', '#3a1505']]);
+document.getElementById('sw2').innerHTML = sw([[CRUMB, 'Miga', '#4a3410'], [PAPER, 'Papel', '#5a4a3a', 1], [MINT, 'Menta', '#0f3327'], ['#FF5A4F', 'Aviso', '#fff']]);
+document.getElementById('strip1').style.background = BLACK;
+document.getElementById('strip1').innerHTML = icon(64, BLACK, mark(CORAL, CRUMB)) + word('#FBF3E6', CORAL, 170) + '<span style="color:' + INK2 + ';font-size:14px;margin-left:auto">Tus recetas. Tus libros. Tu cocina.</span>';
+document.getElementById('strip2').style.cssText += 'background:' + PAPER + ';border:1px solid #ece6dc';
+document.getElementById('strip2').innerHTML = icon(64, BLACK, mark(CORAL, CRUMB)) + word(BLACK, CORAL, 170) + '<span style="color:#7a7269;font-size:14px;margin-left:auto">Tus recetas. Tus libros. Tu cocina.</span>';
+
+function phone(t) {
+  const card = (title, cat, color) => '<div class="rc" style="background:' + t.surface + '"><div class="ph" style="background:' + color + '"></div><div><div style="font-weight:700;font-size:14px;margin-bottom:5px">' + title + '</div>' +
+    '<span class="chip" style="background:' + t.chip + ';color:' + t.chipInk + '">' + cat + '</span></div></div>';
+  return '<div class="phone" style="background:' + t.bg + ';color:' + t.ink + (t.border ? ';border:1px solid #e6e0d6' : '') + '">' +
+    '<div class="bar">' + icon(30, BLACK, mark(CORAL, CRUMB), 'circle') + 'Mis libros</div>' +
+    card('Tarta de Santiago', 'Repostería', '#C9A26B') + card('Pollo al ajillo', 'Carnes', '#B5683F') + card('Gazpacho andaluz', 'Sopas y cremas', '#D9573B') +
+    '<div class="btn" style="background:' + t.primary + ';color:' + t.onPrimary + '">Cocinar</div>' +
+    '<div class="btn" style="background:transparent;color:' + t.accentText + ';border:1.5px solid ' + t.outline + '">Añadir a la compra</div>' +
+    '<div class="nav" style="background:' + t.surface + ';color:' + t.soft + '"><span style="background:' + t.navOn + ';color:' + t.navOnInk + '">Libros</span><span>Favoritos</span><span>Compra</span><span>Ajustes</span></div></div>';
+}
+const splash = '<div class="phone" style="background:' + BLACK + ';align-items:center;justify-content:center;gap:14px">' +
+  icon(120, BLACK, mark(CORAL, CRUMB)) + word('#FBF3E6', CORAL, 150) + '<div style="color:' + INK2 + ';font-size:13px">Tus recetas. Tus libros. Tu cocina.</div></div>';
+document.getElementById('phones').innerHTML = splash +
+  phone({ bg: BLACK, ink: '#F3EEE8', surface: CARBON, chip: '#3A2219', chipInk: '#FFB08E', primary: CORAL, onPrimary: '#2A0F04', accentText: CORAL, outline: '#3A332E', soft: INK2, navOn: '#3A2219', navOnInk: '#FFB08E' }) +
+  phone({ bg: PAPER, ink: BLACK, surface: '#FFFFFF', chip: '#FFE5D8', chipInk: '#A2401A', primary: BLACK, onPrimary: CORAL, accentText: '#B4441A', outline: '#D9D1C6', soft: '#7a7269', navOn: '#FFE5D8', navOnInk: '#A2401A', border: true });
+</script></body></html>
