@@ -26,31 +26,33 @@ SLIDES = {
     "es": [
         ("01_books", "cream", "Tu recetario *familiar*, siempre contigo", "Libros con portada para las recetas de casa"),
         ("03_recipe", "sage", "Recetas *claras*, de un vistazo", "Ingredientes, raciones y tiempos sin buscar"),
-        ("16_share_instagram", "terracotta", "Guarda recetas de *reels* y *vídeos*", "Compártelos con Miga y quedan como receta"),
+        ("16_share_instagram", "garden", "Guarda recetas de *reels* y *vídeos*", "Compártelos con Miga y quedan como receta"),
         ("20_fav_all", "cream", "Sigue a tus *cocineros* favoritos", "Canales, perfiles y webs de recetas en un solo sitio"),
         ("05_cook_mode", "night", "Cocina con las *manos libres*", "Pasos en grande, temporizadores y lectura en voz alta"),
         ("06_shopping", "sage", "La compra, ordenada por *pasillos*", "Añade los ingredientes de una receta con un toque"),
         ("10_recipe_health", "cream", "Tus *alérgenos* y raciones, a la vista", "Información orientativa, sin conexión"),
-        ("14_ideas", "terracotta", "¿Qué cocino *hoy*?", "Ideas con lo que tienes, con tu propio asistente"),
+        ("14_ideas", "garden", "¿Qué cocino *hoy*?", "Ideas con lo que tienes, con tu propio asistente"),
     ],
     "en": [
         ("01_books", "cream", "Your *family* cookbook, always with you", "Books with covers for your home recipes"),
         ("03_recipe", "sage", "Recipes that are *clear* at a glance", "Ingredients, servings and times without searching"),
-        ("16_share_instagram", "terracotta", "Save recipes from *reels* and *videos*", "Share them to Miga and keep them as recipes"),
+        ("16_share_instagram", "garden", "Save recipes from *reels* and *videos*", "Share them to Miga and keep them as recipes"),
         ("20_fav_all", "cream", "Follow your favourite *cooks*", "Channels, profiles and recipe websites in one place"),
         ("05_cook_mode", "night", "Cook *hands-free*", "Big steps, timers and reading aloud"),
         ("06_shopping", "sage", "Shopping sorted by *aisle*", "Add a recipe's ingredients with one tap"),
         ("10_recipe_health", "cream", "Your *allergens* and portions, at a glance", "A guide, and it works offline"),
-        ("14_ideas", "terracotta", "What shall I cook *today*?", "Ideas from what you have, with your own assistant"),
+        ("14_ideas", "garden", "What shall I cook *today*?", "Ideas from what you have, with your own assistant"),
     ],
 }
 
 THEMES = {
     # background, second background colour, headline, line, highlight
-    "cream": ("#F7F1E6", "#EFE4D2", "#1D2520", "#5A645E", "#C1633D"),
-    "sage": ("#E8EEE4", "#D6E2D0", "#1D2520", "#4E5B51", "#2F7A57"),
-    "terracotta": ("#C1633D", "#A9532F", "#FFFFFF", "#FBE6DB", "#FFE2A8"),
-    "night": ("#1A1E1B", "#0D100E", "#F3F5F1", "#B9C2BB", "#E08A66"),
+    # The brand's greens (see res/values/colors.xml): paper, soft garden, the icon's garden
+    # gradient with its lime leaf, and night.
+    "cream": ("#F7F8F4", "#E4EFE7", "#1D2520", "#5A645E", "#2F7A57"),
+    "sage": ("#E3F0E7", "#CFE5D7", "#1D2520", "#4E5B51", "#1F6B4A"),
+    "garden": ("#2F8A61", "#1F6B4A", "#FFFFFF", "#DCEFE3", "#D9F27A"),
+    "night": ("#1A1E1B", "#0D100E", "#F3F5F1", "#B9C2BB", "#8ED9B0"),
 }
 
 
