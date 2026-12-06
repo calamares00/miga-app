@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 36px; background: #eef0eb; font-family: "DejaVu Sans", sans-serif; color: #1d2520; width: 1500px; }
+  h1 { font-size: 30px; margin: 0 0 4px; }
+  .sub { color: #5a645e; font-size: 15px; margin-bottom: 24px; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+  .card { background: #fff; border-radius: 24px; padding: 20px; box-shadow: 0 1px 3px rgb(0 0 0 / 8%); }
+  .tag { font-size: 12px; font-weight: 700; letter-spacing: .08em; color: #7d877f; }
+  h2 { font-size: 17px; margin: 2px 0 12px; }
+  .row { display: flex; align-items: flex-end; gap: 12px; }
+  .hex { font-size: 11.5px; color: #6a746d; margin-top: 10px; line-height: 1.5; }
+  .strip { display: flex; gap: 20px; margin-top: 22px; }
+  .phone { flex: 1; border-radius: 28px; height: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font-size: 13px; }
+</style></head><body>
+<h1>Miga · «El brote» en colores</h1>
+<div class="sub">La misma «m» con la hoja, en doce combinaciones dentro de la gama verde. Debajo de cada una: fondo · letra · hoja.</div>
+<div class="grid" id="grid"></div>
+<div class="strip" id="strip"></div>
+<script>
+function icon(size, bg, inner, shape, defs) {
+  const id = 'c' + Math.random().toString(36).slice(2);
+  const clip = shape === 'circle' ? '<circle cx="54" cy="54" r="54"/>' : '<rect width="108" height="108" rx="26"/>';
+  return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 108 108"><defs><clipPath id="' + id + '">' + clip + '</clipPath>' + (defs || '') + '</defs>' +
+    '<g clip-path="url(#' + id + ')"><rect width="108" height="108" fill="' + bg + '"/>' + inner + '</g></svg>';
+}
+const brote = (c, d) => '<path fill="none" stroke="' + c + '" stroke-width="12" stroke-linecap="butt" stroke-linejoin="round" d="M28 82V58a13 13 0 0 1 26 0V82M54 58a13 13 0 0 1 26 0V82M28 58V46"/><path fill="' + d + '" d="M80 44C80 32 86 25 96 24C96 35 91 42 80 44Z"/>';
+const grad = (id, a, b) => '<linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + a + '"/><stop offset="1" stop-color="' + b + '"/></linearGradient>';
+const V = [
+  ['Huerta y lima', '#2F7A57', '#F7F8F4', '#CFE86B'],
+  ['Huerta y menta', '#2F7A57', '#F7F8F4', '#8ED9B0'],
+  ['Huerta y yema', '#2F7A57', '#F7F8F4', '#FFD25E'],
+  ['Bosque y lima', '#1F5A40', '#F3F6EE', '#CFE86B'],
+  ['Degradado huerta', 'url(#g5)', '#F7F8F4', '#D9F27A', grad('g5', '#3C9A6D', '#1F6B4A'), '#3C9A6D → #1F6B4A'],
+  ['Salvia y crema', '#6E7F68', '#FBF6EA', '#E3EFB0'],
+  ['Menta fresca', '#6BBF93', '#143D2B', '#F7F8F4'],
+  ['Papel y huerta', '#F7F8F4', '#2F7A57', '#6BBF93'],
+  ['Huerta suave', '#D3EBDD', '#1F5A40', '#2F7A57'],
+  ['Lima y bosque', '#CFE86B', '#1F5A40', '#2F7A57'],
+  ['Oliva', '#5F7A3A', '#FBF6EA', '#E8F08A'],
+  ['Verde azulado', 'url(#g12)', '#F3F8F6', '#BFEFC8', grad('g12', '#2E8B78', '#1B6258'), '#2E8B78 → #1B6258']
+];
+document.getElementById('grid').innerHTML = V.map((v, i) => {
+  const art = brote(v[2], v[3]);
+  return '<div class="card"><div class="tag">C' + (i + 1) + '</div><h2>' + v[0] + '</h2><div class="row">' + icon(150, v[1], art, null, v[4]) +
+    '<div style="display:flex;flex-direction:column;gap:8px">' + icon(56, v[1], art, 'circle', v[4]) + icon(38, v[1], art, 'circle', v[4]) + icon(26, v[1], art, 'circle', v[4]) + '</div></div>' +
+    '<div class="hex">' + (v[5] || v[1]) + ' · ' + v[2] + ' · ' + v[3] + '</div></div>';
+}).join('');
+// How three of them open the app
+const word = (color, w) => '<svg width="' + w + '" viewBox="-8 -18 164 84" fill="none" stroke="' + color + '" stroke-width="9.5" stroke-linecap="butt" stroke-linejoin="round">' +
+  '<path d="M0 44V16a10 10 0 0 1 20 0V44M20 16a10 10 0 0 1 20 0V44M0 16V6"/><path d="M56 6V44"/>' +
+  '<circle cx="86" cy="24" r="14"/><path d="M100 6V46q0 14-14 14q-7 0-11-3"/><circle cx="132" cy="24" r="14"/><path d="M146 6V44"/></svg>';
+const leafDot = (c) => '';
+document.getElementById('strip').innerHTML = [[0, 'Inicio con C1'], [4, 'Inicio con C5'], [7, 'Inicio con C8'], [9, 'Inicio con C10']].map(([i, label]) => {
+  const v = V[i];
+  const bg = v[4] ? 'linear-gradient(150deg,' + v[5].replace(' → ', ',') + ')' : v[1];
+  return '<div class="phone" style="background:' + bg + ';color:' + v[2] + (v[1] === '#F7F8F4' ? ';border:1px solid #d9ded6' : '') + '">' +
+    icon(110, 'transparent', brote(v[2], v[3])) + word(v[2], 130) + '<div style="opacity:.8">Tus recetas. Tus libros. Tu cocina.</div><div style="font-size:11px;opacity:.6">' + label + '</div></div>';
+}).join('');
+</script></body></html>
