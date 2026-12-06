@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 36px; background: #eef0eb; font-family: "DejaVu Sans", sans-serif; color: #1d2520; width: 1500px; }
+  h1 { font-size: 30px; margin: 0 0 4px; }
+  .sub { color: #5a645e; font-size: 15px; margin-bottom: 14px; }
+  .pal { display: flex; gap: 8px; margin-bottom: 24px; }
+  .pal div { height: 46px; border-radius: 12px; padding: 6px 10px; font-size: 11px; font-weight: 600; display: flex; align-items: flex-end; flex: 1; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .card { background: #fff; border-radius: 26px; padding: 24px; box-shadow: 0 1px 3px rgb(0 0 0 / 8%); }
+  .tag { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #7d877f; }
+  h2 { font-size: 20px; margin: 4px 0 6px; }
+  p { font-size: 13.5px; line-height: 1.45; color: #47514b; margin: 0 0 14px; min-height: 58px; }
+  .row { display: flex; align-items: flex-end; gap: 14px; }
+  .small { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+</style></head><body>
+<h1>Miga · emes en verde</h1>
+<div class="sub">Nueve formas de la «m» con los verdes actuales de la app. Cada una sobre verde huerta, papel y salvia, en redondo pequeño y en monocromo.</div>
+<div class="pal" id="pal"></div>
+<div class="grid" id="grid"></div>
+<script>
+const GARDEN = '#2F7A57', DEEP = '#1F5A40', SAGE = '#6E7F68', PAPER = '#F7F8F4', SOFT = '#D3EBDD', MINT = '#6BBF93', LIME = '#CFE86B', INK = '#1D2520';
+document.getElementById('pal').innerHTML = [[GARDEN, 'Huerta', '#fff'], [DEEP, 'Huerta oscuro', '#fff'], [SAGE, 'Salvia', '#fff'], [MINT, 'Menta', '#0f3327'], [SOFT, 'Huerta suave', '#1F5A40'], [LIME, 'Lima (acento)', '#33400a'], [PAPER, 'Papel', '#47514b'], [INK, 'Tinta', '#fff']]
+  .map(c => '<div style="background:' + c[0] + ';color:' + c[2] + (c[0] === PAPER ? ';border:1px solid #d9ded6' : '') + '">' + c[1] + ' ' + c[0] + '</div>').join('');
+function icon(size, bg, inner, shape) {
+  const id = 'c' + Math.random().toString(36).slice(2);
+  const clip = shape === 'circle' ? '<circle cx="54" cy="54" r="54"/>' : '<rect width="108" height="108" rx="26"/>';
+  return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 108 108"><defs><clipPath id="' + id + '">' + clip + '</clipPath></defs>' +
+    '<g clip-path="url(#' + id + ')"><rect width="108" height="108" fill="' + bg + '"/>' + inner + '</g></svg>';
+}
+// art(main, second, background)
+const M = [
+  { name: 'Dos rebanadas', text: 'La «m» maciza de dos rebanadas de pan unidas, la que mejor se leía en pequeño de la tanda anterior, ahora en verde.',
+    art: (c, d, bg) => '<path fill="' + c + '" d="M20 80V52a17 17 0 0 1 34 0a17 17 0 0 1 34 0V80H74V54a5 5 0 0 0-10 0V80H44V54a5 5 0 0 0-10 0V80Z"/>' },
+  { name: 'Manuscrita', text: 'La «m» escrita a mano de un solo trazo, como en una receta apuntada. Cálida y personal.',
+    art: (c, d, bg) => '<path fill="none" stroke="' + c + '" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" d="M18 62C24 46 31 37 36 41C41 45 34 66 37 72C41 56 51 36 58 41C64 46 55 67 59 72C63 56 72 37 79 42C85 47 77 64 81 70C84 74 90 70 93 64"/>' },
+  { name: 'Dos hojas', text: 'Una «m» cuyos dos arcos terminan en punta, como dos hojas de albahaca. Muy de huerta; encaja con los verdes.',
+    art: (c, d, bg) => '<path fill="' + c + '" d="M20 80V56C20 42 30 33 37 27C44 33 54 42 54 56C54 42 64 33 71 27C78 33 88 42 88 56V80H74V57C74 51 72.500 47 71 44.500C69.500 47 68 51 68 57V80H40V57C40 51 38.500 47 37 44.500C35.500 47 34 51 34 57V80Z"/>' },
+  { name: 'Bauhaus', text: 'Tres pilares y dos medios círculos que se solapan en un segundo tono. Geométrica y moderna, casi un juego de piezas.',
+    art: (c, d, bg) => '<path fill="' + d + '" d="M22 50a19.500 19.500 0 0 1 39 0Z"/><path fill="' + d + '" opacity=".75" d="M47 50a19.500 19.500 0 0 1 39 0Z"/><path fill="' + c + '" d="M22 50h14v30H22zM47 50h14v30H47zM72 50h14v30H72z"/>' },
+  { name: 'El sello', text: 'Una «m» pequeña dentro de un aro, como el sello de un obrador o la tapa de un tarro de conserva.',
+    art: (c, d, bg) => '<circle cx="54" cy="54" r="33" fill="none" stroke="' + c + '" stroke-width="5.500"/><path fill="none" stroke="' + c + '" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M36 68V44M36 53a9 9 0 0 1 18 0V68M54 53a9 9 0 0 1 18 0V68"/>' },
+  { name: 'Arcos', text: 'Cada arco de la «m» es una línea doble, como el borde de un plato. Fina y elegante; pide algo más de tamaño.',
+    art: (c, d, bg) => '<g fill="none" stroke-linecap="round" stroke-width="4.800"><path stroke="' + c + '" d="M22 80V54a16 16 0 0 1 32 0V80M54 54a16 16 0 0 1 32 0V80"/><path stroke="' + d + '" d="M31 80V55a7 7 0 0 1 14 0V80M63 80V55a7 7 0 0 1 14 0V80"/></g>' },
+  { name: 'El brote', text: 'Una «m» gruesa de patas planas con una hoja que brota en diagonal del último trazo. Fresca, de huerta.',
+    art: (c, d, bg) => '<path fill="none" stroke="' + c + '" stroke-width="12" stroke-linecap="butt" stroke-linejoin="round" d="M28 82V58a13 13 0 0 1 26 0V82M54 58a13 13 0 0 1 26 0V82M28 58V46"/><path fill="' + d + '" d="M80 44C80 32 86 25 96 24C96 35 91 42 80 44Z"/>' },
+  { name: 'El tenedor', text: 'Un tenedor boca abajo: sus tres púas son las patas de la «m» y el mango sale por arriba. Cocina e inicial en una figura.',
+    art: (c, d, bg) => '<path fill="none" stroke="' + c + '" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" d="M30 82V58a24 24 0 0 1 48 0V82M54 82V36"/><path stroke="' + c + '" stroke-width="11" stroke-linecap="round" d="M54 36V22"/>' },
+  { name: 'Serif de recetario', text: 'Una «m» con remates, como la letra de imprenta de un recetario antiguo. Clásica y editorial.',
+    art: (c, d, bg) => '<text x="54" y="80" text-anchor="middle" font-family="DejaVu Serif" font-weight="bold" font-size="78" fill="' + c + '">m</text>' }
+];
+document.getElementById('grid').innerHTML = M.map((m, i) =>
+  '<div class="card"><div class="tag">G' + (i + 1) + '</div><h2>' + m.name + '</h2><p>' + m.text + '</p>' +
+  '<div class="row">' + icon(150, GARDEN, m.art(PAPER, LIME, GARDEN)) + icon(96, PAPER, m.art(GARDEN, MINT, PAPER)) + icon(96, SAGE, m.art(PAPER, SOFT, SAGE)) + '</div>' +
+  '<div class="small">' + icon(56, GARDEN, m.art(PAPER, LIME, GARDEN), 'circle') + icon(40, GARDEN, m.art(PAPER, LIME, GARDEN), 'circle') + icon(28, GARDEN, m.art(PAPER, LIME, GARDEN), 'circle') +
+  icon(40, SOFT, m.art(DEEP, GARDEN, SOFT), 'circle') + icon(28, PAPER, m.art(GARDEN, MINT, PAPER), 'circle') +
+  icon(56, '#E4E8E1', m.art(DEEP, SAGE, '#E4E8E1')) + '</div></div>'
+).join('');
+</script></body></html>
