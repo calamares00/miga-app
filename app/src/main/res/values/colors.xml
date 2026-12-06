@@ -2,7 +2,12 @@
 <resources>
     <color name="ic_launcher_background">#FFF7F8F4</color>
     <color name="night_background">#FF121513</color>
-    <color name="launcher_icon_background">#FFC1633D</color>
-    <color name="launcher_icon_foreground">#FFF9F4EE</color>
-    <color name="launcher_icon_accent">#FF2B2118</color>
+    <!-- App icon (the sprout "m"): garden-green gradient, cream letter, lime leaf. The solid
+         background is the gradient's middle, for the splash screen and shortcuts, which take one
+         colour. -->
+    <color name="launcher_icon_gradient_start">#FF3C9A6D</color>
+    <color name="launcher_icon_gradient_end">#FF1F6B4A</color>
+    <color name="launcher_icon_background">#FF2D8257</color>
+    <color name="launcher_icon_foreground">#FFF7F8F4</color>
+    <color name="launcher_icon_accent">#FFD9F27A</color>
 </resources>

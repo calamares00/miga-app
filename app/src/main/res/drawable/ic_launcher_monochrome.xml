@@ -5,11 +5,21 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#FF000000"
-        android:pathData="M48,39.5 L48,35.2 L20,42 L20,76 L53,82 L53,39 L54,37.7 L55,39 L55,82 L88,76 L88,42 L60,35.2 L60,39.5 Z" />
-    <!-- Bookmark, apart from the pages so it still reads in one colour -->
-    <path
-        android:fillColor="#FF000000"
-        android:pathData="M50,20 L58,20 L58,36 L54,31 L50,36 Z" />
+    <!-- The sprout "m", drawn on a 108 grid (x 22-96, y 24-82) and scaled into the 66 dp safe zone
+         of adaptive icons, so no launcher mask cuts the leaf. -->
+    <group
+        android:scaleX="0.7"
+        android:scaleY="0.7"
+        android:translateX="12.7"
+        android:translateY="16.9">
+        <path
+            android:strokeColor="#FF000000"
+            android:strokeWidth="12"
+            android:strokeLineCap="butt"
+            android:strokeLineJoin="round"
+            android:pathData="M28,82V58a13,13 0,0 1,26 0V82M54,58a13,13 0,0 1,26 0V82M28,58V46" />
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M80,44C80,32 86,25 96,24C96,35 91,42 80,44Z" />
+    </group>
 </vector>

@@ -1,0 +1,2 @@
+Novedades de la versión 1.1.15:
+• Miga estrena imagen: un icono nuevo, una «m» de la que brota una hoja sobre el verde huerta de la app. También en la pantalla de inicio, los accesos directos y el icono con el tema de Android.
