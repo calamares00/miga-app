@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 36px; background: #f3f1ec; font-family: "DejaVu Sans", sans-serif; color: #1d1b19; width: 1500px; }
+  h1 { font-size: 30px; margin: 0 0 4px; }
+  .sub { color: #6b665f; font-size: 15px; margin-bottom: 26px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .card { background: #fff; border-radius: 26px; padding: 24px; box-shadow: 0 1px 3px rgb(0 0 0 / 8%); }
+  .tag { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #8a847b; }
+  h2 { font-size: 20px; margin: 4px 0 6px; }
+  p { font-size: 13.5px; line-height: 1.45; color: #4d4944; margin: 0 0 14px; min-height: 58px; }
+  .row { display: flex; align-items: flex-end; gap: 14px; }
+  .small { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+  .note { font-size: 12px; color: #8a847b; margin-top: 8px; }
+</style></head><body>
+<h1>Miga · otras emes</h1>
+<div class="sub">Seis formas distintas de la «m», sin el punto de la «i» y sin la combinación blanco sobre naranja. Cada una se muestra sobre crema, salvia y terracota, en pequeño y en monocromo.</div>
+<div class="grid" id="grid"></div>
+<script>
+const CREAM = '#FBF1E3', CORAL = '#E8603A', COFFEE = '#4A3024', SAGE = '#6E8F72', TERRA = '#B5532C', YOLK = '#FFC94D';
+function icon(size, bg, inner, shape) {
+  const id = 'c' + Math.random().toString(36).slice(2);
+  const clip = shape === 'circle' ? '<circle cx="54" cy="54" r="54"/>' : '<rect width="108" height="108" rx="26"/>';
+  return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 108 108"><defs><clipPath id="' + id + '">' + clip + '</clipPath></defs>' +
+    '<g clip-path="url(#' + id + ')"><rect width="108" height="108" fill="' + bg + '"/>' + inner + '</g></svg>';
+}
+// Each mark: (main colour, second colour, background colour) -> SVG
+const M = [
+  { tag: 'M1', name: 'Dos rebanadas', text: 'Una «m» maciza hecha con dos rebanadas de pan unidas: arriba, las dos cortezas redondas; abajo, las tres patas. Rotunda y muy legible en pequeño.',
+    art: (c, d, bg) => '<path fill="' + c + '" d="M20 80V52a17 17 0 0 1 34 0a17 17 0 0 1 34 0V80H74V54a5 5 0 0 0-10 0V80H44V54a5 5 0 0 0-10 0V80Z"/>' },
+  { tag: 'M2', name: 'El libro', text: 'Un libro abierto visto de frente cuyo borde superior dibuja la «m». Mantiene la idea del logo actual (libro de recetas) con la inicial dentro.',
+    art: (c, d, bg) => '<path fill="' + c + '" d="M18 46C28 33 46 33 54 46C62 33 80 33 90 46V78C80 68 62 68 54 80C46 68 28 68 18 78Z"/><path stroke="' + bg + '" stroke-width="4" stroke-linecap="round" d="M54 48V76"/>' },
+  { tag: 'M3', name: 'Manuscrita', text: 'Una «m» escrita a mano de un solo trazo, como en una receta apuntada en una libreta. La más cálida y personal; pide algo más de tamaño para leerse.',
+    art: (c, d, bg) => '<path fill="none" stroke="' + c + '" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" d="M18 62C24 46 31 37 36 41C41 45 34 66 37 72C41 56 51 36 58 41C64 46 55 67 59 72C63 56 72 37 79 42C85 47 77 64 81 70C84 74 90 70 93 64"/>' },
+  { tag: 'M4', name: 'La cinta', text: 'Una «M» mayúscula hecha con una cinta doblada en dos tonos, como un marcapáginas plegado. Geométrica y moderna, con algo de volumen.',
+    art: (c, d, bg) => '<path fill="none" stroke="' + d + '" stroke-width="14" stroke-linejoin="miter" d="M30 30L54 64L78 30"/><path stroke="' + c + '" stroke-width="14" stroke-linecap="butt" d="M30 80V27M78 80V27"/>' },
+  { tag: 'M5', name: 'La cuchara', text: 'Una «m» recta de patas planas cuyo primer trazo sube y termina en una cuchara de palo. La inicial y la cocina en un solo dibujo.',
+    art: (c, d, bg) => '<path fill="none" stroke="' + c + '" stroke-width="11" stroke-linecap="butt" stroke-linejoin="round" d="M30 82V40M30 60a13 13 0 0 1 26 0V82M56 60a13 13 0 0 1 26 0V82"/><ellipse cx="30" cy="30" rx="9.5" ry="12" fill="' + d + '"/>' },
+  { tag: 'M6', name: 'Mayúscula con marcapáginas', text: 'Una «M» mayúscula ancha y sólida, con el pico central convertido en la muesca de un marcapáginas. Sobria, con aire de sello editorial.',
+    art: (c, d, bg) => '<path fill="' + c + '" d="M22 80V34a6 6 0 0 1 6-6h8L54 50L72 28h8a6 6 0 0 1 6 6V80H72V50L54 72L36 50V80Z"/>' }
+];
+document.getElementById('grid').innerHTML = M.map(m =>
+  '<div class="card"><div class="tag">' + m.tag + '</div><h2>' + m.name + '</h2><p>' + m.text + '</p>' +
+  '<div class="row">' + icon(150, CREAM, m.art(CORAL, COFFEE, CREAM)) + icon(96, SAGE, m.art(CREAM, '#E7D9BF', SAGE)) + icon(96, TERRA, m.art(CREAM, YOLK, TERRA)) + '</div>' +
+  '<div class="small">' + icon(56, CREAM, m.art(CORAL, COFFEE, CREAM), 'circle') + icon(40, CREAM, m.art(CORAL, COFFEE, CREAM), 'circle') + icon(28, CREAM, m.art(CORAL, COFFEE, CREAM), 'circle') +
+  icon(40, SAGE, m.art(CREAM, '#E7D9BF', SAGE), 'circle') + icon(28, TERRA, m.art(CREAM, YOLK, TERRA), 'circle') +
+  icon(56, '#E9E6E0', m.art(COFFEE, '#7a5a4a', '#E9E6E0')) + '</div>' +
+  '<div class="note">Crema · salvia · terracota · redondo en pequeño · monocromo</div></div>'
+).join('');
+</script></body></html>
