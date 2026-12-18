@@ -193,9 +193,9 @@ internal fun buildPolishPrompt(recipe: Recipe): String {
 
         Notes: improve them like the steps, with the same rules for bold and references, keeping
         all their cooking information; leave them empty if they are empty. Remove sentences about
-        the import or the source rather than the dish ("the page only shows the ingredients",
-        "recipe from page 224", "adapted for Thermomix, it mentions the bowl"); the notes may end
-        up empty.
+        the import or the page rather than the dish ("the page only shows the ingredients",
+        "recipe from page 224", "adapted for Thermomix, it mentions the bowl"), but keep who the
+        recipe is from ("Recipe by Ana López", "grandma's recipe"); the notes may end up empty.
 
         In "changes" list, in $appLanguage, at most 6 short sentences with the kinds of improvement
         made (for example "Spelling fixed in 3 steps"). Empty when nothing needed improving.
