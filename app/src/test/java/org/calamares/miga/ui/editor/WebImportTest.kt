@@ -91,7 +91,7 @@ class WebImportTest {
         server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
             createContext("/receta") { ex -> ex.responseHeaders.add("Content-Type", "text/html; charset=utf-8"); reply(ex, page.toByteArray()) }
             createContext("/foto.jpg") { ex -> ex.responseHeaders.add("Content-Type", "image/png"); reply(ex, photo()) }
-            createContext("/v1/chat/completions") { ex -> aiCalls++; ex.requestBody.readBytes(); reply(ex, polishAnswer().toByteArray()) }
+            createContext("/v1/chat/completions") { ex -> aiCalls++; ex.requestBody.readAllBytes(); reply(ex, polishAnswer().toByteArray()) }
             start()
         }
         base = "http://127.0.0.1:${server.address.port}"

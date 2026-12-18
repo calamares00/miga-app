@@ -429,10 +429,10 @@ class SyncRepository internal constructor(
         // The server's analyses (made by another phone or the server itself) win unless this
         // device has a newer one that still matches the recipe.
         val remoteHealth = dto.health?.takeIf { remote ->
-            !keepHealth || existing?.healthColor == null || (existing.healthAnalyzedAt ?: 0L) <= remote.analyzedAt
+            !keepHealth || existing.healthColor == null || (existing.healthAnalyzedAt ?: 0L) <= remote.analyzedAt
         }
         val remoteNutrition = dto.nutrition?.takeIf { remote ->
-            !keepHealth || existing?.nutritionCalories == null || (existing.nutritionAnalyzedAt ?: 0L) <= remote.analyzedAt
+            !keepHealth || existing.nutritionCalories == null || (existing.nutritionAnalyzedAt ?: 0L) <= remote.analyzedAt
         }
 
         val recipeId = if (existing == null) {

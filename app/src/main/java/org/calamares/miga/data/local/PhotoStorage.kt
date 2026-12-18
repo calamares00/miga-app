@@ -17,6 +17,7 @@ import java.io.FileOutputStream
 import java.io.InputStream
 import java.util.UUID
 import kotlin.math.roundToInt
+import org.calamares.miga.bestEffort
 import org.calamares.miga.data.io.TooLargeException
 
 /**
@@ -246,7 +247,7 @@ object PhotoStorage {
      * exists.
      */
     fun deleteFile(uri: String) {
-        runCatching { File(uri.toUri().path ?: return@runCatching).delete() }
+        bestEffort { File(uri.toUri().path ?: return@bestEffort).delete() }
     }
 
     /**

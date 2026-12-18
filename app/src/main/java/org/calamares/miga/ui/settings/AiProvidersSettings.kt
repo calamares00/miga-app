@@ -1,6 +1,7 @@
 package org.calamares.miga.ui.settings
 
 import androidx.core.net.toUri
+import org.calamares.miga.bestEffort
 import org.calamares.miga.ui.components.SecretField
 import android.content.ClipData
 import android.os.Build
@@ -631,7 +632,7 @@ private fun OpenRouterConnectBlock() {
         Button(
             onClick = {
                 started = true
-                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, OpenRouterConnect.authorizationUri(context))) }
+                bestEffort { context.startActivity(Intent(Intent.ACTION_VIEW, OpenRouterConnect.authorizationUri(context))) }
             },
             enabled = status != OpenRouterConnect.Status.Connecting,
             modifier = Modifier.fillMaxWidth()
@@ -717,7 +718,7 @@ internal fun GetKeyBlock(provider: AiProvider, onUse: (String) -> Unit) {
             found = null
             notFound = false
             waiting = true
-            ApiKeyPages.pageFor(provider)?.let { page -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, page.toUri())) } }
+            ApiKeyPages.pageFor(provider)?.let { page -> bestEffort { context.startActivity(Intent(Intent.ACTION_VIEW, page.toUri())) } }
         }) {
             ButtonContent(Icons.AutoMirrored.Filled.OpenInNew, L10n.str(R.string.ai_get_key))
         }
@@ -730,7 +731,7 @@ internal fun GetKeyBlock(provider: AiProvider, onUse: (String) -> Unit) {
                             onUse(key)
                             found = null
                             // The key is saved encrypted; it should not stay where any app can read it.
-                            runCatching {
+                            bestEffort {
                                 val clipboard = context.getSystemService(ClipboardManager::class.java)
                                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) clipboard?.clearPrimaryClip()
                                 else clipboard?.setPrimaryClip(ClipData.newPlainText("", ""))

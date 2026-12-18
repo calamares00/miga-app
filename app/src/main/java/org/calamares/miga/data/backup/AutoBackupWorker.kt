@@ -31,6 +31,7 @@ import org.calamares.miga.L10n
 import org.calamares.miga.MainActivity
 import org.calamares.miga.MigaApp
 import org.calamares.miga.R
+import org.calamares.miga.bestEffort
 import org.calamares.miga.data.ai.AiJobs
 import org.calamares.miga.data.local.SettingsRepository
 import org.calamares.miga.ui.navigation.Destinations
@@ -69,12 +70,12 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
             deleteOld(folder, config.keep)
             Result.success()
         } catch (e: CancellationException) {
-            created?.let { runCatching { DocumentsContract.deleteDocument(resolver, it) } }
+            created?.let { bestEffort { DocumentsContract.deleteDocument(resolver, it) } }
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "Automatic backup failed", e)
             // A half-written backup would look like a good one.
-            created?.let { runCatching { DocumentsContract.deleteDocument(resolver, it) } }
+            created?.let { bestEffort { DocumentsContract.deleteDocument(resolver, it) } }
             fail(settings, e.message ?: e::class.simpleName.orEmpty(), retry = runAttemptCount < MAX_RETRIES)
         } finally {
             password?.fill('\u0000')
@@ -90,7 +91,7 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
         val resolver = applicationContext.contentResolver
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(folder, DocumentsContract.getTreeDocumentId(folder))
         val files = mutableMapOf<String, String>()
-        runCatching {
+        bestEffort {
             resolver.query(children, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { cursor ->
                 while (cursor.moveToNext()) files[cursor.getString(1)] = cursor.getString(0)
             }

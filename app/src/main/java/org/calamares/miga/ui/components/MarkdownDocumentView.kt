@@ -34,6 +34,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import org.calamares.miga.bestEffort
 import org.calamares.miga.ui.components.AdaptiveScaffold
 import org.calamares.miga.L10n
 import org.calamares.miga.R
@@ -67,7 +68,7 @@ private fun documentText(text: String, linkColor: Color): AnnotatedString {
 private fun openLink(context: Context, target: String) {
     val uri = target.toUri()
     val intent = if (uri.scheme == "mailto") Intent(Intent.ACTION_SENDTO, uri) else Intent(Intent.ACTION_VIEW, uri)
-    runCatching { context.startActivity(intent) }
+    bestEffort { context.startActivity(intent) }
 }
 
 @Composable

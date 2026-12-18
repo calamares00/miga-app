@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.settings
 
+import org.calamares.miga.bestEffort
 import org.calamares.miga.ui.components.AdaptiveScaffold
 import org.calamares.miga.L10n
 import org.calamares.miga.R
@@ -58,7 +59,7 @@ fun AboutScreen(onBack: () -> Unit, onOpenPrivacy: () -> Unit) {
                 OutlinedButton(onClick = onOpenPrivacy) {
                     Text(L10n.str(R.string.privacy_policy))
                 }
-                OutlinedButton(onClick = { runCatching { uriHandler.openUri(WEBSITE_URL) } }) {
+                OutlinedButton(onClick = { bestEffort { uriHandler.openUri(WEBSITE_URL) } }) {
                     Text(L10n.str(R.string.website))
                 }
             }

@@ -30,7 +30,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import org.calamares.miga.L10n
 import org.calamares.miga.R
+import org.calamares.miga.bestEffort
 import org.calamares.miga.data.model.ParsedShoppingEntry
 import org.calamares.miga.data.model.ShoppingEntryParser
 import org.calamares.miga.data.model.ShoppingSuggestion
@@ -69,7 +71,7 @@ internal fun QuickAddSheet(
     onAdd: (List<ParsedShoppingEntry>) -> Unit,
     onDismiss: () -> Unit
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.PartiallyExpanded))) {
         QuickAddPanel(listName = listName, usualItems = usualItems, onAdd = onAdd, onCancel = onDismiss)
     }
 }
@@ -93,7 +95,7 @@ internal fun QuickAddPanel(
     val entries = remember(text, dictated) { ShoppingEntryParser.parse(text, splitOnY = dictated) }
 
     DisposableEffect(Unit) { onDispose { recognizer?.destroy() } }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { bestEffort { focus.requestFocus() } }
 
     fun append(piece: String) {
         val current = text.trim().trimEnd(',')

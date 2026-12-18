@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.welcome
 
+import org.calamares.miga.bestEffort
 import org.calamares.miga.ui.components.AppVersionTag
 import android.annotation.SuppressLint
 import androidx.core.net.toUri
@@ -411,5 +412,5 @@ private fun PermissionList() {
 }
 
 private fun openSettings(context: Context, intent: Intent) {
-    runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    bestEffort { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }

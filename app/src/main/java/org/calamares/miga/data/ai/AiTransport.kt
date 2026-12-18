@@ -18,6 +18,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import java.net.URL
+import org.calamares.miga.bestEffort
 import org.calamares.miga.data.io.ReadLimits
 import org.calamares.miga.data.io.readTextAtMost
 import org.calamares.miga.data.support.AppDispatchers
@@ -177,7 +178,7 @@ internal class HttpResponse(val code: Int, val body: String, val retryAfter: Str
 internal suspend fun postJson(url: String, body: String, headers: Map<String, String>, timeoutMillis: Int): HttpResponse =
     suspendCancellableCoroutine { continuation ->
         val connection = URL(url).openConnection() as HttpURLConnection
-        continuation.invokeOnCancellation { runCatching { connection.disconnect() } }
+        continuation.invokeOnCancellation { bestEffort { connection.disconnect() } }
         HTTP_EXECUTOR.execute {
             val result = runCatching {
                 connection.requestMethod = "POST"

@@ -1,6 +1,7 @@
 package org.calamares.miga.ui.books
 
 import androidx.core.net.toUri
+import org.calamares.miga.bestEffort
 import org.calamares.miga.ui.components.keepScrollInSheet
 import org.calamares.miga.L10n
 import org.calamares.miga.R
@@ -86,7 +87,7 @@ fun RecipeBookEditorScreen(
     val nameFocus = remember { FocusRequester() }
     // A new book starts with the keyboard on its name.
     LaunchedEffect(viewModel.isLoading) {
-        if (!viewModel.isEditing && !viewModel.isLoading) runCatching { nameFocus.requestFocus() }
+        if (!viewModel.isEditing && !viewModel.isLoading) bestEffort { nameFocus.requestFocus() }
     }
     val attemptExit = { if (viewModel.hasUnsavedChanges()) showDiscardDialog = true else onCancel() }
     val photoSheetState = rememberBottomSheetState(SheetValue.Hidden)

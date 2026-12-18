@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.books
 
+import org.calamares.miga.bestEffort
 import org.calamares.miga.ui.components.openWebLink
 import androidx.compose.material.icons.filled.Celebration
 import org.calamares.miga.data.update.TesterThanks
@@ -634,7 +635,7 @@ fun RecipeBooksScreen(
                         putExtra(Intent.EXTRA_SUBJECT, L10n.str(R.string.crash_report_miga))
                         putExtra(Intent.EXTRA_TEXT, report)
                     }
-                    runCatching { context.startActivity(Intent.createChooser(intent, L10n.str(R.string.share_report))) }
+                    bestEffort { context.startActivity(Intent.createChooser(intent, L10n.str(R.string.share_report))) }
                 }) { Text(L10n.str(R.string.share)) }
             },
             dismissButton = {
