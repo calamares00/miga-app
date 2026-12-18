@@ -9,6 +9,7 @@ import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
+import org.calamares.miga.bestEffort
 
 /**
  * Android Keystore key that only works right after the user unlocks with a fingerprint, face or
@@ -93,6 +94,6 @@ internal object AppLockKey {
     }
 
     private fun deleteKey() {
-        runCatching { KeyStore.getInstance(KEYSTORE).apply { load(null) }.deleteEntry(ALIAS) }
+        bestEffort { KeyStore.getInstance(KEYSTORE).apply { load(null) }.deleteEntry(ALIAS) }
     }
 }

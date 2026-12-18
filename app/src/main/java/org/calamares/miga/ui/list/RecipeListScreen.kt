@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.list
 
+import org.calamares.miga.bestEffort
 import org.calamares.miga.ui.components.keepScrollInSheet
 import org.calamares.miga.ui.books.BookAbout
 import org.calamares.miga.ui.components.ButtonContent
@@ -325,7 +326,7 @@ fun RecipeListScreen(
                 }
                 // Opening the search puts the cursor in the field, with the keyboard.
                 LaunchedEffect(searchOpen) {
-                    if (searchOpen && filter.query.isEmpty()) runCatching { searchFocus.requestFocus() }
+                    if (searchOpen && filter.query.isEmpty()) bestEffort { searchFocus.requestFocus() }
                 }
             }
 

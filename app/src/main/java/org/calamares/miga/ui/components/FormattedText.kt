@@ -1,6 +1,7 @@
 package org.calamares.miga.ui.components
 
 import androidx.core.net.toUri
+import org.calamares.miga.bestEffort
 import org.calamares.miga.data.model.CookModeText
 import android.content.Intent
 import androidx.compose.foundation.text.input.InputTransformation
@@ -165,7 +166,7 @@ fun withBareLinks(text: AnnotatedString, linkColor: Color): AnnotatedString {
 fun openWebLink(context: android.content.Context, url: String) {
     val uri = runCatching { url.trim().toUri() }.getOrNull() ?: return
     if (uri.scheme?.lowercase() !in setOf("http", "https")) return
-    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)) }
+    bestEffort { context.startActivity(Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)) }
 }
 
 /**

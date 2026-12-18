@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import org.calamares.miga.L10n
 import org.calamares.miga.MainActivity
 import org.calamares.miga.R
+import org.calamares.miga.bestEffort
 
 /**
  * Channel of the ongoing "AI is working" notification. Its importance is DEFAULT, not LOW: many
@@ -155,7 +156,7 @@ object AiKeepAlive {
             .setContentIntent(if (openRoute != null) openRouteIntent(context, openRoute) else openAppIntent(context))
             .setAutoCancel(true)
             .build()
-        runCatching { NotificationManagerCompat.from(context).notify(DONE_NOTIFICATION_ID, notification) }
+        bestEffort { NotificationManagerCompat.from(context).notify(DONE_NOTIFICATION_ID, notification) }
     }
 
     private fun acquire(task: AiTask) {
@@ -167,7 +168,7 @@ object AiKeepAlive {
                 // Starting a foreground service is only allowed while the app is visible, which is
                 // the case when the user starts an AI operation. If it fails, the work still runs;
                 // it just has no protection in the background.
-                runCatching { ContextCompat.startForegroundService(context, Intent(context, AiWorkService::class.java)) }
+                bestEffort { ContextCompat.startForegroundService(context, Intent(context, AiWorkService::class.java)) }
             } else {
                 service?.refresh()
             }
@@ -305,7 +306,7 @@ class AiWorkService : Service() {
     /** Updates the notification with the current task and progress. */
     @SuppressLint("MissingPermission")
     internal fun refresh() {
-        runCatching { NotificationManagerCompat.from(this).notify(WORK_NOTIFICATION_ID, AiKeepAlive.buildWorkNotification(this)) }
+        bestEffort { NotificationManagerCompat.from(this).notify(WORK_NOTIFICATION_ID, AiKeepAlive.buildWorkNotification(this)) }
     }
 
     internal fun finish() {

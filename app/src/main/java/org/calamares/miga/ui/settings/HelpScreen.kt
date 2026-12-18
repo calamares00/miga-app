@@ -3,6 +3,7 @@ package org.calamares.miga.ui.settings
 import androidx.core.net.toUri
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material.icons.filled.SearchOff
+import org.calamares.miga.bestEffort
 import org.calamares.miga.ui.components.EmptyState
 import org.calamares.miga.ui.components.AdaptiveScaffold
 import org.calamares.miga.ui.components.ButtonContent
@@ -165,7 +166,7 @@ fun HelpScreen(onBack: () -> Unit) {
                 ContactCard(
                     onContact = {
                         val url = AiContentReport.targetUrl(L10n.str(R.string.miga_support), L10n.str(R.string.version_miga_x_2, BuildConfig.VERSION_NAME))
-                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
+                        bestEffort { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
                     }
                 )
             }

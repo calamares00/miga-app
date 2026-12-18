@@ -6,6 +6,7 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMuxer
 import kotlinx.coroutines.withContext
+import org.calamares.miga.bestEffort
 import org.calamares.miga.data.support.AppDispatchers
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -95,7 +96,7 @@ object PostAudioExtractor {
                 seconds = (lastMicros / 1_000_000L).toInt() + 1
             )
         } finally {
-            muxer?.let { runCatching { it.release() } }
+            muxer?.let { bestEffort { it.release() } }
             extractor.release()
         }
     }

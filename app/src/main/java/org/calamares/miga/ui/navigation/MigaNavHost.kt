@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.navigation
 
+import org.calamares.miga.bestEffort
 import org.calamares.miga.ui.favorites.LinkImportHost
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -179,7 +180,7 @@ fun MigaNavHost(initialRoute: String? = null) {
     // Destination chosen on the welcome screen (packs, restore a backup...), opened on top of the
     // main screen.
     LaunchedEffect(initialRoute) {
-        if (initialRoute != null) runCatching { navController.navigate(initialRoute) }
+        if (initialRoute != null) bestEffort { navController.navigate(initialRoute) }
     }
     val context = LocalContext.current
     val repository = repositoryOf(context)

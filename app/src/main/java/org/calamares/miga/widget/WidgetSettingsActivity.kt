@@ -39,6 +39,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -241,11 +242,13 @@ internal fun WidgetSettingsScreen(
             ) { onChange(style.copy(theme = it)) }
             Column {
                 Text("${L10n.str(R.string.widget_opacity)}: ${style.opacity} %", style = MaterialTheme.typography.titleSmall)
+                val opacity = rememberSliderState(style.opacity.toFloat(), 9, 0f..100f)
                 Slider(
-                    value = style.opacity.toFloat(),
-                    onValueChange = { onChange(style.copy(opacity = ((it / 10).roundToInt() * 10).coerceIn(0, 100))) },
-                    valueRange = 0f..100f,
-                    steps = 9
+                    state = opacity,
+                    onValueChange = {
+                        opacity.value = it
+                        onChange(style.copy(opacity = ((it / 10).roundToInt() * 10).coerceIn(0, 100)))
+                    }
                 )
             }
             Choice(

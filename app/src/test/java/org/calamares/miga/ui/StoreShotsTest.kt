@@ -3,6 +3,7 @@ package org.calamares.miga.ui
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasScrollToNodeAction
 import kotlinx.coroutines.flow.first
+import org.calamares.miga.bestEffort
 import org.calamares.miga.data.model.displayCategoryName
 import org.calamares.miga.data.model.ShoppingGrouping
 import org.calamares.miga.data.model.ColorTheme
@@ -121,7 +122,7 @@ abstract class StoreShotsTest(
 
     /** A row of a lazy list (a book's recipes), scrolled into view first: off screen it is not composed. */
     private fun reveal(text: String) {
-        runCatching { compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(text)) }
+        bestEffort { compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(text)) }
         settle()
         waitFor(text)
     }

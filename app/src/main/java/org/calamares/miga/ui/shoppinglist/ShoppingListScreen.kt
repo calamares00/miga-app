@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import org.calamares.miga.bestEffort
 import org.calamares.miga.ui.components.GRID_CONTENT_WIDTH
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -283,7 +284,7 @@ fun ShoppingListScreen(viewModel: ShoppingListViewModel) {
             ShoppingIntentEvent.QuickAdd -> {
                 shopMode = false
                 delay(200) // gives the add field time to be composed again
-                runCatching { quickAddFocus.requestFocus() }
+                bestEffort { quickAddFocus.requestFocus() }
                 ShoppingIntents.consume() // last: consuming it earlier would cancel this coroutine (the key changes)
             }
             null -> Unit

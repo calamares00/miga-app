@@ -1,6 +1,7 @@
 package org.calamares.miga.ui.shoppinglist
 
 import androidx.core.net.toUri
+import org.calamares.miga.bestEffort
 import org.calamares.miga.ui.components.keepScrollInSheet
 import org.calamares.miga.L10n
 import org.calamares.miga.R
@@ -386,7 +387,7 @@ internal fun ProductDetailSheet(
 
                 HorizontalDivider()
                 TextButton(onClick = {
-                    runCatching {
+                    bestEffort {
                         context.startActivity(Intent(Intent.ACTION_VIEW, "https://world.openfoodfacts.org/product/${info.barcode}".toUri()))
                     }
                 }) { Text(L10n.str(R.string.view_open_food_facts)) }

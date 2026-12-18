@@ -86,7 +86,7 @@ object L10n {
      */
     private fun syncWithSystem(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-        runCatching {
+        bestEffort {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             if (!prefs.getBoolean(KEY_SYSTEM_SYNCED, false)) {
                 prefs.edit(commit = true) { putBoolean(KEY_SYSTEM_SYNCED, true) }
@@ -105,7 +105,7 @@ object L10n {
 
     private fun setSystemAppLanguage(context: Context, language: AppLanguage) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-        runCatching {
+        bestEffort {
             context.getSystemService(LocaleManager::class.java)?.applicationLocales =
                 language.tag?.let { LocaleList.forLanguageTags(it) } ?: LocaleList.getEmptyLocaleList()
         }

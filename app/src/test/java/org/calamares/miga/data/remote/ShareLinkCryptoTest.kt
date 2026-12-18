@@ -29,7 +29,7 @@ class ShareLinkCryptoTest {
             val back = BackupCrypto.decrypt(encrypted.inputStream(), key.toCharArray()).use { it.readBytes() }
             assertArrayEquals(plain.readBytes(), back)
             try {
-                BackupCrypto.decrypt(encrypted.inputStream(), ShareLink.newKey().toCharArray()).use { it.readBytes() }
+                BackupCrypto.decrypt(encrypted.inputStream(), ShareLink.newKey().toCharArray()).use { it.readAllBytes() }
                 fail("another key must not decrypt the book")
             } catch (e: Exception) {
                 // expected: wrong key

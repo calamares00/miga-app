@@ -7,6 +7,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import org.calamares.miga.L10n
 import org.calamares.miga.R
+import org.calamares.miga.bestEffort
 import org.calamares.miga.data.io.ReadLimits
 import org.calamares.miga.data.io.readTextAtMost
 import org.calamares.miga.data.support.AiErrors
@@ -107,7 +108,7 @@ internal fun multipartBody(
 private suspend fun postMultipart(url: String, boundary: String, body: ByteArray, headers: Map<String, String>): HttpResponse =
     suspendCancellableCoroutine { continuation ->
         val connection = URL(url).openConnection() as HttpURLConnection
-        continuation.invokeOnCancellation { runCatching { connection.disconnect() } }
+        continuation.invokeOnCancellation { bestEffort { connection.disconnect() } }
         HTTP_EXECUTOR.execute {
             val result = runCatching {
                 connection.requestMethod = "POST"

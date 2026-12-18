@@ -66,6 +66,7 @@ import kotlinx.coroutines.launch
 import org.calamares.miga.L10n
 import org.calamares.miga.MigaApp
 import org.calamares.miga.R
+import org.calamares.miga.bestEffort
 import org.calamares.miga.data.backup.AutoBackupConfig
 import org.calamares.miga.data.backup.AutoBackupStatus
 import org.calamares.miga.data.backup.AutoBackupWorker
@@ -130,7 +131,7 @@ class AutoBackupViewModel(application: Application) : AndroidViewModel(applicati
         val previous = config.value?.folderUri
         // Only the folder in use stays shared with Miga.
         if (previous != null && previous != uri.toString()) {
-            runCatching { resolver.releasePersistableUriPermission(previous.toUri(), flags) }
+            bestEffort { resolver.releasePersistableUriPermission(previous.toUri(), flags) }
         }
         update { it.copy(folderUri = uri.toString(), enabled = true) }
         return true

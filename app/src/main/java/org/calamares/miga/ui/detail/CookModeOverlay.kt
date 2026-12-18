@@ -17,6 +17,7 @@ import android.content.Intent
 import android.os.Build
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableLongStateOf
+import org.calamares.miga.bestEffort
 import org.calamares.miga.data.cook.CookTimers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.calamares.miga.ui.components.READABLE_CONTENT_WIDTH
@@ -539,7 +540,7 @@ fun CookModeOverlay(recipe: Recipe, ttsVoiceName: String?, onClose: () -> Unit) 
                         }
                         if (!CookTimers.canBeExact(context)) {
                             TextButton(onClick = {
-                                runCatching {
+                                bestEffort {
                                     context.startActivity(
                                         Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:${context.packageName}".toUri())
                                     )

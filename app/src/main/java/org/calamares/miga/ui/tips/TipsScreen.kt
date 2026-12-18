@@ -1,6 +1,7 @@
 package org.calamares.miga.ui.tips
 
 import androidx.compose.runtime.mutableIntStateOf
+import org.calamares.miga.bestEffort
 import org.calamares.miga.ui.components.FormattedText
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.OutlinedButton
@@ -466,5 +467,5 @@ internal fun shareTip(context: Context, tip: CookingTip) {
         putExtra(Intent.EXTRA_SUBJECT, tip.title)
         putExtra(Intent.EXTRA_TEXT, "💡 ${tip.title}\n\n${tip.body}\n\n— Miga")
     }
-    runCatching { context.startActivity(Intent.createChooser(intent, L10n.str(R.string.share))) }
+    bestEffort { context.startActivity(Intent.createChooser(intent, L10n.str(R.string.share))) }
 }

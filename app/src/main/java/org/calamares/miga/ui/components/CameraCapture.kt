@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import org.calamares.miga.L10n
 import org.calamares.miga.R
+import org.calamares.miga.bestEffort
 import org.calamares.miga.data.local.PhotoStorage
 
 /** Opens the system camera app; see [rememberCameraCapture]. */
@@ -78,7 +79,7 @@ fun rememberCameraCapture(onPhoto: (filePath: String) -> Unit): CameraCapture {
                 TextButton(onClick = {
                     showPermissionDialog = false
                     val settings = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
-                    runCatching { context.startActivity(settings) }
+                    bestEffort { context.startActivity(settings) }
                 }) { Text(L10n.str(R.string.open_app_settings)) }
             },
             dismissButton = { TextButton(onClick = { showPermissionDialog = false }) { Text(L10n.str(R.string.close)) } }
