@@ -1,0 +1,2 @@
+What's new in version 1.1.17:
+• "Improve recipe" cleans up recipes imported from books and websites better: it removes page references ("see p. 78") or "the previous recipe" and names the recipe meant, drops leftovers of other recipes and notes about the import, fixes repeated or split ingredients ("sprigs of sprigs", "salt and pepper") and writes temperatures and speeds the same way.

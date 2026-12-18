@@ -93,12 +93,16 @@ internal fun PolishedRecipeDto.toPolished(original: Recipe): PolishedRecipe {
 
     val originalIngredients = original.ingredientGroups.sumOf { it.ingredients.size }
     val originalSteps = original.stepGroups.sumOf { it.instructions.size }
-    check(ingredients.sumOf { it.ingredients.size } >= originalIngredients) { "The answer has fewer ingredients than the recipe" }
+    // Joining a piece cut off from the ingredient before it may lose one ingredient in ten.
+    check(ingredients.sumOf { it.ingredients.size } >= originalIngredients - originalIngredients / 10) {
+        "The answer has fewer ingredients than the recipe"
+    }
     check(steps.sumOf { it.instructions.size } >= originalSteps) { "The answer has fewer steps than the recipe" }
 
     return PolishedRecipe(
         name = name.trim().ifEmpty { original.name },
-        notes = if (original.notes.isBlank()) original.notes else StepMarks.withoutRedundantMarks(notes.trim(), allIngredients).ifEmpty { original.notes },
+        // Notes that only spoke of the import may go (see the prompt).
+        notes = if (original.notes.isBlank()) original.notes else StepMarks.withoutRedundantMarks(notes.trim(), allIngredients),
         ingredientGroups = ingredients,
         stepGroups = steps,
         changes = changes.map { it.trim() }.filter { it.isNotEmpty() }.take(MAX_CHANGES)
@@ -146,19 +150,35 @@ internal fun buildPolishPrompt(recipe: Recipe): String {
           ("without moving them", "do not let it boil"), at most once per step and only when the
           step has one. Keep any other bold or italics already in the recipe.
         - No other formatting: no headings, lists or numbers at the start of a step.
+        - Recipes often come from a printed book or a web page. Remove page references ("see p.
+          194", "ver receta pág. 78") and references to "the previous recipe", "the next one" or
+          "this page". When the preparation referred to is clear, name it instead ("see the
+          «Mayonesa» recipe"); when it is a technique, say it in a few words or drop the reference.
+        - Remove text that is not part of this recipe: another recipe's title, page footers,
+          arrows such as "->" or "continúa en...". Warnings, tips and suggestions about this
+          recipe ("Advertencia: ...", "Sugerencia: ...") are part of it: keep every one of them.
+        - When the recipe has no steps, leave the steps empty: do not write a method for it.
+        - Write temperatures as "180 °C" and Thermomix settings in full ("velocidad 2",
+          "temperatura Varoma", "giro a la izquierda"; "speed 2" in English), without changing
+          any value.
 
         Ingredients:
-        - Keep every ingredient and its group, in the same order; never drop or merge one.
+        - Keep every ingredient and its group, in the same order; never drop one. Only two
+          changes are allowed: split one that names two ingredients ("sal y pimienta" → "sal",
+          "pimienta"), and join to the ingredient before it a piece that was clearly cut off from
+          it ("pastilla de caldo de carne" followed by "Thermomix").
         - Name: the ingredient alone, in lower case (except proper nouns), spelled correctly, with
           its preparation after it when there is one ("onion, finely chopped"); no quantity or unit
-          in the name.
+          in the name, and no word repeated from the unit ("5 ramitas de ramitas de perejil" →
+          quantity 5, unit "ramita", name "perejil").
         - Quantity: a number (0.5, not "1/2"), the same amount as written; null when there is
-          none, such as "to taste".
+          none, such as "to taste", "un poco de" or "un chorrito de" (then the name is just the
+          ingredient).
         - Unit: standard and written the same way everywhere: g, kg, ml, l; in Spanish
           "cucharada", "cucharadita", "taza", "pizca", "diente", "lata", "sobre"; in English
           "tbsp", "tsp", "cup", "pinch", "clove", "can", "packet". Convert only abbreviations and
           spellings ("gr" → "g", "cc" → "ml", "cda" → "cucharada"), never the measuring system.
-          Null for things counted by unit ("2 eggs").
+          Null for things counted by unit ("2 eggs"), also when the recipe says "unidad".
         - Optional: true for an ingredient the recipe marks as optional, whether by the flag already
           set or by a note such as "(optional)", "if you like" or "for garnish, optional"; that
           note is then removed from the name. Keep true the ones already optional.
@@ -171,8 +191,11 @@ internal fun buildPolishPrompt(recipe: Recipe): String {
         no greetings, adjectives about the video, emojis, hashtags or @mentions. Keep the name as it
         is when the dish cannot be told.
 
-        Notes: improve them like the steps, with the same rules for bold, keeping all their
-        information; leave them empty if they are empty.
+        Notes: improve them like the steps, with the same rules for bold and references, keeping
+        all their cooking information; leave them empty if they are empty. Remove sentences about
+        the import or the source rather than the dish ("the page only shows the ingredients",
+        "recipe from page 224", "adapted for Thermomix, it mentions the bowl"); the notes may end
+        up empty.
 
         In "changes" list, in $appLanguage, at most 6 short sentences with the kinds of improvement
         made (for example "Spelling fixed in 3 steps"). Empty when nothing needed improving.
