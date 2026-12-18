@@ -1,2 +1,3 @@
 Novedades de la versión 1.1.17:
-• «Mejorar receta» limpia mejor las recetas importadas de libros y webs: quita las referencias a páginas («ver pág. 78») o a «la receta anterior» y nombra la receta a la que se refieren, borra restos de otras recetas y notas sobre la importación, arregla ingredientes repetidos o partidos («ramitas de ramitas», «sal y pimienta») y escribe igual temperaturas y velocidades.
+• «Mejorar receta» limpia mejor lo importado de libros y webs: quita referencias a páginas («ver pág. 78») o a «la receta anterior», restos de otras recetas y notas de la importación, arregla ingredientes repetidos o partidos y unifica temperaturas y velocidades.
+• Al importar de una web lee bien «1cs», «2 cp», «3-4 huevos» o «1/3 de calabacín», y no crea categorías como «Plato principal».

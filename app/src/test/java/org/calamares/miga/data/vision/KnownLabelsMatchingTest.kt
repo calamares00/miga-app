@@ -35,6 +35,10 @@ class KnownLabelsMatchingTest {
         // Only what fits nothing is created.
         assertEquals("Navidad", categoryOf("Plato del día", "Navidad"))
         assertNull(categoryOf("Plato del día", null))
+        // A section that says nothing about the dish is not created (cocinaconcoqui.com).
+        assertNull(categoryOf("Gambones rebozados extra crujientes", "Plato principal"))
+        assertNull(categoryOf("Pancake coreano de patata", "Principal"))
+        assertEquals("Pastas", categoryOf("Espaguetis con gambas", "Plato principal"))
     }
 
     @Test

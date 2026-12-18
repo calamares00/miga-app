@@ -33,6 +33,9 @@ object ShoppingEntryParser {
         "loncha" to "loncha", "lonchas" to "loncha",
         "cucharada" to "cucharada", "cucharadas" to "cucharada",
         "cucharadita" to "cucharadita", "cucharaditas" to "cucharadita",
+        // Recipe blogs: "cs" (cuchara sopera), "cda", "cp" (cuchara de postre), "cdta" / "cdita" (cucharadita).
+        "cs" to "cucharada", "cda" to "cucharada", "cdas" to "cucharada", "cp" to "cucharadita",
+        "cdta" to "cucharadita", "cdtas" to "cucharadita", "cdita" to "cucharadita", "cditas" to "cucharadita",
         "taza" to "taza", "tazas" to "taza",
         // English
         "kilogram" to "kg", "kilograms" to "kg", "gram" to "g", "grams" to "g",
@@ -76,7 +79,20 @@ object ShoppingEntryParser {
     /** "tomates 2 kg", "harina 500g", "leche 1,5 litros": a name, then a number and a unit. */
     private val TRAILING_UNIT = Regex("""^(.*\S)\s+(\d+(?:[.,]\d+)?|½|¼|¾)\s?(\p{L}+\.?)$""")
 
-    private val NUMBER_PREFIX = Regex("""^(\d+/\d+|\d+(?:[.,]\d+)?|½|¼|¾)(\s*)(.*)$""")
+    private val NUMBER_PREFIX = Regex("""^(\d+/\d+|\d+(?:[.,]\d+)?|[½¼¾⅓⅔⅛⅜⅝⅞⅕])(\s*)(.*)$""")
+
+    /** "3-4 huevos", "2 – 3 cs": a range is read as its first number. */
+    private val RANGE = Regex("""^(\d+(?:[.,]\d+)?)\s*[-–]\s*\d+(?:[.,]\d+)?(?!\d)""")
+
+    /** "~6 g": the approximate sign goes. */
+    private val APPROXIMATE = Regex("""^[~≈]\s*""")
+
+    /** Spaces that pages write between a number and its unit and that are not plain spaces. */
+    private val ODD_SPACES = Regex("""[\u00A0\u2007\u202F]""")
+    private val INVISIBLE = Regex("""[\u200B-\u200D\u2060\uFEFF]""")
+
+    /** "1 kg y medio de col", "1 cp y ½ de canela": the half after the unit. */
+    private val AND_A_HALF = Regex("""^(?:y\s+(?:medi[oa]\b|1/2(?!\d)|½)|and\s+a\s+half\b)\s*""", RegexOption.IGNORE_CASE)
 
     /**
      * A comma separates items unless it is a decimal separator ("1,5 kg"), i.e. it has a digit on
@@ -162,7 +178,8 @@ object ShoppingEntryParser {
     }
 
     /** One item already split from the rest: "200 g harina" -> 200, g, harina. */
-    fun parseLine(entry: String): ParsedShoppingEntry = parseOne(entry.trim())
+    fun parseLine(entry: String): ParsedShoppingEntry =
+        parseOne(entry.replace(INVISIBLE, "").replace(ODD_SPACES, " ").trim().replace(APPROXIMATE, "").replace(RANGE, "$1"))
 
     private fun parseOne(entry: String): ParsedShoppingEntry {
         val match = NUMBER_PREFIX.matchEntire(entry) ?: return parseWordNumber(entry)
@@ -172,14 +189,20 @@ object ShoppingEntryParser {
         if (rest.isEmpty()) return ParsedShoppingEntry(entry, null, null)
 
         val firstToken = rest.takeWhile { !it.isWhitespace() }
-        val afterToken = rest.drop(firstToken.length).trim()
+        var afterToken = rest.drop(firstToken.length).trim()
         val unit = UNIT_ALIASES[firstToken.lowercase().trimEnd('.')]
+        var amount = quantity
+        if (unit != null) AND_A_HALF.find(afterToken)?.let { half ->
+            amount += 0.5
+            afterToken = afterToken.substring(half.range.last + 1).trim()
+        }
         return when {
-            unit != null && afterToken.isNotEmpty() -> ParsedShoppingEntry(stripLeadingDe(afterToken), quantity, unit)
+            unit != null && afterToken.isNotEmpty() -> ParsedShoppingEntry(stripLeadingDe(afterToken), amount, unit)
             unit != null -> ParsedShoppingEntry(firstToken, quantity, null)
             // "7up", "2x1": a number glued to a word that is not a unit is part of the name.
             attached -> ParsedShoppingEntry(entry, null, null)
-            else -> ParsedShoppingEntry(rest, quantity, null)
+            // "1/3 de calabacín", "⅛ de col": a part of it.
+            else -> ParsedShoppingEntry(stripLeadingDe(rest), quantity, null)
         }
     }
 
@@ -210,6 +233,13 @@ object ShoppingEntryParser {
         raw == "½" -> 0.5
         raw == "¼" -> 0.25
         raw == "¾" -> 0.75
+        raw == "⅓" -> 1.0 / 3
+        raw == "⅔" -> 2.0 / 3
+        raw == "⅛" -> 0.125
+        raw == "⅜" -> 0.375
+        raw == "⅝" -> 0.625
+        raw == "⅞" -> 0.875
+        raw == "⅕" -> 0.2
         raw.contains('/') -> {
             val parts = raw.split('/')
             val numerator = parts[0].toDoubleOrNull()
