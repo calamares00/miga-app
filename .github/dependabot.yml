@@ -5,6 +5,11 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # CodeQL's Kotlin extractor supports only Kotlin below 2.4.30 (December 2026). Support for
+      # 2.5 is planned for CodeQL 2.27.8 (github/codeql#23167): drop this once it ships.
+      - dependency-name: "org.jetbrains.kotlin*"
+        versions: [">= 2.5.0"]
     groups:
       gradle:
         patterns: ["*"]
