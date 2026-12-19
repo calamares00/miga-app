@@ -1,0 +1,34 @@
+name: Android vitals (memoria)
+
+# Reads the Android vitals memory metrics that Google Play checks from 2027-02-15 (daily P90 of
+# anon RSS + swap and of bitmap memory, per app state and device RAM) and writes them, with
+# Google's limits, to the run summary. Read-only. Started by hand from Actions > Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Días hacia atrás"
+        required: true
+        default: "28"
+
+permissions:
+  contents: read
+
+jobs:
+  memory:
+    name: Memory
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        run: pip install --quiet google-auth requests
+
+      - name: Read the memory metrics
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          DAYS: ${{ inputs.days || '28' }}
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/play_vitals_memory.py --package org.calamares.miga --days "$DAYS" | tee -a "$GITHUB_STEP_SUMMARY"
