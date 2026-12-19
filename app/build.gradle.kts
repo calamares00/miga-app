@@ -24,8 +24,8 @@ android {
         // versionCode goes up on every commit (Play requires it to always grow). versionName is the
         // public version and only changes when a new version is released (1.0.0, 1.0.1, 1.1.0...),
         // with release notes in assets/changelogs and fastlane/.../changelogs (<versionCode>.txt).
-        versionCode = 277
-        versionName = "1.1.19"
+        versionCode = 278
+        versionName = "1.1.20"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -161,6 +161,7 @@ room {
 
 dependencies {
     "playImplementation"(libs.play.app.update.ktx)
+    "playImplementation"(libs.play.review.ktx)
     implementation(libs.core.ktx)
     implementation(libs.core.splashscreen)
     // Installs the baseline profile (src/main/baseline-prof.txt) so start-up code runs compiled.

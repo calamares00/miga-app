@@ -1,5 +1,6 @@
 package org.calamares.miga.data.export
 
+import org.calamares.miga.data.share.ShareSignature
 import androidx.core.net.toUri
 import org.calamares.miga.data.model.formatDuration
 import org.calamares.miga.data.model.BookDetails
@@ -851,6 +852,8 @@ object RecipeExporter {
                 appendLine(listOfNotNull(item.quantity?.let { formatQuantity(it) }, item.unit, item.name).joinToString(" "))
             }
         }
+        appendLine()
+        append(ShareSignature.text("list"))
     }
 
     private fun formatRecipeAsText(recipe: Recipe): String = buildString {
@@ -887,6 +890,8 @@ object RecipeExporter {
             appendLine()
             appendLine(L10n.str(R.string.source) + ": " + SourceText.plain(recipe.source))
         }
+        appendLine()
+        append(ShareSignature.text("recipe"))
     }
 }
 

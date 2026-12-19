@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Uploads the store listing graphics in fastlane/metadata/android/<locale>/images to Google Play.
+"""Uploads the store listing in fastlane/metadata/android/<locale> to Google Play.
 
-For each locale folder it replaces the icon (icon.png), the feature graphic (featureGraphic.png)
+"texts" sets the title, short and full description (title.txt, short_description.txt,
+full_description.txt; a new locale folder adds that language). For graphics, for each locale folder it replaces the icon (icon.png), the feature graphic (featureGraphic.png)
 and the phone screenshots (phoneScreenshots/*.png, in file name order) with the files in the repo,
-then commits the edit (nothing changes on Play if any step fails). Texts, the app and the release
-notes are not touched. Reads the service account JSON from PLAY_SERVICE_ACCOUNT_JSON.
+then commits the edit (nothing changes on Play if any step fails). The app and the release notes
+are not touched. Locales without images show those of the default language. Reads the service account JSON from PLAY_SERVICE_ACCOUNT_JSON.
 
-  play_listing_images.py --package org.calamares.miga [--only icon,phoneScreenshots] [--dry-run]
+  play_listing_images.py --package org.calamares.miga [--only texts,icon,phoneScreenshots] [--dry-run]
 """
 import argparse
 import json
@@ -22,7 +23,10 @@ API = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications"
 UPLOAD = "https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications"
 SCOPE = "https://www.googleapis.com/auth/androidpublisher"
 METADATA = Path("fastlane/metadata/android")
-TYPES = ("icon", "featureGraphic", "phoneScreenshots")
+IMAGE_TYPES = ("icon", "featureGraphic", "phoneScreenshots")
+TYPES = ("texts",) + IMAGE_TYPES
+TEXT_FILES = {"title": "title.txt", "shortDescription": "short_description.txt", "fullDescription": "full_description.txt"}
+TEXT_LIMITS = {"title": 30, "shortDescription": 80, "fullDescription": 4000}
 
 
 def fail(message):
@@ -47,6 +51,17 @@ def call(session, method, url, **kwargs):
     return response.json() if response.text else {}
 
 
+def texts_for(locale_dir):
+    """The listing texts of a locale folder, or None when it has none."""
+    if not all((locale_dir / name).is_file() for name in TEXT_FILES.values()):
+        return None
+    texts = {key: (locale_dir / name).read_text(encoding="utf-8").strip() for key, name in TEXT_FILES.items()}
+    for key, limit in TEXT_LIMITS.items():
+        if not texts[key] or len(texts[key]) > limit:
+            fail(f"{locale_dir.name}/{TEXT_FILES[key]} must have 1 to {limit} characters, it has {len(texts[key])}.")
+    return texts
+
+
 def files_for(locale_dir, image_type):
     images = locale_dir / "images"
     if image_type == "phoneScreenshots":
@@ -67,13 +82,20 @@ def main():
         fail(f"Unknown image types: {', '.join(unknown)} (valid: {', '.join(TYPES)}).")
 
     plan = []
-    for locale_dir in sorted(p for p in METADATA.iterdir() if (p / "images").is_dir()):
-        for image_type in wanted:
+    listings = []
+    for locale_dir in sorted(p for p in METADATA.iterdir() if p.is_dir()):
+        if "texts" in wanted:
+            texts = texts_for(locale_dir)
+            if texts:
+                listings.append((locale_dir.name, texts))
+        for image_type in (t for t in wanted if t in IMAGE_TYPES):
             files = files_for(locale_dir, image_type)
             if files:
                 plan.append((locale_dir.name, image_type, files))
-    if not plan:
-        fail("No images found.")
+    if not plan and not listings:
+        fail("Nothing to upload.")
+    for locale, texts in listings:
+        print(f"{locale} texts: {texts['title']} | {texts['shortDescription']} | {len(texts['fullDescription'])} chars", file=sys.stderr)
     for locale, image_type, files in plan:
         print(f"{locale} {image_type}: {', '.join(f.name for f in files)}", file=sys.stderr)
     if args.dry_run:
@@ -85,6 +107,8 @@ def main():
     credentials = service_account.Credentials.from_service_account_info(json.loads(info), scopes=[SCOPE])
     session = AuthorizedSession(credentials)
     edit = call(session, "POST", f"{API}/{args.package}/edits")["id"]
+    for locale, texts in listings:
+        call(session, "PUT", f"{API}/{args.package}/edits/{edit}/listings/{locale}", json={"language": locale, **texts})
     for locale, image_type, files in plan:
         path = f"{args.package}/edits/{edit}/listings/{locale}/{image_type}"
         # The icon and the feature graphic hold one image: uploading replaces it. Deleting them
@@ -95,7 +119,7 @@ def main():
             call(session, "POST", f"{UPLOAD}/{path}", params={"uploadType": "media"},
                  data=file.read_bytes(), headers={"Content-Type": "image/png"})
     call(session, "POST", f"{API}/{args.package}/edits/{edit}:commit")
-    print(f"uploaded={sum(len(files) for _, _, files in plan)}")
+    print(f"texts={len(listings)} images={sum(len(files) for _, _, files in plan)}")
 
 
 if __name__ == "__main__":

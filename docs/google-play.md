@@ -6,7 +6,9 @@ time).
 
 ## Store listing
 
-- Title, short and full description: `fastlane/metadata/android/es-ES/` (short ≤ 80 characters).
+- Title (≤ 30 characters), short (≤ 80) and full description (≤ 4000): `fastlane/metadata/android/<locale>/`
+  for es-ES, es-419 (Latin America, no images of its own: it shows es-ES's) and en-US. The
+  "Ficha de Google Play" workflow uploads them ("texts"), together with the graphics.
 - Contact email: miga@calamares.org. Website: https://miga.calamares.org
 - Privacy policy: **https://miga.calamares.org/privacy/** (in English,
   https://miga.calamares.org/en/privacy/), published from the `calamares00/miga-web` repository. The

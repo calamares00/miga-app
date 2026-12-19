@@ -155,7 +155,7 @@ private fun cookStepText(instruction: String, boldColor: Color, highlight: SpanS
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun CookModeOverlay(recipe: Recipe, ttsVoiceName: String?, onClose: () -> Unit) {
+fun CookModeOverlay(recipe: Recipe, ttsVoiceName: String?, onClose: () -> Unit, onFinished: () -> Unit = {}) {
     val steps = remember(recipe) { recipe.flattenSteps() }
     val ingredientGroups = remember(recipe) { recipe.ingredientGroups.filter { it.ingredients.isNotEmpty() } }
     val hasIngredients = ingredientGroups.isNotEmpty()
@@ -619,7 +619,14 @@ fun CookModeOverlay(recipe: Recipe, ttsVoiceName: String?, onClose: () -> Unit) 
                         ButtonContent(Icons.Filled.ArrowBackIosNew, L10n.str(R.string.previous).trim())
                     }
                     Button(
-                        onClick = { if (pageIndex < totalPages - 1) goToPage(pageIndex + 1) else close() },
+                        onClick = {
+                            if (pageIndex < totalPages - 1) {
+                                goToPage(pageIndex + 1)
+                            } else {
+                                onFinished()
+                                close()
+                            }
+                        },
                         modifier = Modifier.weight(1f),
                         contentPadding = PaddingValues(vertical = 16.dp)
                     ) {
