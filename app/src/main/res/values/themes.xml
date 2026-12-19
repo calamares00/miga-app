@@ -9,9 +9,10 @@
          settings have loaded, then MainActivity switches to Theme.Miga and shows the right screen
          at once (see installSplashScreen there). -->
     <style name="Theme.Miga.Starting" parent="Theme.SplashScreen.IconBackground">
-        <item name="windowSplashScreenBackground">@color/ic_launcher_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
-        <item name="windowSplashScreenIconBackgroundColor">@color/launcher_icon_background</item>
+        <item name="windowSplashScreenBackground">@color/splash_xmas_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon_xmas</item>
+        <item name="windowSplashScreenAnimationDuration">1000</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/splash_xmas_icon_background</item>
         <item name="postSplashScreenTheme">@style/Theme.Miga</item>
     </style>
 

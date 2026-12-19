@@ -10,4 +10,7 @@
     <color name="launcher_icon_background">#FF2D8257</color>
     <color name="launcher_icon_foreground">#FFF7F8F4</color>
     <color name="launcher_icon_accent">#FFD9F27A</color>
+    <!-- Christmas splash: the night blue of the Christmas icon. -->
+    <color name="splash_xmas_background">#FF173F5C</color>
+    <color name="splash_xmas_icon_background">#FF23597F</color>
 </resources>
