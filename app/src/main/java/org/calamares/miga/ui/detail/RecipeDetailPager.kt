@@ -1,5 +1,11 @@
 package org.calamares.miga.ui.detail
 
+import org.calamares.miga.data.review.ReviewPrompt
+import org.calamares.miga.data.review.ReviewPolicy
+import kotlinx.coroutines.launch
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,6 +44,9 @@ fun RecipeDetailPager(
 ) {
     val pagerState = rememberPagerState(initialPage = recipeIds.indexOf(initialRecipeId).coerceAtLeast(0)) { recipeIds.size }
     var overlay by remember { mutableStateOf<DetailOverlay?>(null) }
+    val context = LocalContext.current
+    val activity = LocalActivity.current
+    val scope = rememberCoroutineScope()
     Box(modifier = Modifier.fillMaxSize()) {
         HorizontalPager(
             state = pagerState,
@@ -56,11 +65,19 @@ fun RecipeDetailPager(
             )
         }
         when (val current = overlay) {
-            is DetailOverlay.CookMode -> CookModeOverlay(
-                recipe = current.recipe,
-                ttsVoiceName = current.ttsVoiceName,
-                onClose = { overlay = null }
-            )
+            is DetailOverlay.CookMode -> {
+                val cookedViewModel = viewModelFor(current.recipe.id)
+                CookModeOverlay(
+                    recipe = current.recipe,
+                    ttsVoiceName = current.ttsVoiceName,
+                    onClose = { overlay = null },
+                    // "Finish" on the last page: the recipe was cooked, a good moment to ask for a rating.
+                    onFinished = {
+                        cookedViewModel.markCooked()
+                        if (ReviewPolicy.onCooked(context)) activity?.let { scope.launch { ReviewPrompt.request(it) } }
+                    }
+                )
+            }
             is DetailOverlay.Photos -> PhotoViewer(
                 photos = current.recipe.viewablePhotos(),
                 initialIndex = current.index,

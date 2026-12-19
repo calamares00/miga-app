@@ -1171,7 +1171,8 @@
     <string name="journal_placeholder">"P. ej., la próxima vez, un poco menos de sal"</string>
     <string name="export_format_image">"Imagen"</string>
     <string name="export_format_image_desc">"La receta entera en una imagen (foto, ingredientes y pasos), para Instagram o WhatsApp."</string>
-    <string name="image_card_signature">"Mi recetario"</string>
+    <string name="image_card_signature">"Recetario gratis para Android"</string>
+    <string name="share_signature_x">"Compartido con Miga, tu recetario gratis: %1$s"</string>
     <string name="welcome_again_title">"Paseo por la app"</string>
     <string name="template_short">"Plantilla"</string>
     <string name="new_short">"Nueva"</string>

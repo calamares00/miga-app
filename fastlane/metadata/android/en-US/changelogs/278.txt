@@ -1,0 +1,4 @@
+What's new in version 1.1.20:
+• Finishing a recipe in cooking mode ("Finish") now counts it as cooked, shown in Statistics; it was not counted before.
+• Now and then, after cooking, Google Play will ask you to rate Miga. It helps us a lot!
+• Recipes and lists shared as text end with a link to get Miga.

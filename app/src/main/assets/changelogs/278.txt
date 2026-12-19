@@ -1,0 +1,4 @@
+Novedades de la versión 1.1.20:
+• Al terminar una receta en el modo cocina («Terminar»), cuenta como cocinada y sale en Estadísticas; antes no se contaba.
+• De vez en cuando, tras cocinar, Google Play te pedirá que valores Miga. ¡Nos ayuda mucho!
+• Las recetas y listas compartidas como texto llevan al final un enlace para descargar Miga.

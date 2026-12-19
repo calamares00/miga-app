@@ -1,8 +1,8 @@
 name: Ficha de Google Play
 
-# Uploads the listing graphics in fastlane/metadata/android/*/images (icon, feature graphic and
+# Uploads the store listing in fastlane/metadata/android/* (texts, icon, feature graphic and
 # phone screenshots) to Google Play, from the branch it is run on. Started by hand from Actions >
-# "Ficha de Google Play" > Run workflow. Texts and releases are not touched; Google reviews the
+# "Ficha de Google Play" > Run workflow. Releases are not touched; Google reviews the
 # change before it shows in the store.
 on:
   workflow_dispatch:
@@ -10,9 +10,11 @@ on:
       images:
         description: "Qué subir"
         required: true
-        default: "icon,featureGraphic,phoneScreenshots"
+        default: "texts,icon,featureGraphic,phoneScreenshots"
         type: choice
         options:
+          - "texts,icon,featureGraphic,phoneScreenshots"
+          - "texts"
           - "icon,featureGraphic,phoneScreenshots"
           - "icon"
           - "phoneScreenshots"
