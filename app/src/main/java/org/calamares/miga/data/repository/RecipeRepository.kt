@@ -191,10 +191,32 @@ class RecipeRepository(
      * [copyRecipeToBook]) and content cannot be added to a pack.
      */
     suspend fun moveRecipeToBook(recipeId: Long, newBookId: Long) {
-        val recipe = recipeDao.getRecipeOnce(recipeId) ?: return
-        if (recipeBookDao.getOnce(recipe.recipeBookId)?.packId != null) return
-        if (recipeBookDao.getOnce(newBookId)?.packId != null) return
-        recipeDao.updateRecipeBook(recipeId, newBookId)
+        val touched = db.withTransaction {
+            val recipe = recipeDao.getRecipeOnce(recipeId) ?: return@withTransaction emptySet()
+            if (recipe.recipeBookId == newBookId) return@withTransaction emptySet()
+            val oldBook = recipeBookDao.getOnce(recipe.recipeBookId)
+            val newBook = recipeBookDao.getOnce(newBookId) ?: return@withTransaction emptySet()
+            if (oldBook?.packId != null || newBook.packId != null) return@withTransaction emptySet()
+            // The new updatedAt makes the server take the move instead of keeping its older copy.
+            recipeDao.updateRecipeBook(recipeId, newBookId, System.currentTimeMillis())
+            val oldConnection = oldBook?.syncConnectionId
+            val newConnection = newBook.syncConnectionId
+            // Same server: one upload with the new book is enough, the photos are already there.
+            // Another server (or none): it leaves the old one and is uploaded whole to the new one.
+            if (oldConnection != null && oldConnection != newConnection) {
+                sync.enqueueSyncChange(oldConnection, SyncEntityType.RECIPE, recipe.uid, SyncChangeType.DELETE)
+            }
+            if (newConnection != null) {
+                sync.enqueueSyncChange(newConnection, SyncEntityType.RECIPE, recipe.uid, SyncChangeType.UPSERT)
+                if (newConnection != oldConnection) {
+                    recipeDao.getPhotosOnce(recipeId).mapNotNull { it.uid }.forEach { photoUid ->
+                        sync.enqueueSyncChange(newConnection, SyncEntityType.PHOTO, photoUid, SyncChangeType.UPSERT, parentUid = recipe.uid)
+                    }
+                }
+            }
+            setOfNotNull(oldConnection, newConnection)
+        }
+        touched.forEach { onSyncChangeEnqueued(it) }
     }
 
     /** Same safeguard as [saveRecipeBook]: no-op when the target book is a pack. */

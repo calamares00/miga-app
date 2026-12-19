@@ -1,0 +1,2 @@
+What's new in 1.2.1:
+• Moving a recipe to another book now syncs with the server too. If you moved one before, open it, tap Edit and Save so it is uploaded.

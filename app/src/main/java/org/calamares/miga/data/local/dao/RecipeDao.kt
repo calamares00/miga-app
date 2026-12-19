@@ -37,8 +37,8 @@ interface RecipeDao {
     @Query("SELECT * FROM recipes WHERE recipeBookId = :bookId ORDER BY name COLLATE NOCASE ASC")
     suspend fun getAllWithDetailsForBookOnce(bookId: Long): List<RecipeWithDetails>
 
-    @Query("UPDATE recipes SET recipeBookId = :newBookId WHERE id = :id")
-    suspend fun updateRecipeBook(id: Long, newBookId: Long)
+    @Query("UPDATE recipes SET recipeBookId = :newBookId, updatedAt = :updatedAt WHERE id = :id")
+    suspend fun updateRecipeBook(id: Long, newBookId: Long, updatedAt: Long)
 
     @Insert
     suspend fun insertRecipe(recipe: RecipeEntity): Long
