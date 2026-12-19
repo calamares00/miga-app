@@ -21,8 +21,9 @@ time).
   transparency (valid for featuring the app). They are generated with the real app and pack recipes:
   `StoreShots{Es,En}Test` and `FavoritesShots{Es,En}Test` (each screenshot test in its own
   `./gradlew`, as they share the stored settings) and `tools/playstore/compose.py`, which adds the
-  headline, subtitle and phone frame. They are uploaded by hand in Play Console (CI only uploads the
-  app and the notes).
+  headline, subtitle and phone frame. The release CI uploads only the app and the notes; the icon, feature graphic and
+  screenshots go up with the "Ficha de Google Play" workflow (Actions > Run workflow, from `main`),
+  which replaces them with the repo's files (`.github/scripts/play_listing_images.py`).
 - No third-party brands in the listing (except the attribution "Data from Open Food Facts").
 
 ## Data safety
