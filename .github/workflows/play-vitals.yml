@@ -4,8 +4,6 @@ name: Android vitals (memoria)
 # anon RSS + swap and of bitmap memory, per app state and device RAM) and writes them, with
 # Google's limits, to the run summary. Read-only. Started by hand from Actions > Run workflow.
 on:
-  push:
-    branches: [ci/play-vitals]
   workflow_dispatch:
     inputs:
       days:
