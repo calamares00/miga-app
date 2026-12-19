@@ -55,6 +55,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import org.calamares.miga.ui.online.OnlineRecipeStatus
+import androidx.compose.material.icons.filled.DownloadDone
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -153,6 +157,12 @@ fun RecipeDetailScreen(
     var showShareSheet by remember { mutableStateOf(false) }
     var showTipsSheet by remember { mutableStateOf(false) }
     val savedTips by viewModel.savedTips.collectAsStateWithLifecycle()
+    val onlineStatus by viewModel.onlineStatus.collectAsStateWithLifecycle()
+    val onlinePinned by viewModel.onlinePinned.collectAsStateWithLifecycle()
+    // Without a connection an online recipe shows this phone's copy: said once.
+    LaunchedEffect(onlineStatus) {
+        if ((onlineStatus as? OnlineRecipeStatus.Ready)?.fromCache == true) snackbarHostState.showSnackbar(L10n.str(R.string.online_recipe_from_cache))
+    }
     // The recipe's own tips, when it has them, instead of the bundled ones that fit it.
     val ownTips = remember(recipe) { recipe?.let(::ownCookingTips).orEmpty() }
     val recipeTips = remember(recipe, ownTips) { ownTips.ifEmpty { recipe?.let { tipsForRecipe(it, CookingTips.all(context)) }.orEmpty() } }
@@ -204,7 +214,25 @@ fun RecipeDetailScreen(
     ) { padding ->
         val current = recipe
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            if (current == null) {
+            val status = onlineStatus
+            if (current == null && (status is OnlineRecipeStatus.Failed || status == OnlineRecipeStatus.Gone)) {
+                // An online recipe that could not be fetched, and is not kept on this phone.
+                Column(
+                    modifier = Modifier.fillMaxSize().statusBarsPadding().padding(start = 24.dp, end = 24.dp, top = 72.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(Icons.Filled.CloudOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (status is OnlineRecipeStatus.Failed) {
+                        Text(
+                            L10n.str(if (status.offline) R.string.online_recipe_offline else R.string.online_recipe_failed),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        ErrorMessage(status.reason, onRetry = { viewModel.retryOnline() })
+                    } else {
+                        Text(L10n.str(R.string.online_recipe_gone), style = MaterialTheme.typography.titleMedium)
+                    }
+                }
+            } else if (current == null) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
@@ -226,12 +254,13 @@ fun RecipeDetailScreen(
                     onPhotoClick = { index -> onOpenPhoto(current, index) },
                     tipCount = recipeTips.size,
                     onShowTips = { showTipsSheet = true },
+                    // An online recipe has no row here to keep notes on.
                     journalActions = remember(viewModel) {
                         JournalActions(
                             onAdd = viewModel::addJournalNote,
                             onEdit = viewModel::editJournalNote,
                             onDelete = viewModel::deleteJournalNote
-                        )
+                        ).takeIf { !viewModel.isOnline }
                     }
                 )
             }
@@ -241,7 +270,8 @@ fun RecipeDetailScreen(
                 if (headerScrolled || current?.coverPhotoUri == null) MaterialTheme.colorScheme.surface else Color.Transparent,
                 label = "detailBar"
             )
-            val currentBookIsPack = recipeBooks.firstOrNull { it.id == current?.recipeBookId }?.isPack == true
+            // Pack and online recipes are read-only: they are copied, never edited.
+            val currentBookIsPack = viewModel.isOnline || recipeBooks.firstOrNull { it.id == current?.recipeBookId }?.isPack == true
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -298,10 +328,21 @@ fun RecipeDetailScreen(
                             )
                         }
                         DropdownMenuItem(
-                            text = { Text(L10n.str(R.string.bulk_copy)) },
+                            text = { Text(L10n.str(if (viewModel.isOnline) R.string.online_save_to_book else R.string.bulk_copy)) },
                             leadingIcon = { Icon(Icons.Filled.ContentCopy, null) },
                             onClick = { showMenu = false; bookDialogCopies = true }
                         )
+                        if (viewModel.isOnline && current != null) {
+                            DropdownMenuItem(
+                                text = { Text(L10n.str(if (onlinePinned) R.string.online_unpin else R.string.online_pin)) },
+                                leadingIcon = { Icon(if (onlinePinned) Icons.Filled.DownloadDone else Icons.Filled.Download, null) },
+                                onClick = {
+                                    showMenu = false
+                                    viewModel.setOnlinePinned(!onlinePinned)
+                                    Toast.makeText(context, L10n.str(if (onlinePinned) R.string.online_unpinned else R.string.online_pinned), Toast.LENGTH_SHORT).show()
+                                }
+                            )
+                        }
                         DropdownMenuItem(
                             text = { Text(L10n.str(R.string.bulk_add_to_shopping)) },
                             leadingIcon = { Icon(Icons.Filled.ShoppingCart, null) },
@@ -409,8 +450,8 @@ fun RecipeDetailScreen(
     val recipeForMove = recipe
     val copying = bookDialogCopies
     if (copying != null && recipeForMove != null) {
-        val otherBooks = recipeBooks.filter { it.id != recipeForMove.recipeBookId && !it.isPack }
-        val dialogTitle = L10n.str(if (copying) R.string.bulk_copy else R.string.move_another_book)
+        val otherBooks = recipeBooks.filter { it.id != recipeForMove.recipeBookId && it.acceptsRecipes }
+        val dialogTitle = L10n.str(if (copying && viewModel.isOnline) R.string.online_save_to_book else if (copying) R.string.bulk_copy else R.string.move_another_book)
         AlertDialog(
             onDismissRequest = { bookDialogCopies = null },
             title = { Text(dialogTitle) },
@@ -533,7 +574,8 @@ private fun RecipeDetailContent(
     onPhotoClick: (Int) -> Unit,
     tipCount: Int,
     onShowTips: () -> Unit,
-    journalActions: JournalActions
+    /** Null hides the journal (an online recipe). */
+    journalActions: JournalActions?
 ) {
     var servings by remember(recipe.id) { mutableIntStateOf(recipe.servings) }
     val checkedIngredients = remember(recipe.id) { mutableStateMapOf<String, Boolean>() }
@@ -753,7 +795,7 @@ private fun RecipeDetailContent(
                 }
             }
 
-            RecipeJournalSection(notes = recipe.journal, actions = journalActions)
+            journalActions?.let { RecipeJournalSection(notes = recipe.journal, actions = it) }
 
             // More information
             if (recipe.utensils.isNotEmpty() || recipe.tags.isNotEmpty() || recipe.notes.isNotBlank() || recipe.source.isNotBlank() || recipe.faq.isNotEmpty()) {

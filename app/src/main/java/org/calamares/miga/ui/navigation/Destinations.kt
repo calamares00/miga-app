@@ -8,6 +8,9 @@ object Destinations {
     const val BOOK_ROUTE = "books/{bookId}"
     const val BOOK_EDITOR_ROUTE = "bookEditor?bookId={bookId}"
     const val DETAIL_ROUTE = "recipes/{recipeId}?browse={browse}"
+    /** A recipe of an online book, read from the server (see OnlineRecipeSource). */
+    const val ONLINE_RECIPE_ROUTE = "online/{bookId}/{recipeUid}"
+    const val ARG_RECIPE_UID = "recipeUid"
     const val EDITOR_ROUTE = "editor?recipeId={recipeId}&bookId={bookId}&sourcePhotoUris={sourcePhotoUris}" +
         "&sourceDishName={sourceDishName}&sourceDishDescription={sourceDishDescription}&sourceDishOrigin={sourceDishOrigin}" +
         "&sourceRecipeUrl={sourceRecipeUrl}&importId={importId}"
@@ -57,6 +60,7 @@ object Destinations {
     const val NEW_BOOK_ID = -1L
 
     fun book(bookId: Long) = "books/$bookId"
+    fun onlineRecipe(bookId: Long, recipeUid: String) = "online/$bookId/${Uri.encode(recipeUid)}"
     fun packDetail(packId: String) = "packs/${Uri.encode(packId)}"
     fun bookEditor(bookId: Long = NEW_BOOK_ID) = "bookEditor?bookId=$bookId"
     /**

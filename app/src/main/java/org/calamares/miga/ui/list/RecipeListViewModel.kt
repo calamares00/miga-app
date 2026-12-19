@@ -189,7 +189,7 @@ class RecipeListViewModel(
 
     /** Books recipes can be moved or copied to: all except this one and packs (read-only). */
     val targetBooks: StateFlow<List<RecipeBookSummary>> = repository.books.observeRecipeBooks()
-        .map { books -> books.filter { it.id != bookId && !it.isPack } }
+        .map { books -> books.filter { it.id != bookId && it.acceptsRecipes } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val categoryNames: StateFlow<List<String>> = repository.observeCategories()

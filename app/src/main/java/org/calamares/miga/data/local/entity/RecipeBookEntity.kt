@@ -49,5 +49,13 @@ data class RecipeBookEntity(
     /** Colour of the cover without a photo (a BookColor name); null picks one from the name. */
     val coverColor: String? = null,
     /** Emoji drawn on the cover without a photo; null for none. */
-    val coverEmoji: String? = null
+    val coverEmoji: String? = null,
+    /**
+     * A synced book browsed on the server instead of downloaded (miga-server 1.10.0): this row is
+     * all the phone keeps; its recipes are fetched on demand (see OnlineBooksRepository) and the
+     * normal sync never stores them.
+     */
+    @ColumnInfo(defaultValue = "0") val isOnline: Boolean = false,
+    /** How many recipes an online book has on the server, for the books list. */
+    @ColumnInfo(defaultValue = "0") val onlineRecipeCount: Int = 0
 )

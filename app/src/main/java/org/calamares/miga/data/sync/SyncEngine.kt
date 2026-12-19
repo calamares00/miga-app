@@ -69,6 +69,8 @@ class SyncEngine(private val repository: RecipeRepository) {
             since = cursor
         }
 
+        refreshOnlineBooks(context, connection)
+
         var pushed = 0
         for (change in repository.sync.getPendingSyncChanges(connectionId)) {
             if (pushOne(context, connection, change)) {
@@ -118,6 +120,54 @@ class SyncEngine(private val repository: RecipeRepository) {
                 is BookContentResult.Error -> true
             }
         }
+    }
+
+    /**
+     * Online books (miga-server 1.10.0) are not followed on the server, so the changes never bring
+     * them: their rows are kept in step with the catalogue instead. A book that left the server
+     * leaves the library; a new book the server wants online is added once (when this phone
+     * follows new books); and downloaded books the server wants online, which nobody chose here,
+     * are offered once to switch (see [OnlineBookPrefs]). Best effort: a failure waits for the
+     * next sync.
+     */
+    private suspend fun refreshOnlineBooks(context: Context, connection: SyncConnection) {
+        val catalog = (SyncClient.fetchBookCatalog(connection) as? BookCatalogResult.Success)?.catalog ?: return
+        val byUid = catalog.books.associateBy { it.uid }
+        repository.online.onlineBooks(connection.id).forEach { (uid, book) ->
+            val dto = byUid[uid]
+            if (dto == null) {
+                repository.online.removeOnlineBook(book.id)
+            } else if (repository.online.updateOnlineBook(book.id, dto) || (dto.hasCoverPhoto && book.coverPhotoUri == null)) {
+                applyBookCoverIfPresent(context, connection, book.id, dto.toBookSyncDto())
+            }
+        }
+        val local = repository.sync.syncedBooks(connection.id)
+        val known = OnlineBookPrefs.known(context, connection.id) + OnlineBookPrefs.seenInBookList(context, connection.id)
+        if (catalog.followNewBooks || !catalog.selective) {
+            catalog.books.filter { it.onlineByDefault && !it.followed && it.uid !in local && it.uid !in known }.forEach { dto ->
+                val bookId = repository.online.addOnlineBook(connection.id, dto)
+                applyBookCoverIfPresent(context, connection, bookId, dto.toBookSyncDto())
+            }
+        }
+        OnlineBookPrefs.addKnown(context, connection.id, catalog.books.map { it.uid })
+        val online = repository.online.onlineBooks(connection.id).keys
+        OnlineBookPrefs.setOffers(
+            context, connection.id,
+            catalog.books.filter { it.onlineByDefault && it.followed && (it.autoFollowed || !catalog.selective) && it.uid in local && it.uid !in online }
+                .map { it.uid }.toSet()
+        )
+    }
+
+    /**
+     * Puts the server book [dto] in the library as an online book (a downloaded one gives back its
+     * recipes and photos, see [RecipeRepository.online]) with its cover. The caller has already
+     * told the server this device does not follow it.
+     */
+    suspend fun addOnlineBook(context: Context, connectionId: Long, dto: ServerBookDto) = syncLock.withLock {
+        val connection = repository.sync.getSyncConnectionOnce(connectionId) ?: return@withLock
+        val bookId = repository.online.addOnlineBook(connectionId, dto)
+        val book = repository.books.getRecipeBookOnce(bookId)
+        if (dto.hasCoverPhoto && book?.coverPhotoUri == null) applyBookCoverIfPresent(context, connection, bookId, dto.toBookSyncDto())
     }
 
     /** Lists are applied before items: an item of a new list needs that list to exist locally. */
@@ -209,9 +259,12 @@ class SyncEngine(private val repository: RecipeRepository) {
         // Recipe and photo rows cascaded from an unlinked book are ignored: the book itself gets
         // its syncConnectionId cleared below, and its recipes and photos only had the link
         // inherited from that book.
+        // Recipes of online books stay on the server: never stored here (see OnlineBooksRepository).
+        val onlineBooks = repository.online.onlineBooks(connection.id).keys
         changes.recipes.forEach { dto ->
             when {
                 dto.unlinked -> Unit
+                dto.bookUid in onlineBooks -> Unit
                 dto.deletedAt != null -> repository.sync.applyRemoteRecipeDeletion(dto)
                 else -> repository.sync.applyRemoteRecipeUpsert(dto)
             }
@@ -221,6 +274,8 @@ class SyncEngine(private val repository: RecipeRepository) {
                 dto.unlinked -> Unit
                 dto.deletedAt != null -> repository.sync.applyRemotePhotoDeletion(dto)?.let { PhotoStorage.deleteFile(it) }
                 repository.sync.hasLocalPhoto(dto.uid) -> repository.sync.applyRemotePhotoMeta(dto)
+                // Its recipe is not here (an online book's, for instance): it could not be stored.
+                !repository.sync.hasLocalRecipe(dto.recipeUid) -> Unit
                 else -> when (val download = SyncClient.downloadPhoto(connection, dto.recipeUid, dto.uid)) {
                     is PhotoDownloadResult.Success -> storeDownloadedPhoto(context, dto, download.bytes)
                     // The server knows the photo but not its bytes yet (the uploader has not sent
@@ -421,3 +476,9 @@ class SyncEngine(private val repository: RecipeRepository) {
         val syncLock = Mutex()
     }
 }
+
+/** A catalogue entry as a book of the sync protocol, to fetch its cover like any synced book's. */
+internal fun ServerBookDto.toBookSyncDto() = BookSyncDto(
+    uid = uid, name = name, hasCoverPhoto = hasCoverPhoto, updatedAt = updatedAt,
+    description = description, author = author, coverColor = coverColor, coverEmoji = coverEmoji
+)

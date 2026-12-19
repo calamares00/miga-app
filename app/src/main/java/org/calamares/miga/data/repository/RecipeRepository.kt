@@ -73,6 +73,9 @@ class RecipeRepository(
     /** Shopping lists, their stores and templates. */
     val shopping = ShoppingRepository(db, this, shoppingContext, onSyncChangeEnqueued)
 
+    /** Online books: synced books browsed on the server, and what this phone keeps of them. */
+    val online = OnlineBooksRepository(db)
+
     /** Sync servers, the outbox and the changes received from them. */
     val sync = SyncRepository(db, this, shopping, onSyncChangeEnqueued)
 

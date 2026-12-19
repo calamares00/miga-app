@@ -50,6 +50,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
+import org.calamares.miga.ui.online.OnlineRecipeSource
+import org.calamares.miga.ui.online.OnlineRecipeStatus
 
 /**
  * Health rating of the recipe on screen. Saved values are always shown, with or without the
@@ -95,14 +98,42 @@ sealed interface PolishState {
     data class Ready(val polished: PolishedRecipe) : PolishState
 }
 
+/**
+ * The recipe page. With [online] it shows a recipe of an online book (see OnlineRecipeSource):
+ * read-only, nothing is saved to the recipe; favourite and rating are kept by recipe uid, and the
+ * assistant's analyses are only those the server has.
+ */
 class RecipeDetailViewModel(
     private val repository: RecipeRepository,
     private val recipeId: Long,
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository,
+    private val online: OnlineRecipeSource? = null
 ) : ViewModel() {
 
-    val recipe: StateFlow<Recipe?> = repository.observeRecipe(recipeId)
+    val recipe: StateFlow<Recipe?> = (online?.recipe ?: repository.observeRecipe(recipeId))
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    /** A recipe of an online book: no editing, moving, deleting nor journal. */
+    val isOnline: Boolean get() = online != null
+
+    val onlineStatus: StateFlow<OnlineRecipeStatus> = (online?.status ?: flowOf(OnlineRecipeStatus.Ready(fromCache = false)))
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), OnlineRecipeStatus.Loading)
+
+    /** "Download to use offline" is on for this online recipe. */
+    val onlinePinned: StateFlow<Boolean> = (online?.pinned ?: flowOf(false))
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    init {
+        online?.let { source -> viewModelScope.launch { source.load() } }
+    }
+
+    fun retryOnline() {
+        online?.let { source -> viewModelScope.launch { source.load() } }
+    }
+
+    fun setOnlinePinned(pinned: Boolean) {
+        online?.let { source -> viewModelScope.launch { source.setPinned(pinned) } }
+    }
 
     val ttsVoiceName: StateFlow<String?> = settingsRepository.observeTtsVoiceName()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
@@ -145,7 +176,7 @@ class RecipeDetailViewModel(
         recipe.filterNotNull().map { it.recipeBookId }.distinctUntilChanged()
             .flatMapLatest { bookId -> repository.books.observeRecipeBook(bookId) }
             .map { it?.isPack == true }
-    ) { ready, isPack -> ready && !isPack }
+    ) { ready, isPack -> ready && !isPack && online == null }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     /** Allergens and coeliac settings (Settings > Health). */
@@ -180,6 +211,8 @@ class RecipeDetailViewModel(
             val current = recipe.filterNotNull().first()
             _healthState.value = when {
                 current.healthRating != null -> HealthState.Loaded
+                // An online recipe shows the server's analysis only: nothing can be saved to it.
+                online != null -> HealthState.Idle
                 isPackRecipe(current) -> HealthState.PackPending
                 !settingsRepository.observeAiReady().first() -> HealthState.NotConfigured
                 // Automatic rating turned off in Settings: nothing is created or shown.
@@ -202,6 +235,7 @@ class RecipeDetailViewModel(
             val current = recipe.filterNotNull().first()
             _nutritionState.value = when {
                 current.nutritionInfo != null -> NutritionState.Loaded
+                online != null -> NutritionState.Idle
                 isPackRecipe(current) -> NutritionState.PackPending
                 !settingsRepository.observeAiReady().first() -> NutritionState.NotConfigured
                 !settingsRepository.observeAiNutritionEnabled().first() -> NutritionState.Idle
@@ -416,14 +450,16 @@ class RecipeDetailViewModel(
 
     fun toggleFavorite() {
         val current = recipe.value ?: return
-        viewModelScope.launch { repository.toggleFavorite(current.id, !current.isFavorite) }
+        viewModelScope.launch {
+            if (online != null) online.setFavorite(!current.isFavorite) else repository.toggleFavorite(current.id, !current.isFavorite)
+        }
     }
 
     /** Tapping the star that is already set clears the rating. */
     fun setRating(stars: Int) {
         val current = recipe.value ?: return
         val newRating = if (current.rating == stars) null else stars
-        viewModelScope.launch { repository.setRating(current.id, newRating) }
+        viewModelScope.launch { if (online != null) online.setRating(newRating) else repository.setRating(current.id, newRating) }
     }
 
     fun addJournalNote(text: String) {
@@ -439,6 +475,7 @@ class RecipeDetailViewModel(
     }
 
     fun markCooked() {
+        if (online != null) return // not stored on this phone
         viewModelScope.launch { repository.markCooked(recipeId) }
     }
 

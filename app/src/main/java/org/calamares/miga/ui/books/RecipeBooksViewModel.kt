@@ -393,7 +393,7 @@ class RecipeBooksViewModel(
 
     /** A "Share" option for the selected books (see FileExports.shareBooksAs); packs are not sent. */
     fun shareSelectedAs(context: Context, action: ShareAction) {
-        val ids = selectedBooks().filter { !it.isPack }.map { it.id }
+        val ids = selectedBooks().filter { it.acceptsRecipes }.map { it.id }
         if (ids.isEmpty()) return
         viewModelScope.launch {
             val books = ids.mapNotNull { repository.books.getRecipeBookOnce(it) }

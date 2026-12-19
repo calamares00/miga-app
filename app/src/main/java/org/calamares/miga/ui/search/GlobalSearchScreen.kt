@@ -85,6 +85,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import androidx.compose.ui.platform.LocalContext
+import coil3.request.ImageRequest
+import coil3.network.httpHeaders
+import coil3.network.NetworkHeaders
 import org.calamares.miga.ui.components.FilterSheetContent
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -103,9 +107,13 @@ fun GlobalSearchScreen(
      * Inside the Favourites tab, under its title and section chips: no title bar of its own, only
      * the selection bar while recipes are being chosen.
      */
-    embedded: Boolean = false
+    embedded: Boolean = false,
+    /** Opens a recipe of an online book found on the server (search tab only). */
+    onOnlineRecipeClick: ((bookId: Long, uid: String) -> Unit)? = null
 ) {
     val aiEnabled = rememberAiReady()
+    val onlineHits by viewModel.onlineHits.collectAsStateWithLifecycle()
+    val shownOnlineHits = if (onOnlineRecipeClick != null) onlineHits else emptyList()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val filter by viewModel.filter.collectAsStateWithLifecycle()
     val selectedIds by viewModel.selectedIds.collectAsStateWithLifecycle()
@@ -257,7 +265,7 @@ fun GlobalSearchScreen(
                 uiState.isLoading -> Box(modifier = Modifier.fillMaxSize().weight(1f), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
-                uiState.results.isEmpty() -> when {
+                uiState.results.isEmpty() && shownOnlineHits.isEmpty() -> when {
                     favoritesOnly && !filtersApplied && filter.query.isBlank() -> EmptyState(
                         icon = Icons.Filled.FavoriteBorder,
                         title = L10n.str(R.string.no_favourites_yet),
@@ -300,6 +308,35 @@ fun GlobalSearchScreen(
                             },
                             onLongClick = { viewModel.startSelection(result.recipeId) }
                         )
+                    }
+                    // Found in online books, on the server: opened from there, never selected.
+                    if (shownOnlineHits.isNotEmpty() && !selectionMode) {
+                        item(key = "online_header") {
+                            Text(
+                                L10n.str(R.string.online_search_header),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
+                            )
+                        }
+                        items(shownOnlineHits, key = { "online_${it.uid}" }) { hit ->
+                            val context = LocalContext.current
+                            val model = remember(hit.photoUrl) {
+                                hit.photoUrl?.let { url ->
+                                    ImageRequest.Builder(context).data(url)
+                                        .httpHeaders(NetworkHeaders.Builder().apply { hit.photoHeaders.forEach { (key, value) -> set(key, value) } }.build())
+                                        .build()
+                                }
+                            }
+                            SearchResultCard(
+                                result = hit.result,
+                                selectionMode = false,
+                                isSelected = false,
+                                onClick = { viewModel.rememberQuery(); onOnlineRecipeClick?.invoke(hit.bookId, hit.uid) },
+                                onLongClick = {},
+                                photoModel = model
+                            )
+                        }
                     }
                 }
             }
@@ -351,7 +388,9 @@ private fun SearchResultCard(
     selectionMode: Boolean,
     isSelected: Boolean,
     onClick: () -> Unit,
-    onLongClick: () -> Unit
+    onLongClick: () -> Unit,
+    /** What to load instead of [SearchResult.photoUri] (an online recipe's request). */
+    photoModel: Any? = null
 ) {
     Card(
         modifier = Modifier
@@ -385,7 +424,7 @@ private fun SearchResultCard(
                 ) {
                     if (result.photoUri != null) {
                         AsyncImage(
-                            model = result.photoUri,
+                            model = photoModel ?: result.photoUri,
                             contentDescription = result.recipeName,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize().recipePhotoFrame()

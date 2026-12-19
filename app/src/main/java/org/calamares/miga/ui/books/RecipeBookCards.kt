@@ -40,6 +40,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Sync
@@ -321,6 +322,7 @@ internal fun RecipeBookCard(
             if (book.isPinned) PinnedBadge()
             when {
                 book.isPack -> BookBadge(Icons.Filled.CloudDone, L10n.str(R.string.installed_pack))
+                book.isOnline -> BookBadge(Icons.Filled.Cloud, L10n.str(R.string.online_book))
                 book.isSynced -> BookBadge(Icons.Filled.Sync, L10n.str(R.string.synced_server))
             }
             Spacer(modifier = Modifier.weight(1f))
@@ -415,6 +417,13 @@ internal fun RecipeBookRow(
                             Icons.Filled.CloudDone,
                             contentDescription = L10n.str(R.string.installed_pack),
                             tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    } else if (book.isOnline) {
+                        Icon(
+                            Icons.Filled.Cloud,
+                            contentDescription = L10n.str(R.string.online_book),
+                            tint = MaterialTheme.colorScheme.tertiary,
                             modifier = Modifier.size(16.dp)
                         )
                     } else if (book.isSynced) {

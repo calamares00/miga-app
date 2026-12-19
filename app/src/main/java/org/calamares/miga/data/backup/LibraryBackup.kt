@@ -17,7 +17,7 @@ object LibraryBackup {
         val app = context.applicationContext as MigaApp
         val repository = app.repository
         val books = repository.books.getAllRecipeBooksOnce().filter { book ->
-            (contents.serverBooks || book.syncConnectionId == null) && (contents.packs || book.packId == null)
+            !book.isOnline && (contents.serverBooks || book.syncConnectionId == null) && (contents.packs || book.packId == null)
         }
         val bookIds = books.map { it.id }.toSet()
         val recipes = repository.getAllRecipesOnce().filter { it.recipeBookId in bookIds }

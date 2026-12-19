@@ -34,7 +34,10 @@ Website: **https://miga.calamares.org** · Sync server:
   "they didn't have it", finish shopping), product scanner (Open Food Facts),
   templates, usual items, several lists, grouping by category or by a
   supermarket's aisles, and home screen widgets to tick and add items.
-- Optional **sync** with your own server (miga-server).
+- Optional **sync** with your own server (miga-server). Each book of the server can be
+  downloaded or kept **on the server** (miga-server 1.10.0): then the phone keeps only the
+  book, and searches, lists and opens its recipes on demand, keeping the last ones opened (and
+  the ones downloaded on purpose) for offline use.
 
 Two builds of the same app differ only in how they learn about a new version:
 `play` (the Google Play AAB, with Play's in-app updates) and `fdroid` (the

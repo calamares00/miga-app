@@ -18,6 +18,8 @@ import org.calamares.miga.data.sync.SyncEngine
 import org.calamares.miga.data.sync.BookCatalogResult
 import org.calamares.miga.data.sync.SyncInvitationResult
 import org.calamares.miga.data.sync.SyncPingResult
+import org.calamares.miga.data.sync.SyncOutcome
+import org.calamares.miga.data.sync.OnlineBookPrefs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -43,6 +45,12 @@ sealed interface InviteState {
     data class Error(val reason: String) : InviteState
 }
 
+/**
+ * Downloaded books of a connection that the server wants browsed online and nobody chose here
+ * (see SyncEngine.refreshOnlineBooks): offered once to switch, freeing [bytes].
+ */
+data class OnlineOffer(val uids: Set<String>, val names: List<String>, val bytes: Long)
+
 /** Editing this device's name on a server: [current] is null until the server answers. */
 data class DeviceNameState(val connection: SyncConnection, val current: String?, val unsupported: Boolean = false)
 
@@ -67,6 +75,66 @@ class SyncConnectionsViewModel(internal val repository: RecipeRepository, privat
             repository.sync.enqueueFullConnectionResync(connectionId)
             syncEngine.syncConnection(context, connectionId)
             _syncingConnectionIds.value = _syncingConnectionIds.value - connectionId
+        }
+    }
+
+    private val _onlineOffers = MutableStateFlow<Map<Long, OnlineOffer>>(emptyMap())
+    val onlineOffers: StateFlow<Map<Long, OnlineOffer>> = _onlineOffers
+
+    /** Reads the pending offers to keep books online (after each sync, see [OnlineBookPrefs]). */
+    fun loadOnlineOffers(context: Context, connections: List<SyncConnection>) {
+        viewModelScope.launch {
+            _onlineOffers.value = connections.mapNotNull { connection ->
+                val uids = OnlineBookPrefs.offers(context, connection.id)
+                if (uids.isEmpty()) return@mapNotNull null
+                val local = repository.sync.syncedBooks(connection.id).filterKeys { it in uids }
+                val books = local.values.mapNotNull { repository.books.getRecipeBookOnce(it) }.filter { !it.isOnline }
+                if (books.isEmpty()) return@mapNotNull null
+                connection.id to OnlineOffer(books.map { it.uid }.toSet(), books.map { it.name }, books.sumOf { repository.online.localBytes(it.id) })
+            }.toMap()
+        }
+    }
+
+    /** "Not now": the offer is not made again. */
+    fun declineOnlineOffer(context: Context, connectionId: Long) {
+        val offer = _onlineOffers.value[connectionId] ?: return
+        OnlineBookPrefs.markOffered(context, connectionId, offer.uids)
+        _onlineOffers.update { it - connectionId }
+    }
+
+    /**
+     * Keeps the offered books on the server: pending changes are uploaded first, the server is
+     * told this device stops following them, and their recipes and photos leave this phone.
+     */
+    fun acceptOnlineOffer(context: Context, connectionId: Long, freed: String) {
+        val offer = _onlineOffers.value[connectionId] ?: return
+        viewModelScope.launch {
+            _syncingConnectionIds.value = _syncingConnectionIds.value + connectionId
+            try {
+                val pushed = syncEngine.syncConnection(context, connectionId)
+                if (pushed is SyncOutcome.Error) {
+                    _message.value = L10n.str(R.string.server_books_not_saved, pushed.reason)
+                    return@launch
+                }
+                val connection = repository.sync.getSyncConnectionOnce(connectionId) ?: return@launch
+                val catalog = when (val result = SyncClient.fetchBookCatalog(connection)) {
+                    is BookCatalogResult.Success -> result.catalog
+                    is BookCatalogResult.Error -> { _message.value = L10n.str(R.string.server_books_not_saved, result.reason); return@launch }
+                    BookCatalogResult.Unsupported -> { _message.value = L10n.str(R.string.server_books_unsupported); return@launch }
+                }
+                val followed = catalog.books.filter { it.followed }.map { it.uid }.toSet() - offer.uids
+                val selection = SyncClient.putBookSelection(connection, followed, catalog.followNewBooks)
+                if (selection !is BookCatalogResult.Success) {
+                    _message.value = L10n.str(R.string.server_books_not_saved, (selection as? BookCatalogResult.Error)?.reason.orEmpty())
+                    return@launch
+                }
+                catalog.books.filter { it.uid in offer.uids }.forEach { syncEngine.addOnlineBook(context, connectionId, it) }
+                OnlineBookPrefs.markOffered(context, connectionId, offer.uids)
+                _onlineOffers.update { it - connectionId }
+                _message.value = L10n.str(R.string.online_offer_done, freed)
+            } finally {
+                _syncingConnectionIds.value = _syncingConnectionIds.value - connectionId
+            }
         }
     }
 

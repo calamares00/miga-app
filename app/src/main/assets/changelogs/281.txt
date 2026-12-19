@@ -1,0 +1,4 @@
+Novedades de la versión 1.2.0:
+• Libros en el servidor: elige para cada libro de tu servidor si está «En el móvil» o «En el servidor». En el servidor no ocupa espacio: buscas, filtras y abres sus recetas con conexión.
+• Guarda en tu libro las recetas que te gusten, márcalas como favoritas, valóralas o descárgalas para usarlas sin conexión.
+• La búsqueda también encuentra recetas de los libros del servidor.

@@ -1,0 +1,4 @@
+What's new in version 1.2.0:
+• Books on the server: choose for each book of your server whether it is "On this phone" or "On the server". On the server it takes no space: you search, filter and open its recipes when connected.
+• Save the recipes you like to your book, mark them as favourites, rate them or download them to use offline.
+• Search also finds recipes in books on the server.

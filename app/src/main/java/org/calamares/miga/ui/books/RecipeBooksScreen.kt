@@ -226,13 +226,14 @@ fun RecipeBooksScreen(
                     },
                     actions = {
                         val single = selectedBooks.singleOrNull()
-                        if (single != null && !single.isPack) {
+                        // Packs and online books are the catalogue's or the server's: not edited here.
+                        if (single != null && single.acceptsRecipes) {
                             IconButton(onClick = { viewModel.clearSelection(); onEditBookClick(single.id) }) {
                                 Icon(Icons.Filled.Edit, contentDescription = L10n.str(R.string.edit_book))
                             }
                         }
                         // Packs are not sent: whoever receives them can install them from the catalogue.
-                        if (selectedBooks.none { it.isPack }) {
+                        if (selectedBooks.all { it.acceptsRecipes }) {
                             IconButton(onClick = { showShareSheet = true }) {
                                 Icon(Icons.Filled.Share, contentDescription = L10n.str(R.string.share))
                             }
@@ -479,7 +480,7 @@ fun RecipeBooksScreen(
     incomingRecipe?.let { prompt ->
         SharedRecipeDialog(
             prompt = prompt,
-            books = books.filter { !it.isPack },
+            books = books.filter { it.acceptsRecipes },
             onImport = viewModel::importIncomingRecipe,
             onDismiss = viewModel::dismissIncomingRecipe
         )

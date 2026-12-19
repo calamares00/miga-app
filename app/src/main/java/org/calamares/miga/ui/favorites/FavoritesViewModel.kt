@@ -91,7 +91,7 @@ class FavoritesViewModel(private val repository: RecipeRepository) : ViewModel()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     /** Books a recipe can be imported into (packs are read-only). */
-    val books: StateFlow<List<RecipeBookSummary>> = repository.books.observeRecipeBooks().map { list -> list.filterNot { it.isPack } }
+    val books: StateFlow<List<RecipeBookSummary>> = repository.books.observeRecipeBooks().map { list -> list.filter { it.acceptsRecipes } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val visibleSources: StateFlow<List<FollowedSource>> = combine(sources, _network) { list, network ->
@@ -261,7 +261,7 @@ class SourceViewModel(private val repository: RecipeRepository, val sourceId: Lo
     val hiddenCount: StateFlow<Int> = combine(allPosts, showOffTopic) { list, all -> if (all) 0 else list.count { it.offTopic } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
-    val books: StateFlow<List<RecipeBookSummary>> = repository.books.observeRecipeBooks().map { list -> list.filterNot { it.isPack } }
+    val books: StateFlow<List<RecipeBookSummary>> = repository.books.observeRecipeBooks().map { list -> list.filter { it.acceptsRecipes } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _refreshing = MutableStateFlow(false)

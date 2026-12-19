@@ -58,7 +58,7 @@ class IdeasViewModel(
 
     /** Books a new recipe can be created in (packs are read-only). */
     val targetBooks: StateFlow<List<RecipeBookSummary>> = repository.books.observeRecipeBooks()
-        .map { books -> books.filter { !it.isPack } }
+        .map { books -> books.filter { it.acceptsRecipes } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private var nextId = 0
