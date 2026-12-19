@@ -1,5 +1,8 @@
 package org.calamares.miga
 
+import androidx.compose.ui.graphics.Color
+import org.calamares.miga.ui.SnowFall
+import org.calamares.miga.ui.ChristmasSeason
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.WindowInsets
@@ -267,18 +270,27 @@ class MainActivity : FragmentActivity() {
 private fun StartScreen() {
     val textAlpha = remember { Animatable(0f) }
     LaunchedEffect(Unit) { textAlpha.animateTo(1f, tween(400)) }
-    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    val christmas = ChristmasSeason.ON
+    Box(modifier = Modifier.fillMaxSize().background(if (christmas) ChristmasSeason.Night else MaterialTheme.colorScheme.background)) {
+        if (christmas) SnowFall(Modifier.fillMaxSize())
         // Same size as the system splash icon (a 160 dp circle), so the hand-over does not jump.
         Box(
             modifier = Modifier
                 .align(Alignment.Center)
                 .size(160.dp)
                 .clip(CircleShape)
-                .background(colorResource(R.color.launcher_icon_background)),
+                .background(colorResource(if (christmas) R.color.splash_xmas_icon_background else R.color.launcher_icon_background)),
             contentAlignment = Alignment.Center
         ) {
+            if (christmas) {
+                Image(
+                    painter = painterResource(R.drawable.ic_launcher_background_xmas),
+                    contentDescription = null,
+                    modifier = Modifier.requiredSize(240.dp)
+                )
+            }
             Image(
-                painter = painterResource(R.drawable.ic_launcher_foreground),
+                painter = painterResource(if (christmas) R.drawable.ic_launcher_foreground_xmas else R.drawable.ic_launcher_foreground),
                 contentDescription = null,
                 modifier = Modifier.requiredSize(240.dp)
             )
@@ -291,11 +303,11 @@ private fun StartScreen() {
                 .padding(horizontal = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("Miga", style = MaterialTheme.typography.headlineMedium)
+            Text("Miga", style = MaterialTheme.typography.headlineMedium, color = if (christmas) Color.White else Color.Unspecified)
             Text(
                 L10n.str(R.string.app_slogan),
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (christmas) Color.White.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 6.dp)
             )

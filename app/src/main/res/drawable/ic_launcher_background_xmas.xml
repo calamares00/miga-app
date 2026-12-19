@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Christmas app icon background: a snowy night, blue gradient with snowflakes and snow on the ground.
+     Everything that must show sits inside the central 72 dp that launchers keep. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="108"
+                android:endY="108">
+                <item android:offset="0" android:color="#FF2D6E99" />
+                <item android:offset="1" android:color="#FF123248" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.5" android:pathData="M45.6,22.5a1.0,1.0 0,1 0,2.0,0a1.0,1.0 0,1 0,-2.0,0Z" />
+    <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.5" android:pathData="M74.4,29.0a1.0,1.0 0,1 0,2.0,0a1.0,1.0 0,1 0,-2.0,0Z" />
+    <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.7" android:pathData="M69.7,26.1a1.0,1.0 0,1 0,2.0,0a1.0,1.0 0,1 0,-2.0,0Z" />
+    <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.5" android:pathData="M25.799999999999997,44.1a0.6,0.6 0,1 0,1.2,0a0.6,0.6 0,1 0,-1.2,0Z" />
+    <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.5" android:pathData="M63.6,24.2a0.6,0.6 0,1 0,1.2,0a0.6,0.6 0,1 0,-1.2,0Z" />
+    <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.5" android:pathData="M52.1,22.9a0.6,0.6 0,1 0,1.2,0a0.6,0.6 0,1 0,-1.2,0Z" />
+    <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.5" android:pathData="M25.099999999999998,49.8a0.8,0.8 0,1 0,1.6,0a0.8,0.8 0,1 0,-1.6,0Z" />
+    <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.7" android:pathData="M83.30000000000001,64.4a0.6,0.6 0,1 0,1.2,0a0.6,0.6 0,1 0,-1.2,0Z" />
+    <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.7" android:pathData="M85.60000000000001,54.6a0.6,0.6 0,1 0,1.2,0a0.6,0.6 0,1 0,-1.2,0Z" />
+    <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.7" android:pathData="M82.9,39.8a1.0,1.0 0,1 0,2.0,0a1.0,1.0 0,1 0,-2.0,0Z" />
+    <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.9" android:pathData="M79.2,53.5a1.0,1.0 0,1 0,2.0,0a1.0,1.0 0,1 0,-2.0,0Z" />
+    <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.7" android:pathData="M40.0,26.4a0.8,0.8 0,1 0,1.6,0a0.8,0.8 0,1 0,-1.6,0Z" />
+    <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.5" android:pathData="M77.3,70.6a1.0,1.0 0,1 0,2.0,0a1.0,1.0 0,1 0,-2.0,0Z" />
+    <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.7" android:pathData="M20.0,61.9a1.0,1.0 0,1 0,2.0,0a1.0,1.0 0,1 0,-2.0,0Z" />
+    <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.5" android:pathData="M77.10000000000001,32.7a0.6,0.6 0,1 0,1.2,0a0.6,0.6 0,1 0,-1.2,0Z" />
+    <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.7" android:pathData="M55.9,20.2a0.6,0.6 0,1 0,1.2,0a0.6,0.6 0,1 0,-1.2,0Z" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeAlpha="0.85" android:strokeWidth="0.56" android:strokeLineCap="round" android:pathData="M84.5,46.9L86.06,47.80M84.5,46.9L84.50,48.70M84.5,46.9L82.94,47.80M84.5,46.9L82.94,46.00M84.5,46.9L84.50,45.10M84.5,46.9L86.06,46.00" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeAlpha="0.85" android:strokeWidth="0.56" android:strokeLineCap="round" android:pathData="M24.8,36.8L26.36,37.70M24.8,36.8L24.80,38.60M24.8,36.8L23.24,37.70M24.8,36.8L23.24,35.90M24.8,36.8L24.80,35.00M24.8,36.8L26.36,35.90" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeAlpha="0.85" android:strokeWidth="0.56" android:strokeLineCap="round" android:pathData="M74.0,38.2L75.56,39.10M74.0,38.2L74.00,40.00M74.0,38.2L72.44,39.10M74.0,38.2L72.44,37.30M74.0,38.2L74.00,36.40M74.0,38.2L75.56,37.30" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeAlpha="0.85" android:strokeWidth="0.69" android:strokeLineCap="round" android:pathData="M78.5,61.9L80.41,63.00M78.5,61.9L78.50,64.10M78.5,61.9L76.59,63.00M78.5,61.9L76.59,60.80M78.5,61.9L78.50,59.70M78.5,61.9L80.41,60.80" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeAlpha="0.85" android:strokeWidth="0.56" android:strokeLineCap="round" android:pathData="M20.1,52.9L21.66,53.80M20.1,52.9L20.10,54.70M20.1,52.9L18.54,53.80M20.1,52.9L18.54,52.00M20.1,52.9L20.10,51.10M20.1,52.9L21.66,52.00" />
+    <path android:fillColor="#FFE8F0F7" android:pathData="M0,80 Q27,75 54,79.5 T108,78 V108 H0Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M0,84 Q30,80 58,84.5 T108,83 V108 H0Z" />
+</vector>

@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Christmas icon until Twelfth Night: put back ic_launcher_background and ic_launcher_foreground
+     (and ChristmasSeason.ON = false) after it. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@drawable/ic_launcher_background" />
-    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+    <background android:drawable="@drawable/ic_launcher_background_xmas" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground_xmas" />
     <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
 </adaptive-icon>
