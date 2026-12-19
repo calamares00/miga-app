@@ -52,9 +52,11 @@ class BookRepository internal constructor(
         recipeBookDao.observeAllWithCounts().combine(recipeRepository.pendingDeletions.bookIds) { list, hidden ->
             list.filter { it.book.id !in hidden }.map {
                 RecipeBookSummary(
-                    it.book.id, it.book.name, it.book.coverPhotoUri, it.recipeCount,
+                    it.book.id, it.book.name, it.book.coverPhotoUri,
+                    if (it.book.isOnline) it.book.onlineRecipeCount else it.recipeCount,
                     it.book.packId, it.book.packVersion, it.book.syncConnectionId, it.book.isPinned,
-                    it.book.packSeries, it.book.sharedBy, it.book.author, it.book.coverColor, it.book.coverEmoji
+                    it.book.packSeries, it.book.sharedBy, it.book.author, it.book.coverColor, it.book.coverEmoji,
+                    isOnline = it.book.isOnline
                 )
             }
         }
@@ -99,7 +101,8 @@ class BookRepository internal constructor(
      * them; this keeps a pack from being overwritten if anything bypasses it.
      */
     suspend fun saveRecipeBook(draft: RecipeBookDraft): Long {
-        if (draft.id != 0L && recipeBookDao.getOnce(draft.id)?.packId != null) return draft.id
+        // Online books are the server's, like packs: they change only with the server's copy.
+        if (draft.id != 0L && recipeBookDao.getOnce(draft.id)?.let { it.packId != null || it.isOnline } == true) return draft.id
         val now = System.currentTimeMillis()
         return if (draft.id == 0L) {
             recipeBookDao.insert(
@@ -134,7 +137,9 @@ class BookRepository internal constructor(
                     description = draft.description.trim(),
                     author = draft.author.trim(),
                     coverColor = draft.coverColor,
-                    coverEmoji = draft.coverEmoji
+                    coverEmoji = draft.coverEmoji,
+                    isOnline = existing?.isOnline ?: false,
+                    onlineRecipeCount = existing?.onlineRecipeCount ?: 0
                 )
             )
             existing?.syncConnectionId?.let {
@@ -183,7 +188,7 @@ class BookRepository internal constructor(
      * recipes, covers and recipe photos. Used to start clean right before restoring a full backup.
      */
     suspend fun wipeUserRecipesAndBooks(): WipeResult {
-        val ownBooks = getAllRecipeBooksOnce().filter { !it.isPack }
+        val ownBooks = getAllRecipeBooksOnce().filter { !it.isPack && !it.isOnline }
         val ownBookIds = ownBooks.map { it.id }.toSet()
         val ownRecipes = recipeRepository.getAllRecipesOnce().filter { it.recipeBookId in ownBookIds }
         val photoUris = ownRecipes.flatMap { recipe -> recipe.photos.map { it.uri } } + ownBooks.mapNotNull { it.coverPhotoUri }

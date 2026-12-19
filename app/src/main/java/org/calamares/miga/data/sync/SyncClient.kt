@@ -74,6 +74,17 @@ sealed interface SyncPushResult<T> {
     data class Error<T>(val reason: String) : SyncPushResult<T>
 }
 
+/**
+ * Result of a call to the online books API (miga-server 1.10.0): the answer, "not there" (the book
+ * or recipe left the server, or the server is older), or a failure. [Error.offline] tells a
+ * network failure (no connection, server unreachable) from an answer with an error.
+ */
+sealed interface OnlineResult<out T> {
+    data class Success<T>(val value: T) : OnlineResult<T>
+    data object NotFound : OnlineResult<Nothing>
+    data class Error(val reason: String, val offline: Boolean) : OnlineResult<Nothing>
+}
+
 private const val TIMEOUT_MILLIS = 8000
 /** Changes asked for in one request; servers before 1.1.0 ignore it and send them all. */
 private const val CHANGES_PAGE_SIZE = 500
@@ -169,6 +180,73 @@ object SyncClient {
             BookContentResult.Error(e.message ?: e::class.simpleName ?: L10n.str(R.string.unknown_error))
         }
     }
+
+    // --- Online books (miga-server 1.10.0) ---
+
+    /**
+     * A page of recipes of [bookUid] matching [query]; with a null [bookUid], across every book of
+     * the namespace.
+     */
+    suspend fun fetchOnlineRecipes(connection: SyncConnection, bookUid: String?, query: OnlineQuery, offset: Int, limit: Int = ONLINE_PAGE_SIZE): OnlineResult<OnlineRecipePageDto> {
+        val base = if (bookUid != null) "/sync/online/books/${OnlineQuery.encode(bookUid)}/recipes" else "/sync/online/recipes"
+        return onlineGet(connection, "$base?${query.toQueryString(offset, limit)}", OnlineRecipePageDto.serializer())
+    }
+
+    /** The counts for the filter chips of [bookUid] (or every book) with [query] applied. */
+    suspend fun fetchOnlineFacets(connection: SyncConnection, bookUid: String?, query: OnlineQuery): OnlineResult<OnlineFacetsDto> {
+        val base = if (bookUid != null) "/sync/online/books/${OnlineQuery.encode(bookUid)}/facets" else "/sync/online/facets"
+        val params = query.toQueryString()
+        return onlineGet(connection, if (params.isEmpty()) base else "$base?$params", OnlineFacetsDto.serializer())
+    }
+
+    /** A whole recipe with its photos' details. */
+    suspend fun fetchOnlineRecipe(connection: SyncConnection, uid: String): OnlineResult<OnlineRecipeDto> =
+        onlineGet(connection, "/sync/online/recipes/${OnlineQuery.encode(uid)}", OnlineRecipeDto.serializer())
+
+    /** A photo resized by the server (see [onlinePhotoPath]). */
+    suspend fun downloadOnlinePhoto(connection: SyncConnection, recipeUid: String, photoUid: String, size: OnlinePhotoSize, version: Long?): PhotoDownloadResult =
+        withContext(AppDispatchers.io) {
+            try {
+                val result = requestBinary(connection, "GET", onlinePhotoPath(recipeUid, photoUid, size, version), timeoutMillis = PHOTO_TIMEOUT_MILLIS)
+                when {
+                    result == null -> PhotoDownloadResult.Error(L10n.str(R.string.no_response_server))
+                    result.code == HttpURLConnection.HTTP_OK -> PhotoDownloadResult.Success(result.bytes)
+                    result.code == HttpURLConnection.HTTP_NOT_FOUND -> PhotoDownloadResult.NotFound
+                    else -> PhotoDownloadResult.Error(L10n.str(R.string.server_responded_code_x, result.code))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                coroutineContext.ensureActive()
+                PhotoDownloadResult.Error(e.message ?: e::class.simpleName ?: L10n.str(R.string.unknown_error))
+            }
+        }
+
+    /** Headers an image loader needs to fetch photos of [connection] itself (see [onlinePhotoPath]). */
+    fun photoHeaders(connection: SyncConnection): Map<String, String> = mapOf(
+        "Authorization" to "Bearer ${connection.accessToken}",
+        APP_VERSION_HEADER to BuildConfig.VERSION_NAME
+    )
+
+    private suspend fun <T> onlineGet(connection: SyncConnection, path: String, serializer: DeserializationStrategy<T>): OnlineResult<T> =
+        withContext(AppDispatchers.io) {
+            try {
+                val result = request(connection, "GET", path, body = null)
+                when (result.code) {
+                    HttpURLConnection.HTTP_OK -> OnlineResult.Success(json.decodeFromString(serializer, result.body))
+                    HttpURLConnection.HTTP_NOT_FOUND, HttpURLConnection.HTTP_BAD_METHOD -> OnlineResult.NotFound
+                    else -> OnlineResult.Error(errorMessageFor(result), offline = false)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: java.io.IOException) {
+                coroutineContext.ensureActive()
+                OnlineResult.Error(e.message ?: e::class.simpleName ?: L10n.str(R.string.couldnt_connect_server), offline = true)
+            } catch (e: Exception) {
+                coroutineContext.ensureActive()
+                OnlineResult.Error(e.message ?: e::class.simpleName ?: L10n.str(R.string.unknown_error), offline = false)
+            }
+        }
 
     suspend fun pushShoppingItem(connection: SyncConnection, dto: ShoppingItemSyncDto): SyncPushResult<ShoppingItemSyncDto> =
         pushJson(connection, "PUT", "/sync/shopping/${dto.uid}", ShoppingItemSyncDto.serializer(), dto, ShoppingItemSyncDto.serializer())

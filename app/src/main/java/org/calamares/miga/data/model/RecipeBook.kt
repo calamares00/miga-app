@@ -21,8 +21,13 @@ data class RecipeBook(
     val description: String = "",
     val author: String = "",
     val coverColor: String? = null,
-    val coverEmoji: String? = null
+    val coverEmoji: String? = null,
+    /** Browsed on the server instead of downloaded (see RecipeBookEntity.isOnline). */
+    val isOnline: Boolean = false
 ) {
+    /** Recipes can be saved, moved or copied into it: not a pack nor an online book. */
+    val acceptsRecipes: Boolean get() = !isPack && !isOnline
+
     /**
      * Pack books are read-only: they cannot be renamed, get a new cover or have recipes added or
      * removed.
@@ -52,10 +57,15 @@ data class RecipeBookSummary(
     /** Shown on the cover (see RecipeBookEntity.author, coverColor and coverEmoji). */
     val author: String = "",
     val coverColor: String? = null,
-    val coverEmoji: String? = null
+    val coverEmoji: String? = null,
+    /** Browsed on the server (see RecipeBookEntity.isOnline); [recipeCount] is then the server's. */
+    val isOnline: Boolean = false
 ) {
     val isPack: Boolean get() = packId != null
     val isSynced: Boolean get() = syncConnectionId != null
+
+    /** Recipes can be saved, moved or copied into it: not a pack nor an online book. */
+    val acceptsRecipes: Boolean get() = !isPack && !isOnline
 }
 
 data class RecipeBookDraft(

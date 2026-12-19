@@ -207,7 +207,14 @@ data class ServerBookDto(
     /** This device syncs it. */
     val followed: Boolean = false,
     /** How many devices sync it. */
-    val devices: Int = 0
+    val devices: Int = 0,
+    /**
+     * The admin wants phones to browse this book on the server (/sync/online) rather than download
+     * it (miga-server 1.10.0): it is shown as an online book unless the user downloads it.
+     */
+    val onlineByDefault: Boolean = false,
+    /** [followed] only because this device follows new books: nobody chose it here (miga-server 1.10.0). */
+    val autoFollowed: Boolean = false
 )
 
 @Serializable

@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -43,6 +44,10 @@ import org.calamares.miga.ui.books.RecipeBooksViewModel
 import org.calamares.miga.ui.components.DocumentScreen
 import org.calamares.miga.ui.detail.RecipeDetailPager
 import org.calamares.miga.ui.detail.RecipeDetailViewModel
+import org.calamares.miga.ui.online.OnlineBookScreen
+import org.calamares.miga.ui.online.OnlineBookViewModel
+import org.calamares.miga.ui.online.OnlineRecipeSource
+import org.calamares.miga.data.sync.onlineRecipeId
 import org.calamares.miga.ui.dishsearch.DishSearchScreen
 import org.calamares.miga.ui.dishsearch.DishSearchViewModel
 import org.calamares.miga.ui.editor.RecipeEditorScreen
@@ -135,7 +140,8 @@ internal fun NavGraphBuilder.screens(
         GlobalSearchScreen(
             viewModel = viewModel,
             onRecipeClick = { navController.navigate(Destinations.detail(it)) },
-            onPolishRecipes = rememberPolishRecipes(navController, repository, settingsRepository)
+            onPolishRecipes = rememberPolishRecipes(navController, repository, settingsRepository),
+            onOnlineRecipeClick = { bookId, uid -> navController.navigate(Destinations.onlineRecipe(bookId, uid)) }
         )
     }
 
@@ -210,6 +216,24 @@ internal fun NavGraphBuilder.screens(
         arguments = listOf(navArgument(Destinations.ARG_BOOK_ID) { type = NavType.LongType })
     ) { backStackEntry ->
         val bookId = backStackEntry.arguments?.getLong(Destinations.ARG_BOOK_ID) ?: return@screen
+        // An online book is browsed on the server: its own screen.
+        val online by produceState<Boolean?>(null, bookId) { value = repository.books.getRecipeBookOnce(bookId)?.isOnline == true }
+        when (online) {
+            null -> return@screen
+            true -> {
+                val onlineViewModel: OnlineBookViewModel = viewModel(
+                    key = "online_book_$bookId",
+                    factory = viewModelFactory { initializer { OnlineBookViewModel(repository, bookId, settingsRepository) } }
+                )
+                OnlineBookScreen(
+                    viewModel = onlineViewModel,
+                    onBack = { navController.popBackStack() },
+                    onRecipeClick = { uid -> navController.navigate(Destinations.onlineRecipe(bookId, uid)) }
+                )
+                return@screen
+            }
+            false -> Unit
+        }
         val viewModel: RecipeListViewModel = viewModel(
             key = "book_$bookId",
             factory = viewModelFactory { initializer { RecipeListViewModel(repository, bookId, settingsRepository) } }
@@ -324,6 +348,33 @@ internal fun NavGraphBuilder.screens(
                     popUpTo(Destinations.BULK_IMPORT_ROUTE) { inclusive = true }
                 }
             }
+        )
+    }
+
+    screen(
+        route = Destinations.ONLINE_RECIPE_ROUTE,
+        arguments = listOf(
+            navArgument(Destinations.ARG_BOOK_ID) { type = NavType.LongType },
+            navArgument(Destinations.ARG_RECIPE_UID) { type = NavType.StringType }
+        )
+    ) { backStackEntry ->
+        val bookId = backStackEntry.arguments?.getLong(Destinations.ARG_BOOK_ID) ?: return@screen
+        val uid = backStackEntry.arguments?.getString(Destinations.ARG_RECIPE_UID) ?: return@screen
+        val id = onlineRecipeId(uid)
+        RecipeDetailPager(
+            recipeIds = listOf(id),
+            initialRecipeId = id,
+            viewModelFor = {
+                viewModel(
+                    key = "online_detail_$uid",
+                    factory = viewModelFactory {
+                        initializer { RecipeDetailViewModel(repository, id, settingsRepository, OnlineRecipeSource(repository, bookId, uid, context)) }
+                    }
+                )
+            },
+            onBack = { navController.popBackStack() },
+            onEdit = {},
+            onOpenTips = { navController.navigate(Destinations.tips()) }
         )
     }
 

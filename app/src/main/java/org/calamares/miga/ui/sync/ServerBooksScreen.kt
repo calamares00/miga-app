@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.PhoneAndroid
@@ -39,6 +40,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -131,8 +135,9 @@ fun ServerBooksScreen(viewModel: ServerBooksViewModel, onBack: () -> Unit) {
                             val download = state.toDownload
                             Text(
                                 when {
-                                    viewModel.firstTime -> L10n.plural(R.plurals.server_books_download_n, download.size)
+                                    viewModel.firstTime && (download.isNotEmpty() || state.toOnline.isEmpty()) -> L10n.plural(R.plurals.server_books_download_n, download.size)
                                     download.isNotEmpty() -> L10n.str(R.string.server_books_save_download, download.size, size(download.sumOf { it.dto.bytes }))
+                                    state.freedBytes > 0 -> L10n.str(R.string.server_books_save_free, size(state.freedBytes))
                                     state.toRemove.isNotEmpty() -> L10n.str(R.string.server_books_save_remove, state.toRemove.size)
                                     else -> L10n.str(R.string.save)
                                 }
@@ -169,7 +174,14 @@ fun ServerBooksScreen(viewModel: ServerBooksViewModel, onBack: () -> Unit) {
                     HorizontalDivider()
                 }
                 items(state.books, key = { it.dto.uid }) { book ->
-                    ServerBookRow(book, chosen = book.dto.uid in state.chosen, size = size(book.dto.bytes)) { viewModel.toggle(book.dto.uid) }
+                    val chosen = book.dto.uid in state.chosen
+                    ServerBookRow(
+                        book,
+                        chosen = chosen,
+                        online = book.dto.uid in state.online,
+                        size = ::size,
+                        onModeChange = { online -> viewModel.setOnline(book.dto.uid, online) }
+                    ) { viewModel.toggle(book.dto.uid) }
                 }
             }
         }
@@ -215,44 +227,84 @@ private fun Notice(text: String, modifier: Modifier) {
 }
 
 @Composable
-private fun ServerBookRow(book: ServerBook, chosen: Boolean, size: String, onToggle: () -> Unit) {
+private fun ServerBookRow(
+    book: ServerBook,
+    chosen: Boolean,
+    online: Boolean,
+    size: (Long) -> String,
+    onModeChange: (Boolean) -> Unit,
+    onToggle: () -> Unit
+) {
     val dto = book.dto
-    ListItem(
-        onClick = onToggle,
-        leadingContent = {
-            Box(
-                Modifier.size(width = 44.dp, height = 58.dp).clip(RoundedCornerShape(6.dp)).background(Color(BookColor.of(dto.coverColor, dto.name).argb)),
-                contentAlignment = Alignment.Center
-            ) { BookSymbol(dto.coverEmoji, 26.dp) }
-        },
-        supportingContent = {
-            Column {
-                Text(L10n.str(R.string.server_books_size, recipesText(dto.recipeCount), size))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (book.onDevice) Icon(Icons.Filled.CloudDone, contentDescription = null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
+    Column {
+        ListItem(
+            onClick = onToggle,
+            leadingContent = {
+                Box(
+                    Modifier.size(width = 44.dp, height = 58.dp).clip(RoundedCornerShape(6.dp)).background(Color(BookColor.of(dto.coverColor, dto.name).argb)),
+                    contentAlignment = Alignment.Center
+                ) { BookSymbol(dto.coverEmoji, 26.dp) }
+            },
+            supportingContent = {
+                Column {
+                    Text(L10n.str(R.string.server_books_size, recipesText(dto.recipeCount), size(dto.bytes)))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (book.onDevice) {
+                            Icon(
+                                if (book.onlineHere) Icons.Filled.Cloud else Icons.Filled.CloudDone,
+                                contentDescription = null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        Text(
+                            listOfNotNull(
+                                when {
+                                    book.onlineHere -> L10n.str(R.string.server_books_online_here)
+                                    book.onDevice -> L10n.str(R.string.server_books_uses_x, size(book.localBytes))
+                                    else -> null
+                                },
+                                L10n.str(R.string.server_books_online_suggested).takeIf { dto.onlineByDefault && !book.onDevice },
+                                dto.createdBy?.let { L10n.str(R.string.server_books_created_by, it) }
+                            ).joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            },
+            trailingContent = { Checkbox(checked = chosen, onCheckedChange = { onToggle() }) }
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(dto.name, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                if (book.isNew) {
+                    Spacer(Modifier.width(8.dp))
                     Text(
-                        listOfNotNull(
-                            L10n.str(R.string.server_books_on_device).takeIf { book.onDevice },
-                            dto.createdBy?.let { L10n.str(R.string.server_books_created_by, it) }
-                        ).joinToString(" · "),
-                        style = MaterialTheme.typography.bodySmall
+                        L10n.str(R.string.server_books_new),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.tertiaryContainer)
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
                     )
                 }
             }
-        },
-        trailingContent = { Checkbox(checked = chosen, onCheckedChange = { onToggle() }) }
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(dto.name, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            if (book.isNew) {
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    L10n.str(R.string.server_books_new),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer,
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.tertiaryContainer)
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                )
+        }
+        // Where a ticked book lives: downloaded, or browsed on the server.
+        if (chosen) {
+            Column(Modifier.padding(start = 76.dp, end = 16.dp, bottom = 8.dp)) {
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    SegmentedButton(selected = !online, onClick = { onModeChange(false) }, shape = SegmentedButtonDefaults.itemShape(0, 2)) {
+                        Text(L10n.str(R.string.server_books_on_device), maxLines = 1)
+                    }
+                    SegmentedButton(selected = online, onClick = { onModeChange(true) }, shape = SegmentedButtonDefaults.itemShape(1, 2)) {
+                        Text(L10n.str(R.string.server_books_mode_server), maxLines = 1)
+                    }
+                }
+                if (online && book.downloaded && book.localBytes > 0) {
+                    Text(
+                        L10n.str(R.string.server_books_frees_x, size(book.localBytes)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
             }
         }
     }

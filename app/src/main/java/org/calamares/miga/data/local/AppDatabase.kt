@@ -8,6 +8,7 @@ import org.calamares.miga.data.local.dao.ContentDao
 import org.calamares.miga.data.local.dao.IngredientCatalogDao
 import org.calamares.miga.data.local.dao.IngredientCategoryDao
 import org.calamares.miga.data.local.dao.PendingSyncChangeDao
+import org.calamares.miga.data.local.dao.OnlineRecipeDao
 import org.calamares.miga.data.local.dao.RecipeBookDao
 import org.calamares.miga.data.local.dao.RecipeDao
 import org.calamares.miga.data.local.dao.ShoppingHistoryDao
@@ -26,6 +27,8 @@ import org.calamares.miga.data.local.entity.IngredientCatalogEntity
 import org.calamares.miga.data.local.entity.IngredientCategoryEntity
 import org.calamares.miga.data.local.entity.IngredientEntity
 import org.calamares.miga.data.local.entity.PendingSyncChangeEntity
+import org.calamares.miga.data.local.entity.OnlineRecipeEntity
+import org.calamares.miga.data.local.entity.OnlineRecipeMarkEntity
 import org.calamares.miga.data.local.entity.RecipeBookEntity
 import org.calamares.miga.data.local.entity.RecipeEntity
 import org.calamares.miga.data.local.entity.RecipePhotoEntity
@@ -67,7 +70,9 @@ import org.calamares.miga.data.local.dao.RecipeNoteDao
         RecipeNoteEntity::class,
         FollowedSourceEntity::class,
         SourcePostEntity::class,
-        SavedPostEntity::class
+        SavedPostEntity::class,
+        OnlineRecipeEntity::class,
+        OnlineRecipeMarkEntity::class
     ],
     // The schema of each version is exported to app/schemas by Room's Gradle plugin (see
     // app/build.gradle.kts) for the migration tests; a new version needs its JSON committed.
@@ -92,11 +97,12 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun contentDao(): ContentDao
     abstract fun recipeNoteDao(): RecipeNoteDao
     abstract fun followDao(): FollowDao
+    abstract fun onlineRecipeDao(): OnlineRecipeDao
 
     companion object {
         const val DATABASE_NAME = "recetario.db"
 
         /** Current schema version; a new one needs a migration in ALL_MIGRATIONS and its schema committed. */
-        const val VERSION = 29
+        const val VERSION = 30
     }
 }

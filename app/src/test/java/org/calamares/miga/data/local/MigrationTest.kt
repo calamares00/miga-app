@@ -111,6 +111,36 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun `29 to 30 keeps the books as downloaded and adds the online recipes`() {
+        helper.createDatabase(TEST_DB, 29).use { db ->
+            db.execSQL(
+                "INSERT INTO recipe_books (id, uid, name, coverPhotoUri, createdAt, updatedAt, isPinned, description, author) " +
+                    "VALUES (1, 'book-1', 'Casa', NULL, 1, 1, 0, '', '')"
+            )
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 30, true, MIGRATION_29_30)
+
+        db.query("SELECT name, isOnline, onlineRecipeCount FROM recipe_books WHERE id = 1").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals("Casa", cursor.getString(0))
+            assertEquals(0, cursor.getInt(1))
+            assertEquals(0, cursor.getInt(2))
+        }
+        db.execSQL("INSERT INTO online_recipes (uid, connectionId, bookUid, json, photosJson, openedAt) VALUES ('r1', 1, 'book-1', '{}', '[]', 5)")
+        db.execSQL("INSERT INTO online_recipe_marks (uid, bookUid, summaryJson, updatedAt) VALUES ('r1', 'book-1', '{}', 5)")
+        db.query("SELECT pinned FROM online_recipes WHERE uid = 'r1'").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals(0, cursor.getInt(0))
+        }
+        db.query("SELECT isFavorite, rating FROM online_recipe_marks WHERE uid = 'r1'").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals(0, cursor.getInt(0))
+            assertEquals(true, cursor.isNull(1))
+        }
+    }
+
     private companion object {
         const val TEST_DB = "migration-test.db"
     }

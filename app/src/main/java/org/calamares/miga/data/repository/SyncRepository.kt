@@ -81,6 +81,8 @@ class SyncRepository internal constructor(
      * for it is discarded.
      */
     suspend fun removeSyncConnection(id: Long) = db.withTransaction {
+        // Online books have nothing on this phone to keep: they leave with the connection.
+        recipeRepository.online.removeOnlineBooksOfConnection(id)
         recipeBookDao.clearSyncConnection(id)
         pendingSyncChangeDao.clearAllForConnection(id)
         syncConnectionDao.getOnce(id)?.let { syncConnectionDao.delete(it) }
@@ -143,7 +145,8 @@ class SyncRepository internal constructor(
      * connection's manual "Sync now" button.
      */
     suspend fun enqueueFullConnectionResync(connectionId: Long) {
-        val books = recipeBookDao.findBySyncConnectionId(connectionId)
+        // Online books have no content here to upload.
+        val books = recipeBookDao.findBySyncConnectionId(connectionId).filter { !it.isOnline }
         if (books.isEmpty()) return
         db.withTransaction { books.forEach { enqueueBookResyncLocked(it.id, connectionId) } }
         onSyncChangeEnqueued(connectionId)
@@ -206,7 +209,10 @@ class SyncRepository internal constructor(
         if (unfollow) onSyncChangeEnqueued(connectionId)
     }
 
-    /** The local books synced with [connectionId], by uid. */
+    /** Whether a recipe with [uid] is on this phone (a photo of one that is not is not downloaded). */
+    suspend fun hasLocalRecipe(uid: String): Boolean = recipeDao.findByUid(uid) != null
+
+    /** The local books synced with [connectionId], by uid (online books included). */
     suspend fun syncedBooks(connectionId: Long): Map<String, Long> =
         recipeBookDao.findBySyncConnectionId(connectionId).associate { it.uid to it.id }
 
@@ -440,6 +446,8 @@ class SyncRepository internal constructor(
         }
 
         val recipeId = if (existing == null) {
+            // A favourite or rating given while its book was browsed on the server comes along.
+            val mark = db.onlineRecipeDao().getMark(dto.uid)?.also { db.onlineRecipeDao().deleteMark(it.uid) }
             recipeDao.insertRecipe(
                 RecipeEntity(
                     uid = dto.uid,
@@ -452,11 +460,11 @@ class SyncRepository internal constructor(
                     servings = dto.servings,
                     notes = dto.notes,
                     source = dto.source,
-                    isFavorite = false, // personal: never taken from the server
+                    isFavorite = mark?.isFavorite == true, // personal: never taken from the server
                     timesCooked = 0,
                     createdAt = dto.updatedAt,
                     updatedAt = dto.updatedAt,
-                    rating = null, // personal: never taken from the server
+                    rating = mark?.rating, // personal: never taken from the server
                     origin = dto.origin,
                     originCountry = RecipeOrigin.normalizeCountry(dto.originCountry),
                     healthColor = remoteHealth?.let { healthLevel(it.colorLevel) },

@@ -1,5 +1,18 @@
 package org.calamares.miga.ui.search
 
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.mapLatest
+import org.calamares.miga.data.sync.OnlinePhotoSize
+import org.calamares.miga.data.sync.OnlineQuery
+import org.calamares.miga.data.sync.OnlineResult
+import org.calamares.miga.data.sync.SyncClient
+import org.calamares.miga.data.sync.onlinePhotoPath
+import org.calamares.miga.data.sync.toOnlineQuery
+import org.calamares.miga.data.sync.toSummary
+
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
 import org.calamares.miga.data.health.withHealthDefaults
@@ -34,6 +47,16 @@ data class SearchResult(
     val difficultyLabel: String,
     /** The user's allergens this recipe has, for a warning (Settings > Health). */
     val warnAllergens: List<Allergen> = emptyList()
+)
+
+/** A recipe of an online book found by the search (see [GlobalSearchViewModel.onlineHits]). */
+data class OnlineSearchHit(
+    val bookId: Long,
+    val uid: String,
+    val result: SearchResult,
+    /** Address and headers of its thumbnail. */
+    val photoUrl: String?,
+    val photoHeaders: Map<String, String>
 )
 
 data class GlobalSearchUiState(
@@ -130,6 +153,42 @@ class GlobalSearchViewModel(
         viewModelScope.launch { settingsRepository.deleteSavedFilter(saved.name) }
     }
 
+    // --- Online books (miga-server 1.10.0) ---
+
+    /**
+     * The search also looks in the online books, on their servers, when there is text to search
+     * (the search tab only). Without a connection there are simply no online results.
+     */
+    @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
+    val onlineHits: StateFlow<List<OnlineSearchHit>> = if (initialOnlyFavorites || initialFilter != null) {
+        MutableStateFlow(emptyList())
+    } else {
+        _filter.debounce(ONLINE_SEARCH_DEBOUNCE_MILLIS).map { it.toOnlineQuery() }.distinctUntilChanged()
+            .mapLatest { query -> if (query == null) emptyList() else searchOnline(query) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
+
+    private suspend fun searchOnline(query: OnlineQuery): List<OnlineSearchHit> {
+        val warnings = settingsRepository.observeHealthPrefs().first().listWarnings
+        return repository.sync.observeSyncConnections().first().flatMap { connection ->
+            val books = repository.online.onlineBooks(connection.id)
+            if (books.isEmpty()) return@flatMap emptyList()
+            val page = SyncClient.fetchOnlineRecipes(connection, null, query.copy(books = books.keys), 0, ONLINE_SEARCH_LIMIT)
+            val rows = (page as? OnlineResult.Success)?.value?.recipes.orEmpty()
+            val headers = SyncClient.photoHeaders(connection)
+            rows.mapNotNull { row ->
+                val book = books[row.bookUid] ?: return@mapNotNull null
+                val url = row.coverPhotoUid?.let { connection.serverUrl + onlinePhotoPath(row.uid, it, OnlinePhotoSize.THUMBNAIL, row.coverPhotoVersion) }
+                val summary = row.toSummary(url, isFavorite = false, warnAbout = warnings)
+                OnlineSearchHit(
+                    book.id, row.uid,
+                    SearchResult(summary.id, row.name, book.name, url, summary.difficulty.label, summary.warnAllergens),
+                    url, headers
+                )
+            }
+        }
+    }
+
     // --- What can I cook with what I have ---
 
     private val _pantryMode = MutableStateFlow(false)
@@ -215,6 +274,10 @@ class GlobalSearchViewModel(
         }
     }
 }
+
+private const val ONLINE_SEARCH_DEBOUNCE_MILLIS = 500L
+/** Online results shown per server: the first ones by name; the book itself lists them all. */
+private const val ONLINE_SEARCH_LIMIT = 30
 
 private fun Recipe.toSearchResult() = SearchResult(
     recipeId = id,

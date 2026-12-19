@@ -580,7 +580,7 @@ fun SettingsSectionScreen(
     pendingCollectionImport?.let { collection ->
         ImportRecipesDialog(
             collection = collection,
-            books = books.filter { !it.isPack }.map { it.id to it.name },
+            books = books.filter { it.acceptsRecipes }.map { it.id to it.name },
             initialTarget = null,
             onConfirm = { target ->
                 pendingCollectionImport = null

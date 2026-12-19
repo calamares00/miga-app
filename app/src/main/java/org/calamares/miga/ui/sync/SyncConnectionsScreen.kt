@@ -58,6 +58,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Card
+import android.text.format.Formatter
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,6 +92,9 @@ fun SyncConnectionsScreen(viewModel: SyncConnectionsViewModel, onBack: () -> Uni
     val message by viewModel.message.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val serverBooks by viewModel.serverBooks.collectAsStateWithLifecycle()
+    val onlineOffers by viewModel.onlineOffers.collectAsStateWithLifecycle()
+    // After every sync (the connection changes) the offers to keep books online are read again.
+    LaunchedEffect(connections, serverBooks) { if (serverBooks == null) viewModel.loadOnlineOffers(context, connections) }
     serverBooks?.let { (connectionId, firstTime) ->
         val booksViewModel = viewModel(key = "server-books-$connectionId-$firstTime") {
             ServerBooksViewModel(viewModel.repository, connectionId, firstTime, context)
@@ -184,6 +190,30 @@ fun SyncConnectionsScreen(viewModel: SyncConnectionsViewModel, onBack: () -> Uni
                                 TextButton(onClick = { viewModel.editDeviceName(connection) }, contentPadding = PaddingValues(0.dp)) {
                                     Icon(Icons.Filled.Badge, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Text(L10n.str(R.string.my_name), modifier = Modifier.padding(start = 6.dp))
+                                }
+                            }
+                            onlineOffers[connection.id]?.let { offer ->
+                                val freed = Formatter.formatShortFileSize(context, offer.bytes)
+                                Card(
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                                ) {
+                                    Column(Modifier.padding(12.dp)) {
+                                        Text(L10n.str(R.string.online_offer_title), style = MaterialTheme.typography.titleSmall)
+                                        Text(
+                                            L10n.str(R.string.online_offer_body, offer.names.joinToString(", "), freed),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            modifier = Modifier.padding(top = 4.dp)
+                                        )
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+                                            TextButton(onClick = { viewModel.acceptOnlineOffer(context, connection.id, freed) }) {
+                                                Text(L10n.str(R.string.online_offer_accept))
+                                            }
+                                            TextButton(onClick = { viewModel.declineOnlineOffer(context, connection.id) }) {
+                                                Text(L10n.str(R.string.not_now))
+                                            }
+                                        }
+                                    }
                                 }
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {

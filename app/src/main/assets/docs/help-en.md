@@ -181,6 +181,8 @@ Short tips to cook better: techniques, storing and freezing, using leftovers, su
 
 To share books and shopping lists with your family with full editing, connect Miga to a server you host yourself (miga-server). In **Manage connections** you add the server and namespace, and invite others with a QR code. Your data only goes to your server.
 
+- **On this phone or on the server**: in **Server books**, each ticked book can be **On this phone** (downloaded whole) or **On the server** (it only takes its cover). A book on the server shows in your library with ☁️: you search it, filter it and open its recipes when connected. You can save them to your book, mark them as favourites, rate them or **download them to use offline**; the last ones you open also stay on the phone.
+
 ## 📦 Recipe packs
 
 - **Explore catalogue**: books ready to install. A pack is installed as one more book; its recipes cannot be edited, but you can select them and copy them to one of your books.

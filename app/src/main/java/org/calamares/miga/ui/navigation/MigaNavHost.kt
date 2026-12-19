@@ -243,7 +243,7 @@ fun MigaNavHost(initialRoute: String? = null) {
         val books by remember { repository.books.observeRecipeBooks() }.collectAsStateWithLifecycle(initialValue = emptyList())
         SharedRecipeLinkDialog(
             link = link,
-            books = books.filterNot { it.isPack },
+            books = books.filter { it.acceptsRecipes },
             // A video or reel can also be kept in Favourites to cook it later.
             onSave = if (social != null) ({
                 RecipeLinkIntents.consume()
@@ -277,7 +277,7 @@ fun MigaNavHost(initialRoute: String? = null) {
     LaunchedEffect(newRecipeRequested) {
         if (newRecipeRequested) {
             AppShortcuts.consume()
-            val book = repository.books.getAllRecipeBooksOnce().filterNot { it.isPack }.let { own ->
+            val book = repository.books.getAllRecipeBooksOnce().filter { it.acceptsRecipes }.let { own ->
                 own.firstOrNull { it.isPinned } ?: own.firstOrNull()
             }
             navController.navigate(Destinations.BOOKS_ROUTE) {

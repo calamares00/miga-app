@@ -181,6 +181,8 @@ Trucos cortos para cocinar mejor: técnicas, conservar y congelar, aprovechar so
 
 Para compartir libros y listas de la compra en familia con edición completa, conecta Miga a un servidor que alojes tú (miga-server). En **Gestionar conexiones** añades el servidor y el namespace, e invitas a otros con un código QR. Los datos van solo a tu servidor.
 
+- **En el móvil o en el servidor**: en **Libros del servidor**, cada libro marcado puede estar **En el móvil** (se descarga entero) o **En el servidor** (solo ocupa su portada). Un libro en el servidor sale en tu biblioteca con ☁️: lo buscas, lo filtras y abres sus recetas con conexión. Puedes guardarlas en tu libro, marcarlas como favoritas, valorarlas o **descargarlas para usarlas sin conexión**; las últimas que abras también se quedan en el móvil.
+
 ## 📦 Packs de recetas
 
 - **Explorar catálogo**: libros listos para instalar. Un pack se instala como un libro más; sus recetas no se pueden editar, pero puedes seleccionarlas y copiarlas a uno de tus libros.

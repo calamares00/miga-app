@@ -72,7 +72,9 @@ fun RecipeCard(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onToggleFavorite: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** What to load for the photo instead of [RecipeSummary.coverPhotoUri] (an online recipe's request). */
+    photoModel: Any? = null
 ) {
     Card(
         modifier = modifier
@@ -106,7 +108,7 @@ fun RecipeCard(
                 ) {
                     if (recipe.coverPhotoUri != null) {
                         AsyncImage(
-                            model = recipe.coverPhotoUri,
+                            model = photoModel ?: recipe.coverPhotoUri,
                             contentDescription = recipe.name,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize().recipePhotoFrame()
