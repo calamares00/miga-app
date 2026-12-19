@@ -1,0 +1,2 @@
+Novedades de la versión 1.1.21:
+• Los libros sincronizados con tu servidor se descargan de nuevo una vez al actualizar, para traer los consejos y las preguntas frecuentes de recetas que el servidor ya tenía y no se veían en el móvil.

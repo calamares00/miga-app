@@ -1,0 +1,2 @@
+What's new in version 1.1.21:
+• Books synced with your server download again once after updating, to bring the tips and frequently asked questions of recipes the server already had but the phone did not show.
