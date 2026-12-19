@@ -153,7 +153,9 @@ fun RecipeDetailScreen(
     var showShareSheet by remember { mutableStateOf(false) }
     var showTipsSheet by remember { mutableStateOf(false) }
     val savedTips by viewModel.savedTips.collectAsStateWithLifecycle()
-    val recipeTips = remember(recipe) { recipe?.let { tipsForRecipe(it, CookingTips.all(context)) }.orEmpty() }
+    // The recipe's own tips, when it has them, instead of the bundled ones that fit it.
+    val ownTips = remember(recipe) { recipe?.let(::ownCookingTips).orEmpty() }
+    val recipeTips = remember(recipe, ownTips) { ownTips.ifEmpty { recipe?.let { tipsForRecipe(it, CookingTips.all(context)) }.orEmpty() } }
     val scrollState = rememberScrollState()
     val density = LocalDensity.current
     /**
@@ -376,7 +378,11 @@ fun RecipeDetailScreen(
                     RecipeTipsContent(
                         tips = recipeTips,
                         saved = savedTips,
-                        onSavedChange = viewModel::setTipSaved,
+                        onSavedChange = { id, saved ->
+                            viewModel.setTipSaved(id, saved)
+                            // An own tip saved goes to the tips library, as an imported one.
+                            if (saved) ownTips.firstOrNull { it.id == id }?.let { tip -> recipe?.let { viewModel.addOwnTipToLibrary(tip, it) } }
+                        },
                         onSeeAll = { showTipsSheet = false; onOpenTips() }
                     )
                 }
@@ -750,7 +756,7 @@ private fun RecipeDetailContent(
             RecipeJournalSection(notes = recipe.journal, actions = journalActions)
 
             // More information
-            if (recipe.utensils.isNotEmpty() || recipe.tags.isNotEmpty() || recipe.notes.isNotBlank() || recipe.source.isNotBlank()) {
+            if (recipe.utensils.isNotEmpty() || recipe.tags.isNotEmpty() || recipe.notes.isNotBlank() || recipe.source.isNotBlank() || recipe.faq.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (recipe.utensils.isNotEmpty()) {
                         Section(title = L10n.str(R.string.utensils)) {
@@ -761,6 +767,9 @@ private fun RecipeDetailContent(
                     }
                     if (recipe.notes.isNotBlank()) {
                         Section(title = L10n.str(R.string.notes)) { FormattedText(recipe.notes, style = MaterialTheme.typography.bodyLarge) }
+                    }
+                    if (recipe.faq.isNotEmpty()) {
+                        Section(title = L10n.str(R.string.recipe_faq_title)) { RecipeFaqList(recipe.faq) }
                     }
                     if (recipe.source.isNotBlank()) {
                         Section(title = L10n.str(R.string.source)) { SourceLine(recipe.source) }

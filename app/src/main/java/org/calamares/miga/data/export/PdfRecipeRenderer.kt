@@ -273,6 +273,20 @@ object PdfRecipeRenderer {
             items += Item.Text(L10n.str(R.string.notes), paints.header, 18f)
             items += Item.Text(richSpanned(recipe.notes), paints.body, 4f)
         }
+        if (recipe.tips.isNotEmpty()) {
+            items += Item.Text(L10n.str(R.string.editor_recipe_tips), paints.header, 18f)
+            recipe.tips.forEach { tip ->
+                items += Item.Text(tip.title, paints.subHeader, 8f)
+                if (tip.body.isNotBlank()) items += Item.Text(richSpanned(tip.body), paints.body, 2f)
+            }
+        }
+        if (recipe.faq.isNotEmpty()) {
+            items += Item.Text(L10n.str(R.string.recipe_faq_title), paints.header, 18f)
+            recipe.faq.forEach { item ->
+                items += Item.Text(item.question, paints.subHeader, 8f)
+                items += Item.Text(richSpanned(item.answer), paints.body, 2f)
+            }
+        }
         if (recipe.source.isNotBlank()) {
             items += Item.Text(L10n.str(R.string.source) + ": " + SourceText.plain(recipe.source), paints.body, 10f)
         }

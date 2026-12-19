@@ -5,6 +5,8 @@ import org.calamares.miga.data.model.Difficulty
 import org.calamares.miga.data.model.Ingredient
 import org.calamares.miga.data.model.IngredientGroup
 import org.calamares.miga.data.model.Recipe
+import org.calamares.miga.data.model.RecipeFaq
+import org.calamares.miga.data.model.RecipeTip
 import org.calamares.miga.data.model.StepGroup
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -77,6 +79,70 @@ class RecipePolishTest {
              "stepGroups": [{"name": null, "instructions": ["Uno.", "Dos."]}]}
         """.trimIndent()
         assertEquals(9, decodeAiJson(PolishedRecipeDto.serializer(), answer).toPolished(long).ingredientGroups.single().ingredients.size)
+    }
+
+    @Test
+    fun `section titles read as ingredients may become group names`() {
+        val sections = recipe.copy(
+            ingredientGroups = listOf(IngredientGroup(null, listOf(
+                Ingredient("harina", 100.0, "g"), Ingredient("agua", 50.0, "ml"), Ingredient("cobertura", null, null),
+                Ingredient("nata", 200.0, "ml"), Ingredient("para decorar:", null, null), Ingredient("cerezas", 6.0, null)
+            )))
+        )
+        val answer = """
+            {"name": "Tartaletas", "ingredientGroups": [{"name": null, "ingredients": [{"name": "harina", "quantity": 100, "unit": "g"}, {"name": "agua", "quantity": 50, "unit": "ml"}]},
+             {"name": "Para la cobertura", "ingredients": [{"name": "nata", "quantity": 200, "unit": "ml"}]},
+             {"name": "Para decorar", "ingredients": [{"name": "cerezas", "quantity": 6}]}],
+             "stepGroups": [{"name": null, "instructions": ["Uno.", "Dos."]}]}
+        """.trimIndent()
+        val polished = decodeAiJson(PolishedRecipeDto.serializer(), answer).toPolished(sections)
+        assertEquals(listOf(null, "Para la cobertura", "Para decorar"), polished.ingredientGroups.map { it.name })
+    }
+
+    @Test
+    fun `repeated ingredients may go to the part of the dish they are for`() {
+        val repeated = recipe.copy(
+            ingredientGroups = listOf(IngredientGroup(null, listOf(
+                Ingredient("pollo", 600.0, "g"), Ingredient("sal", 1.0, "cucharadita"), Ingredient("cebolla", 1.0, null), Ingredient("sal", 1.0, "cucharadita")
+            )))
+        )
+        val answer = """
+            {"name": "Pollo tikka masala", "ingredientGroups": [{"name": "Para el marinado", "ingredients": [{"name": "pollo", "quantity": 600, "unit": "g"}, {"name": "sal", "quantity": 1, "unit": "cucharadita"}]},
+             {"name": "Para la salsa", "ingredients": [{"name": "cebolla", "quantity": 1}, {"name": "sal", "quantity": 1, "unit": "cucharadita"}]}],
+             "stepGroups": [{"name": null, "instructions": ["Uno.", "Dos."]}]}
+        """.trimIndent()
+        val polished = decodeAiJson(PolishedRecipeDto.serializer(), answer).toPolished(repeated)
+        assertEquals(listOf(2, 2), polished.ingredientGroups.map { it.ingredients.size })
+    }
+
+    @Test
+    fun `tips and questions are read, with a known category, and times only fill what is missing`() {
+        val answer = """
+            {"name": "Croquetas", "ingredientGroups": [{"name": null, "ingredients": [{"name": "pollo", "quantity": 600, "unit": "g"}, {"name": "cebolla", "quantity": 1}]}],
+             "stepGroups": [{"name": null, "instructions": ["Uno.", "Dos."]}],
+             "tips": [{"category": "preserving", "title": "Congélalas rebozadas", "body": "Fríelas sin descongelar."}, {"category": "OTHER", "title": " ", "body": "Panko para más crujiente."}],
+             "faq": [{"question": "¿Se pueden hacer al horno?", "answer": "Sí, a 180 °C."}, {"question": "¿Vacía?", "answer": " "}],
+             "prepTimeMinutes": 20, "cookTimeMinutes": 15}
+        """.trimIndent()
+        val polished = decodeAiJson(PolishedRecipeDto.serializer(), answer).toPolished(recipe.copy(prepTimeMinutes = 10, cookTimeMinutes = null))
+        assertEquals(listOf(RecipeTip("Congélalas rebozadas", "Fríelas sin descongelar.", "PRESERVING"), RecipeTip("Panko para más crujiente.", "", "KITCHEN")), polished.tips)
+        assertEquals(listOf(RecipeFaq("¿Se pueden hacer al horno?", "Sí, a 180 °C.")), polished.faq)
+        assertNull(polished.prepTimeMinutes)
+        assertEquals(15, polished.cookTimeMinutes)
+    }
+
+    @Test
+    fun `an answer without the recipe's tips keeps them`() {
+        val tips = listOf(RecipeTip("Reposar", "Deja reposar la masa.", "BAKING"))
+        val answer = """{"name": "Croquetas", "ingredientGroups": [{"name": null, "ingredients": [{"name": "pollo", "quantity": 600, "unit": "g"}, {"name": "cebolla", "quantity": 1}]}], "stepGroups": [{"name": null, "instructions": ["Uno.", "Dos."]}]}"""
+        assertEquals(tips, decodeAiJson(PolishedRecipeDto.serializer(), answer).toPolished(recipe.copy(tips = tips)).tips)
+    }
+
+    @Test
+    fun `the source goes after the recipe, only when there is one`() {
+        assertEquals(false, buildPolishPrompt(recipe).contains("What the source says"))
+        val prompt = buildPolishPrompt(recipe, "Se pueden congelar.")
+        assertEquals(true, prompt.endsWith("What the source says:\nSe pueden congelar."))
     }
 
     @Test

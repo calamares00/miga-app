@@ -1,5 +1,9 @@
 package org.calamares.miga.ui.detail
 
+import org.calamares.miga.data.tips.ImportedTip
+import org.calamares.miga.data.tips.CookingTip
+import org.calamares.miga.data.polish.PolishSource
+import org.calamares.miga.data.polish.withPolish
 import org.calamares.miga.data.ai.recipeIngredientsText
 import org.calamares.miga.data.ai.recipeStepsText
 import org.calamares.miga.data.repository.copyRecipeToBook
@@ -109,6 +113,15 @@ class RecipeDetailViewModel(
 
     fun setTipSaved(id: String, saved: Boolean) {
         viewModelScope.launch { settingsRepository.setTipSaved(id, saved) }
+    }
+
+    /** Adds one of the recipe's own tips to the tips library, as an imported tip. */
+    fun addOwnTipToLibrary(tip: CookingTip, recipe: Recipe) {
+        viewModelScope.launch {
+            settingsRepository.addImportedTip(
+                ImportedTip.create(tip.category.name, tip.title, tip.body, emptyList(), recipe.source.ifBlank { recipe.name })
+            )
+        }
     }
 
     val recipeBooks: StateFlow<List<RecipeBookSummary>> = repository.books.observeRecipeBooks()
@@ -326,10 +339,12 @@ class RecipeDetailViewModel(
                     }
                 }
             ) {
+                // The source is read again to complete what the recipe lacks (tips, questions, times).
+                val source = PolishSource.read(current.source)
                 settingsRepository.runAi<RecipePolishResult>(
                     errorOf = { (it as? RecipePolishResult.Error)?.reason },
                     error = { RecipePolishResult.Error(it) }
-                ) { ai -> ai.polishRecipe(current) }
+                ) { ai -> ai.polishRecipe(current, source) }
             }
         }
     }
@@ -360,13 +375,7 @@ class RecipeDetailViewModel(
             val polished = ready.polished
             val categories = repository.observeCategories().first().map { it.name }
             repository.saveRecipe(
-                current.toDraft().copy(
-                    name = polished.name,
-                    categoryName = categoryAfterRename(current, polished.name, categories),
-                    notes = polished.notes,
-                    ingredientGroups = polished.ingredientGroups,
-                    stepGroups = polished.stepGroups
-                )
+                current.toDraft().withPolish(polished).copy(categoryName = categoryAfterRename(current, polished.name, categories))
             )
             onApplied()
         }

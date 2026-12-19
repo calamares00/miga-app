@@ -1,5 +1,7 @@
 package org.calamares.miga.data.sync
 
+import org.calamares.miga.data.model.RecipeFaq
+import org.calamares.miga.data.model.RecipeTip
 import org.calamares.miga.data.export.IngredientGroupDto
 import org.calamares.miga.data.export.StepGroupDto
 import kotlinx.serialization.Serializable
@@ -34,8 +36,14 @@ data class BookSyncDto(
     val coverEmoji: String? = null
 )
 
-/** Recipe schema this app version syncs (see [RecipeSyncDto.schema]): 2 adds the origin, 3 the health rating and nutrition. */
-const val RECIPE_SYNC_SCHEMA = 3
+/**
+ * Recipe schema this app version syncs (see [RecipeSyncDto.schema]): 2 adds the origin, 3 the
+ * health rating and nutrition, 4 the recipe's own tips and frequently asked questions.
+ */
+const val RECIPE_SYNC_SCHEMA = 4
+
+/** First schema with the recipe's tips and questions (miga-server 1.9.5). */
+const val TIPS_SYNC_SCHEMA = 4
 
 /** First schema with the origin (miga-server 0.3.0). */
 const val ORIGIN_SYNC_SCHEMA = 2
@@ -87,6 +95,9 @@ data class RecipeSyncDto(
      */
     val health: HealthSyncDto? = null,
     val nutrition: NutritionSyncDto? = null,
+    /** Schema 4: the recipe's own tips and frequently asked questions. */
+    val tips: List<RecipeTip> = emptyList(),
+    val faq: List<RecipeFaq> = emptyList(),
     val tags: List<String> = emptyList(),
     val utensils: List<String> = emptyList(),
     val updatedAt: Long,

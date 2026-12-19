@@ -2252,4 +2252,15 @@
     <string name="server_name_saved_x">"Ahora te ven como «%1$s»"</string>
     <string name="server_cant_store_names">"Este servidor todavía no guarda el nombre de cada móvil: hay que actualizarlo a miga-server 1.4.0 o posterior."</string>
     <string name="couldnt_save_name_x">"No se ha podido guardar el nombre: %1$s"</string>
+    <string name="editor_recipe_tips">"Consejos"</string>
+    <string name="editor_recipe_tips_hint">"Se muestran en la receta en lugar de los consejos generales de la app."</string>
+    <string name="editor_tip_title">"Título del consejo"</string>
+    <string name="editor_tip_body">"Consejo"</string>
+    <string name="editor_add_tip">"Añadir consejo"</string>
+    <string name="editor_remove_tip">"Quitar consejo"</string>
+    <string name="recipe_faq_title">"Preguntas frecuentes"</string>
+    <string name="editor_faq_question">"Pregunta"</string>
+    <string name="editor_faq_answer">"Respuesta"</string>
+    <string name="editor_add_question">"Añadir pregunta"</string>
+    <string name="editor_remove_question">"Quitar pregunta"</string>
 </resources>

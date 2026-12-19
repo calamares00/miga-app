@@ -1,5 +1,7 @@
 package org.calamares.miga.data.repository
 
+import org.calamares.miga.data.sync.TIPS_SYNC_SCHEMA
+import org.calamares.miga.data.model.RecipeExtrasJson
 import org.calamares.miga.data.model.HealthFingerprint
 import org.calamares.miga.data.model.HealthColorLevel
 import org.calamares.miga.data.sync.NutritionSyncDto
@@ -286,6 +288,8 @@ class SyncRepository internal constructor(
             rating = null, // personal: never uploaded (see RecipeSyncDto)
             origin = recipe.origin,
             originCountry = recipe.originCountry,
+            tips = recipe.tips,
+            faq = recipe.faq,
             health = recipe.healthRating?.takeIf { it.fingerprint == fingerprint }
                 ?.let { HealthSyncDto(it.color.name, it.description, it.analyzedAt) },
             nutrition = recipe.nutritionInfo?.takeIf { it.fingerprint == fingerprint }
@@ -464,7 +468,9 @@ class SyncRepository internal constructor(
                     nutritionCarbsGrams = remoteNutrition?.carbsGrams,
                     nutritionFatGrams = remoteNutrition?.fatGrams,
                     nutritionFingerprint = remoteNutrition?.let { newFingerprint },
-                    nutritionAnalyzedAt = remoteNutrition?.analyzedAt
+                    nutritionAnalyzedAt = remoteNutrition?.analyzedAt,
+                    tipsJson = RecipeExtrasJson.encodeTips(dto.tips),
+                    faqJson = RecipeExtrasJson.encodeFaq(dto.faq)
                 )
             )
         } else {
@@ -498,7 +504,10 @@ class SyncRepository internal constructor(
                     nutritionCarbsGrams = remoteNutrition?.carbsGrams ?: if (keepHealth) existing.nutritionCarbsGrams else null,
                     nutritionFatGrams = remoteNutrition?.fatGrams ?: if (keepHealth) existing.nutritionFatGrams else null,
                     nutritionFingerprint = remoteNutrition?.let { newFingerprint } ?: if (keepHealth) existing.nutritionFingerprint else null,
-                    nutritionAnalyzedAt = remoteNutrition?.analyzedAt ?: if (keepHealth) existing.nutritionAnalyzedAt else null
+                    nutritionAnalyzedAt = remoteNutrition?.analyzedAt ?: if (keepHealth) existing.nutritionAnalyzedAt else null,
+                    // An older server does not keep them and returns none: keep what the device has.
+                    tipsJson = if (dto.schema >= TIPS_SYNC_SCHEMA) RecipeExtrasJson.encodeTips(dto.tips) else existing.tipsJson,
+                    faqJson = if (dto.schema >= TIPS_SYNC_SCHEMA) RecipeExtrasJson.encodeFaq(dto.faq) else existing.faqJson
                 )
             )
             existing.id

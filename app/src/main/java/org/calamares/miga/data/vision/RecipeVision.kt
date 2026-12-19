@@ -1,5 +1,7 @@
 package org.calamares.miga.data.vision
 
+import org.calamares.miga.data.model.RecipeFaq
+import org.calamares.miga.data.model.RecipeTip
 import kotlinx.serialization.Serializable
 import org.calamares.miga.L10n
 import org.calamares.miga.R
@@ -49,7 +51,10 @@ data class RecipeVisionResultDto(
     /** Set instead of a recipe when what was imported is a cooking tip (see TIP_INSTEAD_OF_RECIPE). */
     val tip: FoundTipDto? = null,
     /** Cooking tips given besides the recipe, useful beyond it (see TIP_INSTEAD_OF_RECIPE). */
-    val tips: List<FoundTipDto> = emptyList()
+    val tips: List<FoundTipDto> = emptyList(),
+    /** The recipe's own tips and frequently asked questions (see Recipe.tips), read from a web page. */
+    val recipeTips: List<RecipeTip> = emptyList(),
+    val faq: List<RecipeFaq> = emptyList()
 )
 
 /**

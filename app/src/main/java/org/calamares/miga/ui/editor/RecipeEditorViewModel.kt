@@ -1,5 +1,9 @@
 package org.calamares.miga.ui.editor
 
+import org.calamares.miga.data.model.cleanedFaq
+import org.calamares.miga.data.model.cleanedTips
+import org.calamares.miga.data.model.RecipeFaq
+import org.calamares.miga.data.model.RecipeTip
 import org.calamares.miga.data.polish.polishRecipe
 import org.calamares.miga.data.polish.PolishedRecipe
 import org.calamares.miga.data.polish.RecipePolishResult
@@ -114,6 +118,9 @@ class RecipeEditorViewModel(
     val ingredientGroups = mutableStateListOf<IngredientGroupUi>().apply { add(IngredientGroupUi()) }
     val stepGroups = mutableStateListOf<StepGroupUi>().apply { add(StepGroupUi()) }
     val selectedTags = mutableStateListOf<String>()
+    /** The recipe's own tips and frequently asked questions (see Recipe.tips). */
+    val tips = mutableStateListOf<RecipeTip>()
+    val faq = mutableStateListOf<RecipeFaq>()
     val selectedUtensils = mutableStateListOf<String>()
 
     val availableCategories: StateFlow<List<String>> = repository.observeCategories()
@@ -489,6 +496,8 @@ class RecipeEditorViewModel(
         selectedUtensils.clear(); selectedUtensils.addAll(recipe.utensils)
         origin = recipe.origin?.trim().orEmpty()
         originCountry = RecipeOrigin.normalizeCountry(recipe.originCountry) ?: RecipeOrigin.guessCountry(origin)
+        tips.clear(); tips.addAll(recipe.recipeTips.cleanedTips())
+        faq.clear(); faq.addAll(recipe.faq.cleanedFaq())
     }
 
     /** The form's recipe texts as a Recipe, for the assistant. */
@@ -497,7 +506,7 @@ class RecipeEditorViewModel(
         difficulty = difficulty, prepTimeMinutes = prepTimeMinutesText.toIntOrNull(), cookTimeMinutes = cookTimeMinutesText.toIntOrNull(),
         servings = servings, notes = notes, source = source, isFavorite = false, timesCooked = 0, createdAt = 0L, updatedAt = 0L,
         photos = emptyList(), ingredientGroups = ingredientGroups.map { it.toDomain() }, stepGroups = stepGroups.map { it.toDomain() },
-        tags = emptyList(), utensils = emptyList()
+        tags = emptyList(), utensils = emptyList(), tips = tips.toList(), faq = faq.toList()
     )
 
     private fun applyWebPolish(polished: PolishedRecipe) {
@@ -507,7 +516,11 @@ class RecipeEditorViewModel(
             categoryName = categoryName,
             notes = notes,
             ingredientGroups = ingredientGroups.map { it.toDomain() },
-            stepGroups = stepGroups.map { it.toDomain() }
+            stepGroups = stepGroups.map { it.toDomain() },
+            tips = tips.toList(),
+            faq = faq.toList(),
+            prepTimeMinutesText = prepTimeMinutesText,
+            cookTimeMinutesText = cookTimeMinutesText
         )
         filledByAi = true
         // A category guessed from a caption ("Hoy te enseño… ternera…") is guessed again from the
@@ -520,6 +533,10 @@ class RecipeEditorViewModel(
         notes = polished.notes
         ingredientGroups.clear(); ingredientGroups.addAll(polished.ingredientGroups.map { it.toUi() }.ifEmpty { listOf(IngredientGroupUi()) })
         stepGroups.clear(); stepGroups.addAll(polished.stepGroups.map { it.toUi() }.ifEmpty { listOf(StepGroupUi()) })
+        tips.clear(); tips.addAll(polished.tips)
+        faq.clear(); faq.addAll(polished.faq)
+        if (prepTimeMinutesText.isBlank()) polished.prepTimeMinutes?.let { prepTimeMinutesText = it.toString() }
+        if (cookTimeMinutesText.isBlank()) polished.cookTimeMinutes?.let { cookTimeMinutesText = it.toString() }
     }
 
     /** Puts back the texts as the web page had them. */
@@ -530,6 +547,10 @@ class RecipeEditorViewModel(
         notes = original.notes
         ingredientGroups.clear(); ingredientGroups.addAll(original.ingredientGroups.map { it.toUi() }.ifEmpty { listOf(IngredientGroupUi()) })
         stepGroups.clear(); stepGroups.addAll(original.stepGroups.map { it.toUi() }.ifEmpty { listOf(StepGroupUi()) })
+        tips.clear(); tips.addAll(original.tips)
+        faq.clear(); faq.addAll(original.faq)
+        prepTimeMinutesText = original.prepTimeMinutesText
+        cookTimeMinutesText = original.cookTimeMinutesText
         webPolish = null
         filledByAi = false
     }
@@ -557,6 +578,8 @@ class RecipeEditorViewModel(
                     origin = recipe.origin.orEmpty()
                     originCountry = recipe.originCountry
                     originCountryPicked = recipe.originCountry != null
+                    tips.clear(); tips.addAll(recipe.tips)
+                    faq.clear(); faq.addAll(recipe.faq)
                 }
                 isLoading = false
                 initialSnapshot = snapshot()
@@ -584,13 +607,23 @@ class RecipeEditorViewModel(
         tags = selectedTags.toList(),
         utensils = selectedUtensils.toList(),
         origin = origin,
-        originCountry = originCountry
+        originCountry = originCountry,
+        tips = tips.toList(),
+        faq = faq.toList()
     )
 
     /**
      * Checked when leaving the editor (back button or cancel icon) to warn before losing changes.
      */
     fun hasUnsavedChanges(): Boolean = initialSnapshot?.let { it != snapshot() } ?: false
+
+    // --- Tips and frequently asked questions ---
+    fun addTip() { tips.add(RecipeTip("")) }
+    fun updateTip(index: Int, tip: RecipeTip) { if (index in tips.indices) tips[index] = tip }
+    fun removeTip(index: Int) { if (index in tips.indices) tips.removeAt(index) }
+    fun addFaq() { faq.add(RecipeFaq("", "")) }
+    fun updateFaq(index: Int, item: RecipeFaq) { if (index in faq.indices) faq[index] = item }
+    fun removeFaq(index: Int) { if (index in faq.indices) faq.removeAt(index) }
 
     // --- Ingredients ---
     fun addIngredientRow(groupIndex: Int) {
@@ -801,7 +834,9 @@ class RecipeEditorViewModel(
                 tagNames = selectedTags.toList(),
                 utensilNames = selectedUtensils.toList(),
                 origin = origin.trim().ifEmpty { null },
-                originCountry = originCountry
+                originCountry = originCountry,
+                tips = tips.toList().cleanedTips(),
+                faq = faq.toList().cleanedFaq()
             )
             val id = repository.saveRecipe(draft)
             isSaving = false

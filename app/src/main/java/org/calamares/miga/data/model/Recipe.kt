@@ -33,7 +33,10 @@ data class Recipe(
     /** Dated personal notes, newest first (see RecipeNote). */
     val journal: List<RecipeNote> = emptyList(),
     /** Who shared this recipe with the user (see RecipeEntity.sharedBy). */
-    val sharedBy: String? = null
+    val sharedBy: String? = null,
+    /** Its own tips (shown instead of the bundled ones) and frequently asked questions. */
+    val tips: List<RecipeTip> = emptyList(),
+    val faq: List<RecipeFaq> = emptyList()
 ) {
     val totalTimeMinutes: Int?
         get() = if (prepTimeMinutes == null && cookTimeMinutes == null) {

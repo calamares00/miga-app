@@ -1,5 +1,7 @@
 package org.calamares.miga.ui.editor
 
+import org.calamares.miga.data.model.RecipeFaq
+import org.calamares.miga.data.model.RecipeTip
 import org.calamares.miga.data.model.StepGroup
 import org.calamares.miga.data.model.IngredientGroup
 import org.calamares.miga.data.vision.FoundTipDto
@@ -15,7 +17,11 @@ class WebPolish(
     val categoryName: String?,
     val notes: String,
     val ingredientGroups: List<IngredientGroup>,
-    val stepGroups: List<StepGroup>
+    val stepGroups: List<StepGroup>,
+    val tips: List<RecipeTip> = emptyList(),
+    val faq: List<RecipeFaq> = emptyList(),
+    val prepTimeMinutesText: String = "",
+    val cookTimeMinutesText: String = ""
 )
 
 sealed interface VisionState {
@@ -63,5 +69,7 @@ internal data class EditorSnapshot(
     val tags: List<String>,
     val utensils: List<String>,
     val origin: String = "",
-    val originCountry: String? = null
+    val originCountry: String? = null,
+    val tips: List<RecipeTip> = emptyList(),
+    val faq: List<RecipeFaq> = emptyList()
 )

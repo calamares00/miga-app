@@ -1,0 +1,4 @@
+What's new in version 1.1.18:
+• Recipes can have their own tips, shown instead of the general ones, and frequently asked questions.
+• Importing a recipe, from a website or with the assistant, keeps its tips, its questions and its ingredient sections ("For the sauce").
+• "Polish the recipe" checks the source (website, video or Instagram) to complete what is missing, moves the tips in the notes to their place and splits repeated ingredients into sections.

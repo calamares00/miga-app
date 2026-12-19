@@ -3,6 +3,7 @@ package org.calamares.miga.data.repository
 import org.calamares.miga.data.local.dao.RecipeCategoryLink
 import org.calamares.miga.data.local.TokenCipher
 import org.calamares.miga.data.local.entity.RecipeNoteEntity
+import org.calamares.miga.data.model.RecipeExtrasJson
 import org.calamares.miga.data.model.RecipeNote
 import org.calamares.miga.data.local.entity.CategoryEntity
 import org.calamares.miga.data.local.entity.IngredientCatalogEntity
@@ -101,6 +102,8 @@ fun RecipeWithDetails.toDomain(): Recipe {
         origin = recipe.origin,
         originCountry = recipe.originCountry,
         sharedBy = recipe.sharedBy,
+        tips = RecipeExtrasJson.decodeTips(recipe.tipsJson),
+        faq = RecipeExtrasJson.decodeFaq(recipe.faqJson),
         journal = journal.sortedWith(compareByDescending<RecipeNoteEntity> { it.createdAt }.thenByDescending { it.id })
             .map { RecipeNote(it.id, it.text, it.createdAt) }
     )

@@ -1,5 +1,9 @@
 package org.calamares.miga.ui.detail
 
+import org.calamares.miga.data.tips.TipCategory
+import org.calamares.miga.data.tips.CookingTip
+import org.calamares.miga.data.model.RecipeFaq
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.FlowRow
 import kotlinx.coroutines.launch
@@ -427,6 +431,30 @@ internal fun SourceLine(source: String) {
             }
         }) {
             Icon(Icons.Filled.ContentCopy, contentDescription = L10n.str(R.string.copy_source))
+        }
+    }
+}
+
+/** The recipe's own tips as cooking tips, to show them like the bundled ones (see TipCard). */
+internal fun ownCookingTips(recipe: Recipe): List<CookingTip> = recipe.tips.mapIndexed { index, tip ->
+    CookingTip(
+        id = "recipe-${recipe.uid}-$index",
+        category = runCatching { TipCategory.valueOf(tip.category) }.getOrDefault(TipCategory.KITCHEN),
+        title = tip.title,
+        body = tip.body,
+        keywords = emptyList()
+    )
+}
+
+/** Each frequently asked question in bold, with its answer under it. */
+@Composable
+internal fun RecipeFaqList(faq: List<RecipeFaq>) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        faq.forEach { item ->
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(item.question, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                FormattedText(item.answer, style = MaterialTheme.typography.bodyLarge)
+            }
         }
     }
 }

@@ -24,7 +24,10 @@ data class RecipeDraft(
     val origin: String? = null,
     val originCountry: String? = null,
     /** Only set by imports of shared books and recipes; editing keeps the stored value. */
-    val sharedBy: String? = null
+    val sharedBy: String? = null,
+    /** See Recipe.tips. */
+    val tips: List<RecipeTip> = emptyList(),
+    val faq: List<RecipeFaq> = emptyList()
 )
 
 fun Recipe.toDraft() = RecipeDraft(
@@ -46,7 +49,9 @@ fun Recipe.toDraft() = RecipeDraft(
     tagNames = tags,
     utensilNames = utensils,
     origin = origin,
-    originCountry = originCountry
+    originCountry = originCountry,
+    tips = tips,
+    faq = faq
 )
 
 fun emptyRecipeDraft(recipeBookId: Long) = RecipeDraft(

@@ -19,6 +19,8 @@ internal const val RECIPE_JSON_FORMAT = """{
   "origin": "place or cuisine it comes from (a country, region or city such as Mexico, Córdoba or Japan), only when the recipe or its source clearly says so or it is a well-known dish of that place; otherwise null",
   "originCountry": "ISO 3166-1 alpha-2 code of the origin's country (MX, ES, JP...) or null",
   "optionalIngredients": "rule: an ingredient the recipe says can be left out (optional, if you like, for garnish) has optional true, and that note is not written in its name",
+  "recipeTips": [ { "category": "TECHNIQUES" | "PRESERVING" | "LEFTOVERS" | "SUBSTITUTIONS" | "SAFETY" | "BAKING" | "TIME_SAVING" | "KITCHEN", "title": "a few words", "body": "the tip in 1 to 3 sentences" } ] - this recipe's own tips and tricks as the source gives them (how to keep, freeze, adapt or serve it, what to watch out for); [] when it gives none,
+  "faq": [ { "question": "string", "answer": "short answer" } ] - questions and answers about this recipe that the source gives (often "Frequently asked questions"); [] when it gives none; never invent tips or questions,
   "utensils": ["appliance or special equipment the recipe needs (oven, air fryer, food processor, pressure cooker...), named as the appliance itself in singular: never one of its parts or accessories (Thermomix, not its bowl or blade), its model, size or adjectives; never basics every kitchen has such as knife, scissors, pot, pan, bowl, tray, mould or fridge", ...]
 }"""
 
@@ -40,7 +42,7 @@ names some ingredients; a recipe has its ingredients and steps.
 When there is a recipe and the content also gives cooking tips that are useful beyond this recipe
 (how to peel prawns quickly, how to keep garlic from burning, how to store the leftovers), add to
 the recipe's JSON object "tips": [$TIP_JSON, ...] with at most 3 of them; advice that only matters
-for this recipe goes in its "notes" instead. Leave "tips" out when there are none."""
+for this recipe goes in its "recipeTips" instead. Leave "tips" out when there are none."""
 
 
 /** Language the AI must write in: the app's, "es" or "en". */
