@@ -105,7 +105,8 @@ fun RecipeVisionResultDto.matchedTo(known: KnownLabels): RecipeVisionResultDto {
     // category as one of them, then the kind of dish its name says ("Espaguetis con gambas" from
     // "Recetas de primeros platos" goes to Pastas), then the built-in category the source's means.
     val byDish by lazy { categoryByDish(name, ingredientGroups.flatMap { group -> group.ingredients.map { it.name } }, known) }
-    val category = parts.firstOrNull()?.let { source ->
+    // A source category that says nothing about the dish ("Plato principal") is not created.
+    val category = parts.firstOrNull()?.takeUnless { RecipeCategories.isGeneric(it) }?.let { source ->
         CatalogMatching.bestMatch(source, known.categories)
             ?: byDish
             ?: existing(RecipeCategories.builtInFor(source))

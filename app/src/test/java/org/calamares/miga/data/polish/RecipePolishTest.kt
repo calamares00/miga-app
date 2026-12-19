@@ -68,6 +68,29 @@ class RecipePolishTest {
     }
 
     @Test
+    fun `a long recipe may join a piece cut off from an ingredient`() {
+        val long = recipe.copy(
+            ingredientGroups = listOf(IngredientGroup(null, (1..9).map { Ingredient("ingrediente $it", 1.0, null) } + Ingredient("Thermomix", null, null)))
+        )
+        val answer = """
+            {"name": "Tortilla", "ingredientGroups": [{"name": null, "ingredients": [${(1..9).joinToString { "{\"name\": \"ingrediente $it\", \"quantity\": 1}" }}]}],
+             "stepGroups": [{"name": null, "instructions": ["Uno.", "Dos."]}]}
+        """.trimIndent()
+        assertEquals(9, decodeAiJson(PolishedRecipeDto.serializer(), answer).toPolished(long).ingredientGroups.single().ingredients.size)
+    }
+
+    @Test
+    fun `notes that only spoke of the import may end up empty`() {
+        val withNotes = recipe.copy(notes = "La página solo muestra los ingredientes.")
+        val answer = """
+            {"name": "Tortilla", "notes": "", "ingredientGroups": [{"name": null, "ingredients": [{"name": "patata", "quantity": 1, "unit": "kg"},
+             {"name": "huevo", "quantity": 6, "unit": null}]}],
+             "stepGroups": [{"name": null, "instructions": ["Uno.", "Dos."]}]}
+        """.trimIndent()
+        assertEquals("", decodeAiJson(PolishedRecipeDto.serializer(), answer).toPolished(withNotes).notes)
+    }
+
+    @Test
     fun `an optional note in the name becomes the flag`() {
         val answer = """
             {"name": "Tortilla", "ingredientGroups": [{"name": null, "ingredients": [{"name": "patata", "quantity": 1, "unit": "kg"},

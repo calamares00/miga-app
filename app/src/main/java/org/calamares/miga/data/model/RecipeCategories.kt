@@ -240,7 +240,7 @@ object RecipeCategories {
         "Mermeladas, encurtidos y conservas caseras", "Jams, pickles and home preserves",
         synonyms = listOf("conservas", "mermeladas", "encurtidos", "confituras", "conservas y mermeladas", "preserves", "jams", "pickles", "preserves and jams", "chutneys"),
         keywords = listOf(
-            "mermelada", "confitura", "encurtido", "encurtidos", "conserva", "en conserva", "escabeche casero", "jalea",
+            "mermelada", "confitura", "encurtido", "encurtidos", "encurtida", "encurtidas", "conserva", "en conserva", "escabeche casero", "jalea",
             "dulce de membrillo", "pickles", "pickled", "jam", "marmalade", "preserve", "preserves", "relish", "chucrut"
         )
     )
@@ -278,15 +278,18 @@ object RecipeCategories {
      * their recipes are filed one by one among every kind of dish.
      */
     private val GENERIC = setOf(
-        "platos principales", "principales", "plato principal", "segundos", "segundos platos", "platos", "comidas", "cenas",
+        "platos principales", "principales", "plato principal", "principal", "segundos", "segundos platos", "platos", "comidas", "cenas",
         "almuerzos", "otros", "otras", "varios", "varias", "sin categoria", "recetas", "mis recetas", "favoritas", "general",
-        "main dishes", "mains", "main courses", "main course", "dinners", "lunches", "other", "others", "misc", "miscellaneous",
+        "main dishes", "mains", "main", "main dish", "main courses", "main course", "dinners", "lunches", "other", "others", "misc", "miscellaneous",
         "recipes", "my recipes", "uncategorized", "uncategorised"
     )
 
     /** Categories for babies: their recipes are filed by dish and keep this as a tag. */
     private val BABY = listOf("papillas", "papillas infantiles", "papilla", "comida para bebes", "bebes", "cocina infantil", "baby food", "purees for babies", "weaning")
     fun babyTag(language: String) = if (language == "es") "bebés" else "baby"
+
+    /** A category name that says nothing about the kind of dish ("Plato principal", "Otros"). */
+    fun isGeneric(name: String): Boolean = normalize(name) in GENERIC
 
     fun names(language: String): List<String> = ALL.map { it.name(language) }
 

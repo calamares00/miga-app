@@ -1,0 +1,3 @@
+What's new in version 1.1.17:
+• "Improve recipe" cleans up books and websites better: it removes page references ("see p. 78") or "the previous recipe", leftovers of other recipes and import notes, fixes repeated or split ingredients and writes temperatures and speeds alike.
+• Importing from a website reads "1cs", "2 cp", "3-4 eggs" or "1/3 de calabacín" right, and no longer creates categories such as "Main course".
