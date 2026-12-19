@@ -2175,4 +2175,15 @@
     <string name="server_name_saved_x">"Others now see you as "%1$s""</string>
     <string name="server_cant_store_names">"This server does not keep each phone's name yet: it needs miga-server 1.4.0 or later."</string>
     <string name="couldnt_save_name_x">"Couldn't save the name: %1$s"</string>
+    <string name="editor_recipe_tips">"Tips"</string>
+    <string name="editor_recipe_tips_hint">"Shown on the recipe instead of the app's general tips."</string>
+    <string name="editor_tip_title">"Tip title"</string>
+    <string name="editor_tip_body">"Tip"</string>
+    <string name="editor_add_tip">"Add tip"</string>
+    <string name="editor_remove_tip">"Remove tip"</string>
+    <string name="recipe_faq_title">"Frequently asked questions"</string>
+    <string name="editor_faq_question">"Question"</string>
+    <string name="editor_faq_answer">"Answer"</string>
+    <string name="editor_add_question">"Add question"</string>
+    <string name="editor_remove_question">"Remove question"</string>
 </resources>

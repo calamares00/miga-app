@@ -70,5 +70,8 @@ data class RecipeEntity(
     /** ISO 3166-1 alpha-2 code of the origin's country ("MX", "ES"), for its flag; null when unknown. */
     val originCountry: String? = null,
     /** Who shared this recipe (alone or in a shared book); null for the user's own. Read-only. */
-    val sharedBy: String? = null
+    val sharedBy: String? = null,
+    /** The recipe's own tips and frequently asked questions (see RecipeExtrasJson); null when none. */
+    val tipsJson: String? = null,
+    val faqJson: String? = null
 )

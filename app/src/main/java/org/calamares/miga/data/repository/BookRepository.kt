@@ -1,5 +1,6 @@
 package org.calamares.miga.data.repository
 
+import org.calamares.miga.data.model.RecipeExtrasJson
 import kotlinx.coroutines.flow.combine
 import androidx.room.withTransaction
 import org.calamares.miga.L10n
@@ -347,7 +348,9 @@ class BookRepository internal constructor(
                         createdAt = now,
                         updatedAt = now,
                         origin = dto.origin,
-                        originCountry = RecipeOrigin.normalizeCountry(dto.originCountry)
+                        originCountry = RecipeOrigin.normalizeCountry(dto.originCountry),
+                        tipsJson = RecipeExtrasJson.encodeTips(dto.tips),
+                        faqJson = RecipeExtrasJson.encodeFaq(dto.faq)
                     )
                 )
             } else {
@@ -363,7 +366,9 @@ class BookRepository internal constructor(
                         source = dto.source,
                         updatedAt = now,
                         origin = dto.origin,
-                        originCountry = RecipeOrigin.normalizeCountry(dto.originCountry)
+                        originCountry = RecipeOrigin.normalizeCountry(dto.originCountry),
+                        tipsJson = RecipeExtrasJson.encodeTips(dto.tips),
+                        faqJson = RecipeExtrasJson.encodeFaq(dto.faq)
                     )
                 )
                 existingRecipe.id

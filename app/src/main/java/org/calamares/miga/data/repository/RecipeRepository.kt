@@ -8,6 +8,7 @@ import org.calamares.miga.data.content.CleanupProposal
 import org.calamares.miga.data.content.CleanupAction
 import org.calamares.miga.data.content.RecipeBrief
 import org.calamares.miga.data.content.RecipeTitleCleanup
+import org.calamares.miga.data.model.RecipeExtrasJson
 import org.calamares.miga.data.model.toDraft
 import org.calamares.miga.data.model.ContentItem
 import org.calamares.miga.data.model.ContentKind
@@ -225,7 +226,9 @@ class RecipeRepository(
                         updatedAt = now,
                         origin = draft.origin?.trim()?.ifEmpty { null },
                         originCountry = RecipeOrigin.normalizeCountry(draft.originCountry),
-                        sharedBy = draft.sharedBy
+                        sharedBy = draft.sharedBy,
+                        tipsJson = RecipeExtrasJson.encodeTips(draft.tips),
+                        faqJson = RecipeExtrasJson.encodeFaq(draft.faq)
                     )
                 )
             } else {
@@ -268,7 +271,9 @@ class RecipeRepository(
                         origin = draft.origin?.trim()?.ifEmpty { null },
                         originCountry = RecipeOrigin.normalizeCountry(draft.originCountry),
                         // Read-only for the user: only a newer shared copy changes it.
-                        sharedBy = draft.sharedBy ?: existing?.sharedBy
+                        sharedBy = draft.sharedBy ?: existing?.sharedBy,
+                        tipsJson = RecipeExtrasJson.encodeTips(draft.tips),
+                        faqJson = RecipeExtrasJson.encodeFaq(draft.faq)
                     )
                 )
                 draft.id

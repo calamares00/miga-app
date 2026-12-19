@@ -83,6 +83,9 @@ object SchemaOrgRecipe {
         if (ingredients.isEmpty() && stepGroups.isEmpty()) return null
         val prep = minutes(obj["prepTime"])
         val cook = minutes(obj["cookTime"])
+        // The page's tips, frequent questions and card notes, outside schema.org.
+        val description = text(obj["description"]).orEmpty()
+        val page = RecipePageTips.read(html, skip = description)
         val recipe = RecipeVisionResultDto(
             name = name,
             categoryName = strings(obj["recipeCategory"]).firstOrNull(),
@@ -90,11 +93,13 @@ object SchemaOrgRecipe {
             // Only a total time: better shown as cooking time than lost.
             cookTimeMinutes = cook ?: minutes(obj["totalTime"]).takeIf { prep == null },
             servings = servings(obj["recipeYield"]) ?: 4,
-            notes = text(obj["description"]).orEmpty(),
+            notes = listOf(description, page.notes).filter { it.isNotBlank() }.joinToString("\n\n"),
             source = pageUrl,
             ingredientGroups = ingredientGroups,
             stepGroups = stepGroups,
-            origin = strings(obj["recipeCuisine"]).firstOrNull()
+            origin = strings(obj["recipeCuisine"]).firstOrNull(),
+            recipeTips = page.tips,
+            faq = page.faq
         )
         return SchemaRecipe(recipe, imageUrl(obj["image"], pageUrl))
     }

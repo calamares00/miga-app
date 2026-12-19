@@ -1,5 +1,7 @@
 package org.calamares.miga.data.vision
 
+import org.calamares.miga.data.model.cleanedFaq
+import org.calamares.miga.data.model.cleanedTips
 import org.calamares.miga.data.model.splitOptionalMarker
 import org.calamares.miga.L10n
 import org.calamares.miga.data.ai.KnownLabels
@@ -55,7 +57,9 @@ fun RecipeVisionResultDto.toRecipeDraft(bookId: Long): RecipeDraft {
         tagNames = (tags + categoryParts.drop(1)).distinct(),
         utensilNames = KitchenEquipment.clean(utensils, if (L10n.locale().language == "es") "es" else "en"),
         origin = origin?.trim()?.ifEmpty { null },
-        originCountry = RecipeOrigin.normalizeCountry(originCountry) ?: origin?.let(RecipeOrigin::guessCountry)
+        originCountry = RecipeOrigin.normalizeCountry(originCountry) ?: origin?.let(RecipeOrigin::guessCountry),
+        tips = recipeTips.cleanedTips(),
+        faq = faq.cleanedFaq()
     )
 }
 
@@ -89,7 +93,9 @@ fun List<RecipeVisionResultDto>.mergedIntoOne(): RecipeVisionResultDto {
         utensils = flatMap { it.utensils }.distinctBy { it.trim().lowercase() },
         origin = firstNotNullOfOrNull { it.origin?.takeIf { origin -> origin.isNotBlank() } },
         originCountry = firstNotNullOfOrNull { it.originCountry?.takeIf { code -> code.isNotBlank() } },
-        dishPhotos = flatMap { it.dishPhotos }.take(3)
+        dishPhotos = flatMap { it.dishPhotos }.take(3),
+        recipeTips = flatMap { it.recipeTips },
+        faq = flatMap { it.faq }
     )
 }
 

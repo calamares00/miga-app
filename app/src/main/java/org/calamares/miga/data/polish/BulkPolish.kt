@@ -103,12 +103,7 @@ object BulkPolish {
         // The recipe as it is now: it may have been edited while the list was being improved.
         val current = repository.observeRecipe(recipeId).first() ?: return
         repository.saveRecipe(
-            current.toDraft().copy(
-                name = ready.polished.name,
-                notes = ready.polished.notes,
-                ingredientGroups = ready.polished.ingredientGroups,
-                stepGroups = ready.polished.stepGroups
-            )
+            current.toDraft().withPolish(ready.polished)
         )
         setState(recipeId, BulkPolishState.Applied)
     }
@@ -143,10 +138,11 @@ object BulkPolish {
                     status(next.recipe.name)
                     setState(next.recipe.id, BulkPolishState.Working)
                     val result = try {
+                        val source = PolishSource.read(next.recipe.source)
                         settings.runAi<RecipePolishResult>(
                             errorOf = { (it as? RecipePolishResult.Error)?.reason },
                             error = { RecipePolishResult.Error(it) }
-                        ) { ai -> ai.polishRecipe(next.recipe) } ?: RecipePolishResult.Error(L10n.str(R.string.ai_no_provider))
+                        ) { ai -> ai.polishRecipe(next.recipe, source) } ?: RecipePolishResult.Error(L10n.str(R.string.ai_no_provider))
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {

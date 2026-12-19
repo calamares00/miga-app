@@ -2,6 +2,8 @@ package org.calamares.miga.data.export
 
 import kotlinx.serialization.Serializable
 import org.calamares.miga.data.model.BookDetails
+import org.calamares.miga.data.model.RecipeFaq
+import org.calamares.miga.data.model.RecipeTip
 import org.calamares.miga.data.model.TemplateItem
 
 /**
@@ -105,7 +107,10 @@ data class RecipeExportDto(
     /** Last change (epoch ms); a shared book only overwrites a recipe that is older here. */
     val updatedAt: Long? = null,
     /** Who shared it ("Your name" of whoever sent the file or link); see RecipeEntity.sharedBy. */
-    val sharedBy: String? = null
+    val sharedBy: String? = null,
+    /** The recipe's own tips and frequently asked questions (absent in older files). */
+    val tips: List<RecipeTip> = emptyList(),
+    val faq: List<RecipeFaq> = emptyList()
 )
 
 @Serializable

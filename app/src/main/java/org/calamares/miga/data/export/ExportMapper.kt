@@ -1,5 +1,7 @@
 package org.calamares.miga.data.export
 
+import org.calamares.miga.data.model.cleanedFaq
+import org.calamares.miga.data.model.cleanedTips
 import org.calamares.miga.data.model.Difficulty
 import org.calamares.miga.data.model.Ingredient
 import org.calamares.miga.data.model.IngredientGroup
@@ -38,7 +40,9 @@ fun Recipe.toExportDto() = RecipeExportDto(
     originCountry = originCountry,
     journal = journal.map { JournalNoteDto(it.text, it.createdAt) },
     updatedAt = updatedAt,
-    sharedBy = sharedBy
+    sharedBy = sharedBy,
+    tips = tips,
+    faq = faq
 )
 
 /**
@@ -68,5 +72,7 @@ fun RecipeExportDto.toDraft(recipeBookId: Long, photos: List<RecipePhoto> = empt
     utensilNames = utensils,
     origin = origin,
     originCountry = RecipeOrigin.normalizeCountry(originCountry),
-    sharedBy = sharedBy?.trim()?.take(60)?.ifEmpty { null }
+    sharedBy = sharedBy?.trim()?.take(60)?.ifEmpty { null },
+    tips = tips.cleanedTips(),
+    faq = faq.cleanedFaq()
 )

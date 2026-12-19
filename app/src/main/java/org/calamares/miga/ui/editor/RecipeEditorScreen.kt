@@ -368,6 +368,8 @@ fun RecipeEditorScreen(
                 photoCredit?.let { credit ->
                     Text(PhotoCredit.plain(credit), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                TipsEditor(viewModel.tips, viewModel::updateTip, viewModel::removeTip, viewModel::addTip)
+                FaqEditor(viewModel.faq, viewModel::updateFaq, viewModel::removeFaq, viewModel::addFaq)
                 OutlinedTextField(
                     value = viewModel.source,
                     onValueChange = { viewModel.source = it },

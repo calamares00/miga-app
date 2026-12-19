@@ -1,3 +1,4 @@
 Novedades de la versión 1.1.18:
-• Al importar una receta de una web se conservan sus apartados de ingredientes («Para el marinado», «Para la salsa»), en vez de juntarlos en una sola lista con ingredientes repetidos.
-• «Mejorar receta» separa en apartados los ingredientes que se repiten porque se usan en partes distintas del plato.
+• Las recetas pueden tener sus propios consejos, que se ven en lugar de los generales, y preguntas frecuentes.
+• Al importar una receta, de una web o con el asistente, se guardan sus consejos, sus preguntas y sus apartados de ingredientes («Para la salsa»).
+• «Mejorar receta» consulta la fuente (web, vídeo o Instagram) para completar lo que falte, pasa a su sitio los consejos que estaban en las notas y separa en apartados los ingredientes repetidos.

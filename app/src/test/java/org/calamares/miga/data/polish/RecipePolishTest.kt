@@ -5,6 +5,8 @@ import org.calamares.miga.data.model.Difficulty
 import org.calamares.miga.data.model.Ingredient
 import org.calamares.miga.data.model.IngredientGroup
 import org.calamares.miga.data.model.Recipe
+import org.calamares.miga.data.model.RecipeFaq
+import org.calamares.miga.data.model.RecipeTip
 import org.calamares.miga.data.model.StepGroup
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -111,6 +113,36 @@ class RecipePolishTest {
         """.trimIndent()
         val polished = decodeAiJson(PolishedRecipeDto.serializer(), answer).toPolished(repeated)
         assertEquals(listOf(2, 2), polished.ingredientGroups.map { it.ingredients.size })
+    }
+
+    @Test
+    fun `tips and questions are read, with a known category, and times only fill what is missing`() {
+        val answer = """
+            {"name": "Croquetas", "ingredientGroups": [{"name": null, "ingredients": [{"name": "pollo", "quantity": 600, "unit": "g"}, {"name": "cebolla", "quantity": 1}]}],
+             "stepGroups": [{"name": null, "instructions": ["Uno.", "Dos."]}],
+             "tips": [{"category": "preserving", "title": "Congélalas rebozadas", "body": "Fríelas sin descongelar."}, {"category": "OTHER", "title": " ", "body": "Panko para más crujiente."}],
+             "faq": [{"question": "¿Se pueden hacer al horno?", "answer": "Sí, a 180 °C."}, {"question": "¿Vacía?", "answer": " "}],
+             "prepTimeMinutes": 20, "cookTimeMinutes": 15}
+        """.trimIndent()
+        val polished = decodeAiJson(PolishedRecipeDto.serializer(), answer).toPolished(recipe.copy(prepTimeMinutes = 10, cookTimeMinutes = null))
+        assertEquals(listOf(RecipeTip("Congélalas rebozadas", "Fríelas sin descongelar.", "PRESERVING"), RecipeTip("Panko para más crujiente.", "", "KITCHEN")), polished.tips)
+        assertEquals(listOf(RecipeFaq("¿Se pueden hacer al horno?", "Sí, a 180 °C.")), polished.faq)
+        assertNull(polished.prepTimeMinutes)
+        assertEquals(15, polished.cookTimeMinutes)
+    }
+
+    @Test
+    fun `an answer without the recipe's tips keeps them`() {
+        val tips = listOf(RecipeTip("Reposar", "Deja reposar la masa.", "BAKING"))
+        val answer = """{"name": "Croquetas", "ingredientGroups": [{"name": null, "ingredients": [{"name": "pollo", "quantity": 600, "unit": "g"}, {"name": "cebolla", "quantity": 1}]}], "stepGroups": [{"name": null, "instructions": ["Uno.", "Dos."]}]}"""
+        assertEquals(tips, decodeAiJson(PolishedRecipeDto.serializer(), answer).toPolished(recipe.copy(tips = tips)).tips)
+    }
+
+    @Test
+    fun `the source goes after the recipe, only when there is one`() {
+        assertEquals(false, buildPolishPrompt(recipe).contains("What the source says"))
+        val prompt = buildPolishPrompt(recipe, "Se pueden congelar.")
+        assertEquals(true, prompt.endsWith("What the source says:\nSe pueden congelar."))
     }
 
     @Test
