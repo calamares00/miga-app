@@ -3,8 +3,8 @@
 
 For each locale folder it replaces the icon (icon.png), the feature graphic (featureGraphic.png)
 and the phone screenshots (phoneScreenshots/*.png, in file name order) with the files in the repo,
-then commits the edit (nothing changes on Play if any step fails). Texts, the app and the release notes are not touched. Reads the service
-account JSON from PLAY_SERVICE_ACCOUNT_JSON.
+then commits the edit (nothing changes on Play if any step fails). Texts, the app and the release
+notes are not touched. Reads the service account JSON from PLAY_SERVICE_ACCOUNT_JSON.
 
   play_listing_images.py --package org.calamares.miga [--only icon,phoneScreenshots] [--dry-run]
 """
@@ -38,7 +38,12 @@ def call(session, method, url, **kwargs):
             break
         time.sleep(5 * (attempt + 1))
     if response.status_code >= 400:
-        fail(f"Google Play answered {response.status_code} to {method} {url.split('/applications/')[-1]}: {response.text[:800]}")
+        try:
+            detail = response.json()["error"]["message"]
+        except (ValueError, KeyError, TypeError):
+            detail = response.text[:800]
+        # Only the message: the log masks lines that look like the JSON of the secret.
+        fail(f"Google Play answered {response.status_code} to {method} {url.split('/applications/')[-1]}: {detail}")
     return response.json() if response.text else {}
 
 
