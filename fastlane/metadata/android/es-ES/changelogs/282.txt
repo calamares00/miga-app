@@ -1,0 +1,2 @@
+Novedades de la versión 1.2.1:
+• Mover una receta a otro libro ahora también se sincroniza con el servidor. Si moviste alguna antes, ábrela, pulsa Editar y Guardar para que se suba.

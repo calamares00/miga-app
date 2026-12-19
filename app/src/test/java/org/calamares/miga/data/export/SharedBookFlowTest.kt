@@ -189,7 +189,7 @@ class SharedBookFlowTest {
         val mine = receiver.recipeBookDao().insert(RecipeBookEntity(uid = "mine", name = "Mías", coverPhotoUri = null, createdAt = 0L))
         // Saving into a pack is blocked too, so the recipe is put there directly, as a pack install does.
         val recipeId = repo.saveRecipe(recipe("p1", "Arroz negro", 1000).toDraft(mine))
-        receiver.recipeDao().updateRecipeBook(recipeId, pack)
+        receiver.recipeDao().updateRecipeBook(recipeId, pack, 0L)
 
         repo.moveRecipeToBook(recipeId, mine)
         assertEquals(pack, repo.observeRecipe(recipeId).first()!!.recipeBookId)
