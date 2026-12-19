@@ -80,6 +80,40 @@ class RecipePolishTest {
     }
 
     @Test
+    fun `section titles read as ingredients may become group names`() {
+        val sections = recipe.copy(
+            ingredientGroups = listOf(IngredientGroup(null, listOf(
+                Ingredient("harina", 100.0, "g"), Ingredient("agua", 50.0, "ml"), Ingredient("cobertura", null, null),
+                Ingredient("nata", 200.0, "ml"), Ingredient("para decorar:", null, null), Ingredient("cerezas", 6.0, null)
+            )))
+        )
+        val answer = """
+            {"name": "Tartaletas", "ingredientGroups": [{"name": null, "ingredients": [{"name": "harina", "quantity": 100, "unit": "g"}, {"name": "agua", "quantity": 50, "unit": "ml"}]},
+             {"name": "Para la cobertura", "ingredients": [{"name": "nata", "quantity": 200, "unit": "ml"}]},
+             {"name": "Para decorar", "ingredients": [{"name": "cerezas", "quantity": 6}]}],
+             "stepGroups": [{"name": null, "instructions": ["Uno.", "Dos."]}]}
+        """.trimIndent()
+        val polished = decodeAiJson(PolishedRecipeDto.serializer(), answer).toPolished(sections)
+        assertEquals(listOf(null, "Para la cobertura", "Para decorar"), polished.ingredientGroups.map { it.name })
+    }
+
+    @Test
+    fun `repeated ingredients may go to the part of the dish they are for`() {
+        val repeated = recipe.copy(
+            ingredientGroups = listOf(IngredientGroup(null, listOf(
+                Ingredient("pollo", 600.0, "g"), Ingredient("sal", 1.0, "cucharadita"), Ingredient("cebolla", 1.0, null), Ingredient("sal", 1.0, "cucharadita")
+            )))
+        )
+        val answer = """
+            {"name": "Pollo tikka masala", "ingredientGroups": [{"name": "Para el marinado", "ingredients": [{"name": "pollo", "quantity": 600, "unit": "g"}, {"name": "sal", "quantity": 1, "unit": "cucharadita"}]},
+             {"name": "Para la salsa", "ingredients": [{"name": "cebolla", "quantity": 1}, {"name": "sal", "quantity": 1, "unit": "cucharadita"}]}],
+             "stepGroups": [{"name": null, "instructions": ["Uno.", "Dos."]}]}
+        """.trimIndent()
+        val polished = decodeAiJson(PolishedRecipeDto.serializer(), answer).toPolished(repeated)
+        assertEquals(listOf(2, 2), polished.ingredientGroups.map { it.ingredients.size })
+    }
+
+    @Test
     fun `notes that only spoke of the import may end up empty`() {
         val withNotes = recipe.copy(notes = "La página solo muestra los ingredientes.")
         val answer = """

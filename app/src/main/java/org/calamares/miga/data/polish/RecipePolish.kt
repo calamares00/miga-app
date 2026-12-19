@@ -91,7 +91,15 @@ internal fun PolishedRecipeDto.toPolished(original: Recipe): PolishedRecipe {
         )
     }.filter { it.instructions.isNotEmpty() }
 
-    val originalIngredients = original.ingredientGroups.sumOf { it.ingredients.size }
+    // A section title read as an ingredient ("cherry topping", no quantity) may become a group's name.
+    val groupNames = ingredients.mapNotNull { it.name?.lowercase() }
+    val originalIngredients = original.ingredientGroups.sumOf { group ->
+        group.ingredients.count { ingredient ->
+            val title = ingredient.quantity == null && ingredient.unit == null &&
+                ingredient.name.trim().trimEnd(':').lowercase().let { name -> name.isNotEmpty() && groupNames.any { it.contains(name) } }
+            !title
+        }
+    }
     val originalSteps = original.stepGroups.sumOf { it.instructions.size }
     // Joining a piece cut off from the ingredient before it may lose one ingredient in ten.
     check(ingredients.sumOf { it.ingredients.size } >= originalIngredients - originalIngredients / 10) {
@@ -163,10 +171,15 @@ internal fun buildPolishPrompt(recipe: Recipe): String {
           any value.
 
         Ingredients:
-        - Keep every ingredient and its group, in the same order; never drop one. Only two
+        - Keep every ingredient and its group, in the same order; never drop one. Only these
           changes are allowed: split one that names two ingredients ("sal y pimienta" → "sal",
-          "pimienta"), and join to the ingredient before it a piece that was clearly cut off from
-          it ("pastilla de caldo de carne" followed by "Thermomix").
+          "pimienta"), join to the ingredient before it a piece that was clearly cut off from
+          it ("pastilla de caldo de carne" followed by "Thermomix"), turn an "ingredient" that is
+          really a section title ("para la salsa:") into the name of the group after it, and,
+          when one group repeats an ingredient because it is used in different parts of the dish
+          (the marinade and the sauce, the dough and the filling), give each part its own group
+          named after it as the steps say ("Para la salsa"), keeping the order; never merge the
+          repeated ones.
         - Name: the ingredient alone, in lower case (except proper nouns), spelled correctly, with
           its preparation after it when there is one ("onion, finely chopped"); no quantity or unit
           in the name, and no word repeated from the unit ("5 ramitas de ramitas de perejil" →
