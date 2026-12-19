@@ -3,8 +3,8 @@
 
 For each locale folder it replaces the icon (icon.png), the feature graphic (featureGraphic.png)
 and the phone screenshots (phoneScreenshots/*.png, in file name order) with the files in the repo,
-then commits the edit. Texts, the app and the release notes are not touched. Reads the service
-account JSON from PLAY_SERVICE_ACCOUNT_JSON.
+then commits the edit (nothing changes on Play if any step fails). Texts, the app and the release
+notes are not touched. Reads the service account JSON from PLAY_SERVICE_ACCOUNT_JSON.
 
   play_listing_images.py --package org.calamares.miga [--only icon,phoneScreenshots] [--dry-run]
 """
@@ -12,6 +12,7 @@ import argparse
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 from google.auth.transport.requests import AuthorizedSession
@@ -30,9 +31,19 @@ def fail(message):
 
 
 def call(session, method, url, **kwargs):
-    response = session.request(method, url, **kwargs)
+    # Google Play answers 500/503 now and then: retry those a few times before giving up.
+    for attempt in range(5):
+        response = session.request(method, url, **kwargs)
+        if response.status_code < 500:
+            break
+        time.sleep(5 * (attempt + 1))
     if response.status_code >= 400:
-        fail(f"Google Play answered {response.status_code} to {method} {url.split('/applications/')[-1]}: {response.text[:800]}")
+        try:
+            detail = response.json()["error"]["message"]
+        except (ValueError, KeyError, TypeError):
+            detail = response.text[:800]
+        # Only the message: the log masks lines that look like the JSON of the secret.
+        fail(f"Google Play answered {response.status_code} to {method} {url.split('/applications/')[-1]}: {detail}")
     return response.json() if response.text else {}
 
 
@@ -76,7 +87,10 @@ def main():
     edit = call(session, "POST", f"{API}/{args.package}/edits")["id"]
     for locale, image_type, files in plan:
         path = f"{args.package}/edits/{edit}/listings/{locale}/{image_type}"
-        call(session, "DELETE", f"{API}/{path}")
+        # The icon and the feature graphic hold one image: uploading replaces it. Deleting them
+        # first fails for the default language, where they are required.
+        if image_type == "phoneScreenshots":
+            call(session, "DELETE", f"{API}/{path}")
         for file in files:
             call(session, "POST", f"{UPLOAD}/{path}", params={"uploadType": "media"},
                  data=file.read_bytes(), headers={"Content-Type": "image/png"})
