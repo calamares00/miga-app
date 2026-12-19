@@ -48,3 +48,6 @@
 -keepclassmembers class * implements androidx.glance.appwidget.action.ActionCallback {
     public <init>();
 }
+
+# Play In-App Review (review-ktx) refers to a Play services annotation that is not on the classpath.
+-dontwarn com.google.android.gms.common.annotation.NoNullnessRewrite

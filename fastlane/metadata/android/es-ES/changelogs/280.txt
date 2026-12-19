@@ -1,0 +1,5 @@
+Novedades de la versión 1.1.22:
+• Al pulsar «Terminar» en el modo cocina la receta cuenta como cocinada y sale en Estadísticas.
+• De vez en cuando, tras cocinar, Google Play te pedirá que valores Miga. ¡Nos ayuda mucho!
+• Las recetas y listas compartidas como texto llevan un enlace para descargar Miga.
+• Los libros sincronizados se descargan de nuevo una vez para traer los consejos y preguntas frecuentes que faltaban.
