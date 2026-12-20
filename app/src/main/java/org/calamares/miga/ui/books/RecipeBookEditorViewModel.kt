@@ -58,6 +58,11 @@ class RecipeBookEditorViewModel(
     /** Book installed from a pack (see RecipeBook.isPack): read-only, no Save, only uninstall. */
     var isPack by mutableStateOf(false)
         private set
+    /** Synced book the server's admin locked (see RecipeBook.readOnly): no Save, only leave or stop syncing. */
+    var isReadOnly by mutableStateOf(false)
+        private set
+    /** Its name and details cannot be changed here. */
+    val isLocked: Boolean get() = isPack || isReadOnly
 
     /**
      * Sync connection this book belongs to; null for a local book. Unlike a pack it stays fully
@@ -79,6 +84,7 @@ class RecipeBookEditorViewModel(
                 repository.books.observeRecipeBook(bookId).first()?.let { book ->
                     load(book)
                     isPack = book.isPack
+                    isReadOnly = book.readOnly
                     syncConnectionId = book.syncConnectionId
                 }
                 recipePhotos = repository.getRecipesForBookOnce(bookId).flatMap { recipe -> recipe.photos.map { it.uri } }.distinct()
@@ -109,7 +115,7 @@ class RecipeBookEditorViewModel(
     }
 
     fun save(onSaved: () -> Unit) {
-        if (isPack) return
+        if (isLocked) return
         if (name.isBlank()) {
             nameError = true
             return
@@ -172,6 +178,8 @@ class RecipeBookEditorViewModel(
         viewModelScope.launch {
             repository.sync.unlinkBookFromSyncConnection(bookId)
             syncConnectionId = null
+            // A local book is the user's own again: editable.
+            isReadOnly = false
         }
     }
 
@@ -181,7 +189,8 @@ class RecipeBookEditorViewModel(
             isSyncingNow = true
             syncNowError = null
             repository.sync.resetSyncCursor(connectionId) // manual repair: download everything again to recover lost photos
-            repository.sync.enqueueFullBookResync(bookId, connectionId)
+            // A locked book only downloads: the server refuses its changes.
+            if (!isReadOnly) repository.sync.enqueueFullBookResync(bookId, connectionId)
             when (val outcome = syncEngine.syncConnection(context, connectionId)) {
                 is SyncOutcome.Error -> syncNowError = outcome.reason
                 is SyncOutcome.Success -> repository.books.observeRecipeBook(bookId).first()?.let { book ->

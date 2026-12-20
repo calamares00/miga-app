@@ -141,6 +141,26 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun `30 to 31 keeps every book editable until the server says otherwise`() {
+        helper.createDatabase(TEST_DB, 30).use { db ->
+            db.execSQL(
+                "INSERT INTO recipe_books (id, uid, name, coverPhotoUri, createdAt, updatedAt, isPinned, description, author, isOnline, onlineRecipeCount) " +
+                    "VALUES (1, 'book-1', 'Casa', NULL, 1, 1, 0, '', '', 1, 12)"
+            )
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 31, true, MIGRATION_30_31)
+
+        db.query("SELECT name, isOnline, onlineRecipeCount, readOnly FROM recipe_books WHERE id = 1").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals("Casa", cursor.getString(0))
+            assertEquals(1, cursor.getInt(1))
+            assertEquals(12, cursor.getInt(2))
+            assertEquals(0, cursor.getInt(3))
+        }
+    }
+
     private companion object {
         const val TEST_DB = "migration-test.db"
     }

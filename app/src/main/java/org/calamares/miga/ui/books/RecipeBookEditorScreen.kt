@@ -139,7 +139,7 @@ fun RecipeBookEditorScreen(
                                 Icon(Icons.Filled.Delete, contentDescription = L10n.str(R.string.delete_book), tint = MaterialTheme.colorScheme.error)
                             }
                         }
-                        TextButton(onClick = { viewModel.save(onSaved) }) { Text(L10n.str(R.string.save)) }
+                        if (!viewModel.isReadOnly) TextButton(onClick = { viewModel.save(onSaved) }) { Text(L10n.str(R.string.save)) }
                     }
                 }
             )
@@ -168,11 +168,11 @@ fun RecipeBookEditorScreen(
                 coverColor = viewModel.coverColor,
                 coverEmoji = viewModel.coverEmoji,
                 modifier = Modifier.align(Alignment.CenterHorizontally),
-                onClick = if (viewModel.isPack) null else {
+                onClick = if (viewModel.isLocked) null else {
                     { if (viewModel.coverPhotoUri != null) editingExistingCover = true else showPhotoSourceSheet = true }
                 }
             )
-            if (!viewModel.isPack) {
+            if (!viewModel.isLocked) {
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
@@ -211,7 +211,7 @@ fun RecipeBookEditorScreen(
                 placeholder = { Text(L10n.str(R.string.e_g_grandma_desserts)) },
                 isError = viewModel.nameError,
                 supportingText = { if (viewModel.nameError) Text(L10n.str(R.string.name_required)) },
-                readOnly = viewModel.isPack,
+                readOnly = viewModel.isLocked,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth().focusRequester(nameFocus)
@@ -224,7 +224,7 @@ fun RecipeBookEditorScreen(
                 }
             }
 
-            if (!viewModel.isPack) {
+            if (!viewModel.isLocked) {
                 OutlinedTextField(
                     value = viewModel.author,
                     onValueChange = { viewModel.author = it.take(BookDetails.MAX_AUTHOR) },
@@ -263,6 +263,13 @@ fun RecipeBookEditorScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else if (viewModel.isEditing) {
+                if (viewModel.isReadOnly) {
+                    Text(
+                        L10n.str(R.string.read_only_book_notice),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 val connectionId = viewModel.syncConnectionId
                 val connectionLabel = availableSyncConnections.firstOrNull { it.id == connectionId }?.label
                 if (connectionId == null) {

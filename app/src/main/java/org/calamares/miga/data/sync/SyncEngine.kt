@@ -70,6 +70,7 @@ class SyncEngine(private val repository: RecipeRepository) {
         }
 
         refreshOnlineBooks(context, connection)
+        refreshIdentity(context, connection)
 
         var pushed = 0
         for (change in repository.sync.getPendingSyncChanges(connectionId)) {
@@ -141,6 +142,9 @@ class SyncEngine(private val repository: RecipeRepository) {
                 applyBookCoverIfPresent(context, connection, book.id, dto.toBookSyncDto())
             }
         }
+        // Which books the admin locked for this phone (miga-server 1.12.0), downloaded or not.
+        repository.sync.applyBookEditable(connection.id, catalog.books.associate { it.uid to it.editable })
+        OnlineBookPrefs.storeCatalog(context, connection.id, catalog.books)
         val local = repository.sync.syncedBooks(connection.id)
         val known = OnlineBookPrefs.known(context, connection.id) + OnlineBookPrefs.seenInBookList(context, connection.id)
         if (catalog.followNewBooks || !catalog.selective) {
@@ -156,6 +160,18 @@ class SyncEngine(private val repository: RecipeRepository) {
             catalog.books.filter { it.onlineByDefault && it.followed && (it.autoFollowed || !catalog.selective) && it.uid in local && it.uid !in online }
                 .map { it.uid }.toSet()
         )
+    }
+
+    /**
+     * Keeps who this phone is on the server (miga-server 1.12.0, see [ServerIdentityPrefs]). An
+     * older server has no people: nothing is asked then. Best effort, like [refreshOnlineBooks].
+     */
+    private suspend fun refreshIdentity(context: Context, connection: SyncConnection) {
+        when (val me = SyncClient.fetchMe(connection)) {
+            is SyncMeResult.Success -> ServerIdentityPrefs.store(context, connection.id, me.me)
+            SyncMeResult.Unsupported -> ServerIdentityPrefs.store(context, connection.id, null)
+            is SyncMeResult.Error -> Unit
+        }
     }
 
     /**
@@ -480,5 +496,5 @@ class SyncEngine(private val repository: RecipeRepository) {
 /** A catalogue entry as a book of the sync protocol, to fetch its cover like any synced book's. */
 internal fun ServerBookDto.toBookSyncDto() = BookSyncDto(
     uid = uid, name = name, hasCoverPhoto = hasCoverPhoto, updatedAt = updatedAt,
-    description = description, author = author, coverColor = coverColor, coverEmoji = coverEmoji
+    description = description, author = author, coverColor = coverColor, coverEmoji = coverEmoji, editable = editable
 )

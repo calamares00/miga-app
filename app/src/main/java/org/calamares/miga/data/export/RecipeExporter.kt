@@ -548,7 +548,7 @@ object RecipeExporter {
                             applyNutritionFromImport(repository, recipeId, recipeDto.nutrition)
                             added++
                         }
-                        existing.inPack || (recipeDto.updatedAt != null && existing.updatedAt >= recipeDto.updatedAt) -> unchanged++
+                        existing.inLockedBook || (recipeDto.updatedAt != null && existing.updatedAt >= recipeDto.updatedAt) -> unchanged++
                         else -> {
                             val photos = resolvePhotos(recipeDto.uid, recipeDto.photos, extracted)
                             repository.saveRecipe(
@@ -588,7 +588,7 @@ object RecipeExporter {
     ): SharedRecipeImportResult = withContext(AppDispatchers.io) {
         try {
             val existing = repository.books.findRecipeStateByUid(dto.uid)
-            if (existing != null && !existing.inPack) {
+            if (existing != null && !existing.inLockedBook) {
                 if (dto.updatedAt != null && existing.updatedAt >= dto.updatedAt) {
                     return@withContext SharedRecipeImportResult.Success(existing.id, existing.bookId, updated = false, unchanged = true)
                 }

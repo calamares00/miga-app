@@ -81,6 +81,8 @@ import org.calamares.miga.ui.settings.SettingsSection
 import org.calamares.miga.ui.settings.SettingsSectionScreen
 import org.calamares.miga.ui.settings.SettingsViewModel
 import org.calamares.miga.ui.sync.SyncConnectionsScreen
+import org.calamares.miga.ui.sync.ServerBooksScreen
+import org.calamares.miga.ui.sync.ServerBooksViewModel
 import org.calamares.miga.ui.sync.SyncConnectionsViewModel
 
 /** Every destination of the app. */
@@ -102,7 +104,8 @@ internal fun NavGraphBuilder.screens(
             onExplorePacks = { navController.navigate(Destinations.PACKS_CATALOG_ROUTE) },
             onOpenIdeas = { navController.navigate(Destinations.IDEAS_ROUTE) },
             onOpenSync = { navController.navigate(Destinations.SYNC_CONNECTIONS_ROUTE) },
-            onOpenTips = { tipId -> navController.navigate(Destinations.tips(tipId)) }
+            onOpenTips = { tipId -> navController.navigate(Destinations.tips(tipId)) },
+            onManageServerBooks = { navController.navigate(Destinations.serverBooks(it)) }
         )
     }
 
@@ -228,7 +231,8 @@ internal fun NavGraphBuilder.screens(
                 OnlineBookScreen(
                     viewModel = onlineViewModel,
                     onBack = { navController.popBackStack() },
-                    onRecipeClick = { uid -> navController.navigate(Destinations.onlineRecipe(bookId, uid)) }
+                    onRecipeClick = { uid -> navController.navigate(Destinations.onlineRecipe(bookId, uid)) },
+                    onManageServerBooks = { navController.navigate(Destinations.serverBooks(it)) }
                 )
                 return@screen
             }
@@ -570,6 +574,18 @@ internal fun NavGraphBuilder.screens(
             factory = viewModelFactory { initializer { SyncConnectionsViewModel(repository, settingsRepository) } }
         )
         SyncConnectionsScreen(viewModel = viewModel, onBack = { navController.popBackStack() })
+    }
+
+    screen(
+        route = Destinations.SERVER_BOOKS_ROUTE,
+        arguments = listOf(navArgument(Destinations.ARG_CONNECTION_ID) { type = NavType.LongType })
+    ) { backStackEntry ->
+        val connectionId = backStackEntry.arguments?.getLong(Destinations.ARG_CONNECTION_ID) ?: return@screen
+        val viewModel: ServerBooksViewModel = viewModel(
+            key = "server_books_$connectionId",
+            factory = viewModelFactory { initializer { ServerBooksViewModel(repository, connectionId, firstTime = false, context) } }
+        )
+        ServerBooksScreen(viewModel = viewModel, onBack = { navController.popBackStack() })
     }
 
     screen(Destinations.PACKS_CATALOG_ROUTE) {

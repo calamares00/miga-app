@@ -1,5 +1,9 @@
 package org.calamares.miga.ui.books
 
+import androidx.compose.foundation.layout.PaddingValues
+
+import androidx.compose.material.icons.filled.Lock
+
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
@@ -169,14 +173,23 @@ internal fun BookFilterChips(selected: BookFilter, books: List<RecipeBookSummary
 }
 
 @Composable
-internal fun SectionHeader(title: String, level: Int) {
-    Text(
-        text = title,
-        style = if (level == 0) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleSmall,
-        fontWeight = if (level == 0) FontWeight.SemiBold else FontWeight.Medium,
-        color = if (level == 0) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.primary,
-        modifier = Modifier.fillMaxWidth().padding(top = if (level == 0) 8.dp else 0.dp)
-    )
+internal fun SectionHeader(title: String, level: Int, actionLabel: String? = null, onAction: (() -> Unit)? = null) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = if (level == 0) 8.dp else 0.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = title,
+            style = if (level == 0) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleSmall,
+            fontWeight = if (level == 0) FontWeight.SemiBold else FontWeight.Medium,
+            color = if (level == 0) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.primary,
+            modifier = Modifier.weight(1f)
+        )
+        // "Manage" on the server books: the screen to choose them and where each one lives.
+        if (actionLabel != null && onAction != null) {
+            TextButton(onClick = onAction, contentPadding = PaddingValues(horizontal = 8.dp)) { Text(actionLabel) }
+        }
+    }
 }
 
 /**
@@ -325,6 +338,7 @@ internal fun RecipeBookCard(
                 book.isOnline -> BookBadge(Icons.Filled.Cloud, L10n.str(R.string.online_book))
                 book.isSynced -> BookBadge(Icons.Filled.Sync, L10n.str(R.string.synced_server))
             }
+            if (book.readOnly) BookBadge(Icons.Filled.Lock, L10n.str(R.string.read_only_book))
             Spacer(modifier = Modifier.weight(1f))
             if (selectionMode) SelectionMark(isSelected, onCover = true)
         }
@@ -430,6 +444,14 @@ internal fun RecipeBookRow(
                         Icon(
                             Icons.Filled.Sync,
                             contentDescription = L10n.str(R.string.synced_server),
+                            tint = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    if (book.readOnly) {
+                        Icon(
+                            Icons.Filled.Lock,
+                            contentDescription = L10n.str(R.string.read_only_book),
                             tint = MaterialTheme.colorScheme.tertiary,
                             modifier = Modifier.size(16.dp)
                         )

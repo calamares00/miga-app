@@ -1,5 +1,13 @@
 package org.calamares.miga.ui.detail
 
+import org.calamares.miga.ui.components.ReadOnlyNotice
+
+import androidx.compose.ui.graphics.vector.ImageVector
+
+import androidx.compose.material.icons.filled.Cloud
+
+import androidx.compose.material.icons.filled.Lock
+
 import org.calamares.miga.data.carbs.FoodGroups
 import org.calamares.miga.data.health.PortionPlan
 import androidx.compose.ui.res.painterResource
@@ -156,6 +164,8 @@ fun RecipeDetailScreen(
     var bookDialogCopies by remember { mutableStateOf<Boolean?>(null) }
     var showShareSheet by remember { mutableStateOf(false) }
     var showTipsSheet by remember { mutableStateOf(false) }
+    /** "Edit" on a recipe that cannot be changed here: why, and the ways out. */
+    var showReadOnlyEdit by remember { mutableStateOf(false) }
     val savedTips by viewModel.savedTips.collectAsStateWithLifecycle()
     val onlineStatus by viewModel.onlineStatus.collectAsStateWithLifecycle()
     val onlinePinned by viewModel.onlinePinned.collectAsStateWithLifecycle()
@@ -237,8 +247,28 @@ fun RecipeDetailScreen(
                     CircularProgressIndicator()
                 }
             } else {
+                val book = recipeBooks.firstOrNull { it.id == current.recipeBookId }
                 RecipeDetailContent(
                     recipe = current,
+                    // Read only, with the way out: an online recipe, or one of a book the server locked.
+                    notice = when {
+                        viewModel.isOnline -> ReadOnlyInfo(
+                            L10n.str(R.string.online_recipe_notice),
+                            Icons.Filled.Cloud,
+                            listOf(
+                                L10n.str(R.string.save_copy_in_my_book) to { bookDialogCopies = true },
+                                L10n.str(R.string.download_the_book) to {
+                                    viewModel.downloadOnlineBook(context) { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+                                }
+                            )
+                        )
+                        book?.readOnly == true -> ReadOnlyInfo(
+                            L10n.str(R.string.read_only_book_notice),
+                            Icons.Filled.Lock,
+                            listOf(L10n.str(R.string.save_copy_in_my_book) to { bookDialogCopies = true })
+                        )
+                        else -> null
+                    },
                     scrollState = scrollState,
                     healthState = healthState,
                     onRetryHealth = { viewModel.retryHealthCheck() },
@@ -270,8 +300,11 @@ fun RecipeDetailScreen(
                 if (headerScrolled || current?.coverPhotoUri == null) MaterialTheme.colorScheme.surface else Color.Transparent,
                 label = "detailBar"
             )
-            // Pack and online recipes are read-only: they are copied, never edited.
-            val currentBookIsPack = viewModel.isOnline || recipeBooks.firstOrNull { it.id == current?.recipeBookId }?.isPack == true
+            // Pack, online and locked recipes are read-only: they are copied, never edited.
+            val currentBook = recipeBooks.firstOrNull { it.id == current?.recipeBookId }
+            val currentBookIsPack = viewModel.isOnline || currentBook?.isLocked == true
+            // Locked by the server or online: "Edit" explains why not and offers a copy.
+            val explainsEdit = viewModel.isOnline || currentBook?.readOnly == true
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -307,6 +340,13 @@ fun RecipeDetailScreen(
                         Icon(Icons.Filled.MoreVert, contentDescription = L10n.str(R.string.more_options))
                     }
                     DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                        if (explainsEdit) {
+                            DropdownMenuItem(
+                                text = { Text(L10n.str(R.string.edit)) },
+                                leadingIcon = { Icon(Icons.Filled.Lock, null) },
+                                onClick = { showMenu = false; showReadOnlyEdit = true }
+                            )
+                        }
                         if (!currentBookIsPack) {
                             DropdownMenuItem(text = { Text(L10n.str(R.string.edit)) }, leadingIcon = { Icon(Icons.Filled.Edit, null) }, onClick = { showMenu = false; onEdit() })
                             if (aiEnabled) {
@@ -365,6 +405,28 @@ fun RecipeDetailScreen(
                 }
             }
         }
+    }
+
+    if (showReadOnlyEdit) {
+        AlertDialog(
+            onDismissRequest = { showReadOnlyEdit = false },
+            icon = { Icon(if (viewModel.isOnline) Icons.Filled.Cloud else Icons.Filled.Lock, contentDescription = null) },
+            title = { Text(L10n.str(R.string.read_only_edit_title)) },
+            text = { Text(L10n.str(if (viewModel.isOnline) R.string.online_edit_body else R.string.read_only_edit_body)) },
+            confirmButton = {
+                TextButton(onClick = { showReadOnlyEdit = false; bookDialogCopies = true }) { Text(L10n.str(R.string.save_copy_in_my_book)) }
+            },
+            dismissButton = {
+                if (viewModel.isOnline) {
+                    TextButton(onClick = {
+                        showReadOnlyEdit = false
+                        viewModel.downloadOnlineBook(context) { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+                    }) { Text(L10n.str(R.string.download_the_book)) }
+                } else {
+                    TextButton(onClick = { showReadOnlyEdit = false }) { Text(L10n.str(R.string.cancel)) }
+                }
+            }
+        )
     }
 
     if (showDeleteConfirm) {
@@ -556,6 +618,8 @@ private fun HeaderIconButton(onPhoto: Boolean, onClick: () -> Unit, content: @Co
 @Composable
 private fun RecipeDetailContent(
     recipe: Recipe,
+    /** Why the recipe is read only here, shown above its title; null for none. */
+    notice: ReadOnlyInfo? = null,
     scrollState: ScrollState,
     healthState: HealthState,
     onRetryHealth: () -> Unit,
@@ -596,6 +660,7 @@ private fun RecipeDetailContent(
         }
 
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            notice?.let { ReadOnlyNotice(it.text, icon = it.icon, actions = it.actions) }
             // Title: category, origin and rating in one line, then the name.
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 val originLabel = RecipeOrigin.label(recipe.origin, recipe.originCountry)
@@ -829,3 +894,5 @@ private fun RecipeDetailContent(
     }
 }
 
+/** A read-only notice of the recipe page (see ReadOnlyNotice). */
+private class ReadOnlyInfo(val text: String, val icon: ImageVector, val actions: List<Pair<String, () -> Unit>>)

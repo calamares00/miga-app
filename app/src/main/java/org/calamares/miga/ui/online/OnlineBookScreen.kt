@@ -1,5 +1,25 @@
 package org.calamares.miga.ui.online
 
+import org.calamares.miga.data.sync.OnlineBookPrefs
+
+import androidx.compose.material3.AlertDialog
+
+import androidx.compose.material3.HorizontalDivider
+
+import androidx.compose.material.icons.filled.Tune
+
+import androidx.compose.material.icons.filled.RemoveCircleOutline
+
+import androidx.compose.material.icons.filled.Cloud
+
+import androidx.compose.material.icons.filled.CloudDownload
+
+import androidx.compose.material.icons.filled.MoreVert
+
+import android.text.format.Formatter
+
+import android.widget.Toast
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -81,7 +101,12 @@ private val TIME_OPTIONS = listOf(15, 30, 45, 60, 90, 120)
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun OnlineBookScreen(viewModel: OnlineBookViewModel, onBack: () -> Unit, onRecipeClick: (uid: String) -> Unit) {
+fun OnlineBookScreen(
+    viewModel: OnlineBookViewModel,
+    onBack: () -> Unit,
+    onRecipeClick: (uid: String) -> Unit,
+    onManageServerBooks: (connectionId: Long) -> Unit = {}
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val text by viewModel.text.collectAsStateWithLifecycle()
     val marks by viewModel.marks.collectAsStateWithLifecycle()
@@ -90,6 +115,16 @@ fun OnlineBookScreen(viewModel: OnlineBookViewModel, onBack: () -> Unit, onRecip
     val context = LocalContext.current
     val listState = rememberLazyListState()
     val headers = remember(connection) { connection?.let { SyncClient.photoHeaders(it) }.orEmpty() }
+    val busy by viewModel.busy.collectAsStateWithLifecycle()
+    var showMenu by remember { mutableStateOf(false) }
+    var confirmRemove by remember { mutableStateOf(false) }
+    // Explained once: what "Online" means next to "On the phone".
+    var explained by remember { mutableStateOf(OnlineBookPrefs.explained(context)) }
+    val book = state.book
+    // What downloading it takes, as the last sync saw the server's books.
+    val downloadBytes = remember(book) {
+        book?.syncConnectionId?.let { id -> OnlineBookPrefs.catalog(context, id).firstOrNull { it.uid == book.uid }?.bytes }
+    }
 
     // Near the end of the list, the next page is asked for.
     val nearEnd by remember { derivedStateOf { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index?.let { it >= listState.layoutInfo.totalItemsCount - 8 } == true } }
@@ -114,11 +149,62 @@ fun OnlineBookScreen(viewModel: OnlineBookViewModel, onBack: () -> Unit, onRecip
                         )
                     }
                 },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = L10n.str(R.string.back)) } }
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = L10n.str(R.string.back)) } },
+                actions = {
+                    if (busy) CircularProgressIndicator(Modifier.padding(end = 8.dp).size(24.dp), strokeWidth = 2.dp)
+                    Box {
+                        IconButton(onClick = { showMenu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = L10n.str(R.string.more_options)) }
+                        DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        downloadBytes?.takeIf { it > 0 }?.let { L10n.str(R.string.download_to_phone_x, Formatter.formatShortFileSize(context, it)) }
+                                            ?: L10n.str(R.string.download_to_phone)
+                                    )
+                                },
+                                leadingIcon = { Icon(Icons.Filled.CloudDownload, contentDescription = null) },
+                                enabled = !busy && book != null,
+                                onClick = {
+                                    showMenu = false
+                                    viewModel.download(context) { message, done ->
+                                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                                        if (done) onBack()
+                                    }
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(L10n.str(R.string.remove_from_my_books)) },
+                                leadingIcon = { Icon(Icons.Filled.RemoveCircleOutline, contentDescription = null) },
+                                enabled = !busy && book != null,
+                                onClick = { showMenu = false; confirmRemove = true }
+                            )
+                            book?.syncConnectionId?.let { connectionId ->
+                                HorizontalDivider()
+                                DropdownMenuItem(
+                                    text = { Text(L10n.str(R.string.manage_server_books)) },
+                                    leadingIcon = { Icon(Icons.Filled.Tune, contentDescription = null) },
+                                    onClick = { showMenu = false; onManageServerBooks(connectionId) }
+                                )
+                            }
+                        }
+                    }
+                }
             )
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
+            if (!explained) {
+                OnlineExplanationCard(
+                    readOnly = book?.readOnly == true,
+                    onDownload = {
+                        viewModel.download(context) { message, done ->
+                            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                            if (done) onBack()
+                        }
+                    }.takeIf { !busy },
+                    onDismiss = { OnlineBookPrefs.markExplained(context); explained = true }
+                )
+            }
             OutlinedTextField(
                 value = text,
                 onValueChange = viewModel::setText,
@@ -196,6 +282,24 @@ fun OnlineBookScreen(viewModel: OnlineBookViewModel, onBack: () -> Unit, onRecip
                 }
             }
         }
+    }
+
+    if (confirmRemove) {
+        AlertDialog(
+            onDismissRequest = { confirmRemove = false },
+            title = { Text(L10n.str(R.string.remove_from_my_books)) },
+            text = { Text(L10n.str(R.string.online_remove_body, book?.name.orEmpty())) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmRemove = false
+                    viewModel.removeFromLibrary { message ->
+                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                        onBack()
+                    }
+                }) { Text(L10n.str(R.string.remove_from_my_books)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text(L10n.str(R.string.cancel)) } }
+        )
     }
 }
 
@@ -296,6 +400,34 @@ private fun MenuChip(label: String, selectedCount: Int, options: List<Option>, s
                     leadingIcon = { if (option.value in selected) Icon(Icons.Filled.Check, null) else Spacer(Modifier.size(24.dp)) },
                     onClick = { onToggle(option.value) }
                 )
+            }
+        }
+    }
+}
+
+/**
+ * First time an online book opens: what "Online" means next to "On the phone". Closed for good
+ * with "Got it" (see OnlineBookPrefs.explained).
+ */
+@Composable
+private fun OnlineExplanationCard(readOnly: Boolean, onDownload: (() -> Unit)?, onDismiss: () -> Unit) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+    ) {
+        Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Filled.Cloud, contentDescription = null, modifier = Modifier.size(20.dp))
+                Text(L10n.str(R.string.online_explain_title), style = MaterialTheme.typography.titleSmall)
+            }
+            Text(
+                L10n.str(R.string.online_explain_body) + if (readOnly) "\n" + L10n.str(R.string.read_only_book_notice) + "." else "",
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                if (onDownload != null) TextButton(onClick = onDownload) { Text(L10n.str(R.string.download_to_phone)) }
+                TextButton(onClick = onDismiss) { Text(L10n.str(R.string.close)) }
             }
         }
     }

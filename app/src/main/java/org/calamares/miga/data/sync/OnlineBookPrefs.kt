@@ -2,6 +2,8 @@ package org.calamares.miga.data.sync
 
 import android.content.Context
 import androidx.core.content.edit
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
 
 /**
  * What this phone remembers about the online books of each connection, besides the database:
@@ -39,6 +41,28 @@ object OnlineBookPrefs {
 
     fun setOffers(context: Context, connectionId: Long, uids: Set<String>) {
         prefs(context).edit { putStringSet("offer_$connectionId", uids - offered(context, connectionId)) }
+    }
+
+    private val json = Json { ignoreUnknownKeys = true }
+
+    /**
+     * The server's books as the last sync saw them, so the library can list those this phone does
+     * not have ("Available on the server") and say what downloading one takes, without a request.
+     */
+    fun catalog(context: Context, connectionId: Long): List<ServerBookDto> =
+        prefs(context).getString("catalog_$connectionId", null)
+            ?.let { text -> runCatching { json.decodeFromString(ListSerializer(ServerBookDto.serializer()), text) }.getOrNull() }
+            .orEmpty()
+
+    fun storeCatalog(context: Context, connectionId: Long, books: List<ServerBookDto>) {
+        prefs(context).edit { putString("catalog_$connectionId", json.encodeToString(ListSerializer(ServerBookDto.serializer()), books)) }
+    }
+
+    /** The card explaining "Online" and "On the phone" was closed: it is not shown again. */
+    fun explained(context: Context): Boolean = prefs(context).getBoolean("explained", false)
+
+    fun markExplained(context: Context) {
+        prefs(context).edit { putBoolean("explained", true) }
     }
 
     /** The offer was answered (yes or no). */

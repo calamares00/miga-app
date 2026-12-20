@@ -69,7 +69,8 @@ object BulkPolish {
         if (isRunning) return false
         this.repository = repository
         this.settings = settings
-        val packBooks = repository.books.observeRecipeBooks().first().filter { it.isPack }.map { it.id }.toSet()
+        // Packs and books locked by the server are never changed.
+        val packBooks = repository.books.observeRecipeBooks().first().filter { it.isLocked }.map { it.id }.toSet()
         val recipes = recipeIds.mapNotNull { repository.observeRecipe(it).first() }.filter { it.recipeBookId !in packBooks }
         _items.value = recipes.map { BulkPolishItem(it, BulkPolishState.Queued) }
         run()

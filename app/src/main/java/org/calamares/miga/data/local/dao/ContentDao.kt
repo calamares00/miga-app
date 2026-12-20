@@ -165,14 +165,14 @@ interface ContentDao {
     @Query("DELETE FROM ingredient_categories WHERE id = :id")
     suspend fun deleteIngredientCategory(id: Long)
 
-    // --- Sync: recipes whose labels changed are uploaded again ---
+    // --- Sync: recipes whose labels changed are uploaded again (not those of books locked by the server) ---
 
     @Query("UPDATE recipes SET updatedAt = :now WHERE id IN (:ids)")
     suspend fun touchRecipes(ids: List<Long>, now: Long)
 
     @Query(
         "SELECT r.uid AS uid, b.syncConnectionId AS connectionId FROM recipes r JOIN recipe_books b ON b.id = r.recipeBookId " +
-            "WHERE r.id IN (:ids) AND b.syncConnectionId IS NOT NULL"
+            "WHERE r.id IN (:ids) AND b.syncConnectionId IS NOT NULL AND b.readOnly = 0"
     )
     suspend fun syncTargets(ids: List<Long>): List<RecipeSyncTarget>
 

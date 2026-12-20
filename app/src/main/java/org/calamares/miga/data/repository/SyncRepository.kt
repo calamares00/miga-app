@@ -168,7 +168,8 @@ class SyncRepository internal constructor(
     /** Stops syncing a book. It becomes local; nothing is deleted locally or on the server. */
     suspend fun unlinkBookFromSyncConnection(bookId: Long) {
         val book = recipeBookDao.getOnce(bookId) ?: return
-        recipeBookDao.update(book.copy(syncConnectionId = null))
+        // Out of the server's reach the server's lock no longer applies: it is the user's own book.
+        recipeBookDao.update(book.copy(syncConnectionId = null, readOnly = false))
     }
 
     /**
@@ -365,7 +366,11 @@ class SyncRepository internal constructor(
     suspend fun applyRemoteBookUpsert(connectionId: Long, dto: BookSyncDto, firstSync: Boolean = false): Long? = db.withTransaction {
         if (dto.deletedAt != null) return@withTransaction null
         val existing = recipeBookDao.findByUid(dto.uid)
-        if (existing != null && existing.updatedAt > dto.updatedAt) {
+        // Null (an older server) means editable.
+        val readOnly = dto.editable == false
+        // A book locked by the server cannot have newer changes here that matter: the server's
+        // copy always wins (this also undoes an edit made before the lock reached this phone).
+        if (existing != null && existing.updatedAt > dto.updatedAt && !readOnly && !existing.readOnly) {
             // On the first sync of a new connection, a local book the server already knows (same
             // uid, typically restored from a backup after reinstalling) is the same book: it is
             // linked again, as the user would do by hand, instead of staying local while its
@@ -384,19 +389,34 @@ class SyncRepository internal constructor(
                     coverPhotoUri = null,
                     createdAt = dto.updatedAt,
                     updatedAt = dto.updatedAt,
-                    syncConnectionId = connectionId
+                    syncConnectionId = connectionId,
+                    readOnly = readOnly
                 ).withDetailsOf(dto)
             )
         } else {
-            recipeBookDao.update(existing.copy(name = dto.name, updatedAt = dto.updatedAt, syncConnectionId = connectionId).withDetailsOf(dto))
+            recipeBookDao.update(
+                existing.copy(name = dto.name, updatedAt = dto.updatedAt, syncConnectionId = connectionId, readOnly = readOnly).withDetailsOf(dto)
+            )
             existing.id
+        }
+    }
+
+    /**
+     * Whether this phone may change each synced book of [connectionId], from the server's
+     * catalogue ([editableByUid], miga-server 1.12.0; older servers say every book is). Books
+     * this phone does not have are ignored.
+     */
+    suspend fun applyBookEditable(connectionId: Long, editableByUid: Map<String, Boolean>) = db.withTransaction {
+        recipeBookDao.findBySyncConnectionId(connectionId).forEach { book ->
+            val editable = editableByUid[book.uid] ?: return@forEach
+            if (book.readOnly == editable) recipeBookDao.update(book.copy(readOnly = !editable))
         }
     }
 
     suspend fun applyRemoteBookDeletion(dto: BookSyncDto) = db.withTransaction {
         if (dto.deletedAt == null) return@withTransaction
         val existing = recipeBookDao.findByUid(dto.uid) ?: return@withTransaction
-        if (existing.updatedAt > dto.deletedAt) return@withTransaction
+        if (existing.updatedAt > dto.deletedAt && !existing.readOnly) return@withTransaction
         recipeDao.deleteAllForBook(existing.id)
         recipeBookDao.delete(existing.id)
     }
@@ -427,9 +447,12 @@ class SyncRepository internal constructor(
 
     suspend fun applyRemoteRecipeUpsert(dto: RecipeSyncDto): Long? = db.withTransaction {
         if (dto.deletedAt != null) return@withTransaction null
-        val bookId = recipeBookDao.findByUid(dto.bookUid)?.id ?: return@withTransaction null
+        val book = recipeBookDao.findByUid(dto.bookUid) ?: return@withTransaction null
+        val bookId = book.id
         val existing = recipeDao.findByUid(dto.uid)
-        if (existing != null && existing.updatedAt > dto.updatedAt) return@withTransaction null
+        // In a book locked by the server (now or where it was) the server's copy always wins.
+        val locked = book.readOnly || (existing != null && recipeBookDao.getOnce(existing.recipeBookId)?.readOnly == true)
+        if (existing != null && existing.updatedAt > dto.updatedAt && !locked) return@withTransaction null
 
         val categoryId = dto.categoryName?.takeIf { it.isNotBlank() }?.let { recipeRepository.resolveCategoryId(it) }
         val domainIngredientGroups = dto.ingredientGroups.map { g -> IngredientGroup(g.name, g.ingredients.map { Ingredient(it.name, it.quantity, it.unit, it.optional) }) }
@@ -555,7 +578,7 @@ class SyncRepository internal constructor(
     suspend fun applyRemoteRecipeDeletion(dto: RecipeSyncDto) = db.withTransaction {
         if (dto.deletedAt == null) return@withTransaction
         val existing = recipeDao.findByUid(dto.uid) ?: return@withTransaction
-        if (existing.updatedAt > dto.deletedAt) return@withTransaction
+        if (existing.updatedAt > dto.deletedAt && recipeBookDao.getOnce(existing.recipeBookId)?.readOnly != true) return@withTransaction
         recipeDao.deleteRecipe(existing.id)
     }
 

@@ -1,0 +1,5 @@
+Novedades de la versión 1.3.0:
+• El administrador del servidor puede dejar libros en solo lectura: verás un candado y podrás guardar una copia de cualquier receta en tus libros.
+• En la biblioteca, «Disponibles en el servidor» muestra los libros que aún no tienes para añadirlos.
+• Los libros del servidor tienen menú para descargarlos en el móvil, dejarlos en línea y liberar espacio, o quitarlos.
+• Puedes decirle tu nombre al servidor para que sepa de quién es cada móvil.

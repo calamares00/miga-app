@@ -93,6 +93,9 @@ class OnlineBooksSyncTest {
     fun `switching a downloaded book to online frees its recipes and keeps the book`() = runBlocking {
         val connectionId = connection()
         val bookId = syncedBook(connectionId, "Postres", listOf("Flan", "Natillas"))
+        // Linking starts a sync in the background; waiting for it (one sync at a time) keeps its
+        // catalogue, where this book is missing, from removing the book once it is online.
+        SyncEngine(repository).syncConnection(app, connectionId)
         val flan = repository.getRecipesForBookOnce(bookId).single { it.name == "Flan" }
         repository.toggleFavorite(flan.id, true)
         repository.setRating(flan.id, 4)
