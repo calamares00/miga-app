@@ -3,6 +3,7 @@ package org.calamares.miga.ui.update
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
 import org.calamares.miga.BuildConfig
@@ -42,8 +43,11 @@ class WhatsNewActivityTest {
     @Test
     fun `MainActivity opens with the notes after an update, and only the button closes them`() {
         compose.waitUntil(20_000) { notesShown() }
-        // Back (or a tap outside), as easily happens right after Google Play's update screen.
-        compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        // Back (or a tap outside), as easily happens right after Google Play's update screen. It
+        // goes to the focused window, the dialog, as a real key press does: sending it to the
+        // activity underneath could start closing it, which hides the notes depending on timing.
+        compose.waitForIdle()
+        Espresso.pressBackUnconditionally()
         compose.waitForIdle()
         assertTrue(notesShown())
         compose.onNode(hasText("Entendido")).performClick()
