@@ -59,8 +59,10 @@ internal fun AvailableServerBooksHeader(count: Int, expanded: Boolean, onToggle:
         Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 L10n.str(R.string.available_on_server_n, count),
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false)
             )
             Icon(
