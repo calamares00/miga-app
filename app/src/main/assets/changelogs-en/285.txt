@@ -1,0 +1,3 @@
+What's new in version 1.3.2:
+• Recipes from server books that you mark as favourites now show up in Favourites, offline too.
+• Statistics now count server books: their recipes in the total and per book, plus your favourites and ratings on them.

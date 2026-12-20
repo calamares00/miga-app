@@ -1,0 +1,3 @@
+Novedades de la versión 1.3.2:
+• Las recetas de los libros del servidor que marcas como favoritas ya aparecen en Favoritos, también sin conexión.
+• Las estadísticas cuentan los libros del servidor: sus recetas en el total y por libro, y tus favoritas y valoraciones de esas recetas.

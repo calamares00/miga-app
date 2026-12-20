@@ -46,6 +46,9 @@ interface OnlineRecipeDao {
     fun observeMarks(bookUid: String): Flow<List<OnlineRecipeMarkEntity>>
 
     @Query("SELECT * FROM online_recipe_marks")
+    fun observeAllMarks(): Flow<List<OnlineRecipeMarkEntity>>
+
+    @Query("SELECT * FROM online_recipe_marks")
     suspend fun getAllMarks(): List<OnlineRecipeMarkEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

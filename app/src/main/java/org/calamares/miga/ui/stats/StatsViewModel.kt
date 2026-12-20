@@ -15,6 +15,10 @@ import org.calamares.miga.R
 import org.calamares.miga.data.repository.RecipeRepository
 import org.calamares.miga.data.stats.LibraryStats
 import org.calamares.miga.data.stats.LibraryStatsCalculator
+import org.calamares.miga.data.stats.OnlineBookCount
+import org.calamares.miga.data.stats.OnlineMarkStat
+import org.calamares.miga.data.stats.OnlineRef
+import kotlinx.coroutines.flow.first
 import org.calamares.miga.data.stats.StorageUsage
 import org.calamares.miga.data.stats.StorageUsageScanner
 import org.calamares.miga.data.support.AppDispatchers
@@ -48,13 +52,19 @@ class StatsViewModel(
         viewModelScope.launch {
             val recipes = repository.getAllRecipesOnce()
             val books = repository.books.getAllRecipeBooksOnce()
+            val onlineBooks = repository.books.observeRecipeBooks().first().filter { it.isOnline }
+                .map { OnlineBookCount(it.name, it.recipeCount) }
+            val onlineMarks = repository.online.observeMarkedRecipes().first()
+                .map { OnlineMarkStat(OnlineRef(it.bookId, it.summary.uid), it.summary.name, it.isFavorite, it.rating) }
             val stats = withContext(AppDispatchers.default) {
                 LibraryStatsCalculator.compute(
                     recipes = recipes,
                     books = books,
                     now = System.currentTimeMillis(),
                     uncategorized = L10n.str(R.string.uncategorized),
-                    others = L10n.str(R.string.stats_others)
+                    others = L10n.str(R.string.stats_others),
+                    onlineBooks = onlineBooks,
+                    onlineMarks = onlineMarks
                 )
             }
             _uiState.update { it.copy(isLoading = false, stats = stats) }

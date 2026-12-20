@@ -80,6 +80,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import coil3.network.NetworkHeaders
+import coil3.network.httpHeaders
+import coil3.request.ImageRequest
 import org.calamares.miga.L10n
 import org.calamares.miga.R
 import org.calamares.miga.data.follow.FavoritePost
@@ -104,6 +107,7 @@ fun FavoritesTab(
     onRecipeClick: (Long) -> Unit,
     onOpenSource: (Long) -> Unit,
     onImport: (bookId: Long, url: String) -> Unit,
+    onOnlineRecipeClick: (bookId: Long, uid: String) -> Unit,
     selectingRecipes: Boolean = false
 ) {
     val context = LocalContext.current
@@ -174,7 +178,7 @@ fun FavoritesTab(
                 Box(modifier = Modifier.fillMaxSize()) {
                     when (FavoritesFilter.entries[page]) {
                         FavoritesFilter.RECIPES -> recipes()
-                        FavoritesFilter.ALL -> AllView(viewModel, actions, onRecipeClick, onOpenSource) { showAdd = true }
+                        FavoritesFilter.ALL -> AllView(viewModel, actions, onRecipeClick, onOnlineRecipeClick, onOpenSource) { showAdd = true }
                         FavoritesFilter.CHANNELS -> ChannelsView(viewModel, onOpenSource) { showAdd = true }
                         FavoritesFilter.POSTS -> PostsView(viewModel, actions) { showAdd = true }
                     }
@@ -194,6 +198,7 @@ fun FavoritesTab(
 fun FavoritesFilterChips(viewModel: FavoritesViewModel) {
     val filter by viewModel.filter.collectAsStateWithLifecycle()
     val recipes by viewModel.favoriteRecipes.collectAsStateWithLifecycle()
+    val onlineRecipes by viewModel.onlineFavorites.collectAsStateWithLifecycle()
     val sources by viewModel.sources.collectAsStateWithLifecycle()
     val saved by viewModel.saved.collectAsStateWithLifecycle()
     Row(
@@ -202,7 +207,7 @@ fun FavoritesFilterChips(viewModel: FavoritesViewModel) {
     ) {
         listOf(
             FavoritesFilter.ALL to L10n.str(R.string.favorites_all),
-            FavoritesFilter.RECIPES to L10n.str(R.string.favorites_recipes_n, recipes.size),
+            FavoritesFilter.RECIPES to L10n.str(R.string.favorites_recipes_n, recipes.size + onlineRecipes.size),
             FavoritesFilter.CHANNELS to L10n.str(R.string.favorites_channels_n, sources.size),
             FavoritesFilter.POSTS to L10n.str(R.string.favorites_posts_n, saved.size)
         ).forEach { (value, label) ->
@@ -220,12 +225,20 @@ internal class PostCallbacks(
 )
 
 @Composable
-private fun AllView(viewModel: FavoritesViewModel, actions: PostCallbacks, onRecipeClick: (Long) -> Unit, onOpenSource: (Long) -> Unit, onAdd: () -> Unit) {
+private fun AllView(
+    viewModel: FavoritesViewModel,
+    actions: PostCallbacks,
+    onRecipeClick: (Long) -> Unit,
+    onOnlineRecipeClick: (bookId: Long, uid: String) -> Unit,
+    onOpenSource: (Long) -> Unit,
+    onAdd: () -> Unit
+) {
     val sources by viewModel.sources.collectAsStateWithLifecycle()
     val feed by viewModel.feed.collectAsStateWithLifecycle()
     val saved by viewModel.saved.collectAsStateWithLifecycle()
     val recipes by viewModel.favoriteRecipes.collectAsStateWithLifecycle()
-    if (sources.isEmpty() && saved.isEmpty() && recipes.isEmpty()) {
+    val onlineRecipes by viewModel.onlineFavorites.collectAsStateWithLifecycle()
+    if (sources.isEmpty() && saved.isEmpty() && recipes.isEmpty() && onlineRecipes.isEmpty()) {
         EmptyFavorites(onAdd)
         return
     }
@@ -267,24 +280,42 @@ private fun AllView(viewModel: FavoritesViewModel, actions: PostCallbacks, onRec
                 }
             }
         }
-        if (recipes.isNotEmpty()) {
+        if (recipes.isNotEmpty() || onlineRecipes.isNotEmpty()) {
             item { SectionTitle(L10n.str(R.string.favorites_saved_recipes), L10n.str(R.string.favorites_see_all)) { viewModel.setFilter(FavoritesFilter.RECIPES) } }
             item {
+                val online = onlineRecipes.take((MAX_RECIPES - recipes.size).coerceAtLeast(0))
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(recipes.take(MAX_RECIPES), key = { "recipe_" + it.id }) { recipe ->
-                        Column(modifier = Modifier.width(128.dp).clip(RoundedCornerShape(14.dp)).clickable { onRecipeClick(recipe.id) }) {
-                            AsyncImage(
-                                model = recipe.coverPhotoUri,
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxWidth().height(92.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
-                            )
-                            Text(recipe.name, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 5.dp))
+                        RecipeThumb(recipe.name, recipe.coverPhotoUri) { onRecipeClick(recipe.id) }
+                    }
+                    items(online, key = { "online_" + it.uid }) { hit ->
+                        val context = LocalContext.current
+                        val model = remember(hit.photoUrl) {
+                            hit.photoUrl?.let { url ->
+                                ImageRequest.Builder(context).data(url)
+                                    .httpHeaders(NetworkHeaders.Builder().apply { hit.photoHeaders.forEach { (key, value) -> set(key, value) } }.build())
+                                    .build()
+                            }
                         }
+                        RecipeThumb(hit.result.recipeName, model) { onOnlineRecipeClick(hit.bookId, hit.uid) }
                     }
                 }
             }
         }
+    }
+}
+
+/** A favourite recipe in the "Saved recipes" row: its photo ([model], what AsyncImage takes) and name. */
+@Composable
+private fun RecipeThumb(name: String, model: Any?, onClick: () -> Unit) {
+    Column(modifier = Modifier.width(128.dp).clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick)) {
+        AsyncImage(
+            model = model,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxWidth().height(92.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
+        )
+        Text(name, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 5.dp))
     }
 }
 

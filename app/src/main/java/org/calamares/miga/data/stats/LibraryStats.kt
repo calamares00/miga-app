@@ -8,8 +8,20 @@ import org.calamares.miga.data.model.RecipeBook
 import org.calamares.miga.data.model.RecipeOrigin
 import java.util.Calendar
 
-/** A recipe in a ranking, with the value it is ranked by (times cooked, stars...). */
-data class RankedRecipe(val recipeId: Long, val name: String, val value: Int)
+/**
+ * A recipe in a ranking, with the value it is ranked by (times cooked, stars...). A recipe of an
+ * online book has its [online] book and uid instead of a local id.
+ */
+data class RankedRecipe(val recipeId: Long, val name: String, val value: Int, val online: OnlineRef? = null)
+
+/** Where a recipe of an online book opens: its book and its uid. */
+data class OnlineRef(val bookId: Long, val uid: String)
+
+/** An online book for the statistics: its name and how many recipes it has on the server. */
+data class OnlineBookCount(val name: String, val recipes: Int)
+
+/** The user's favourite and rating on a recipe of an online book, kept on the phone. */
+data class OnlineMarkStat(val ref: OnlineRef, val name: String, val isFavorite: Boolean, val rating: Int?)
 
 /**
  * A label and how many recipes have it; [filter] lists those recipes in the search screen (null
@@ -19,7 +31,10 @@ data class CountEntry(val label: String, val count: Int, val filter: RecipeFilte
 
 /** Everything the statistics screen shows about the recipe library. */
 data class LibraryStats(
+    /** Every recipe, those of the online books (on the server) included. */
     val totalRecipes: Int,
+    /** The recipes on this phone: the rest of the figures describe them. */
+    val localRecipes: Int,
     val totalBooks: Int,
     val favorites: Int,
     val timesCookedTotal: Int,
@@ -61,7 +76,10 @@ object LibraryStatsCalculator {
 
     /**
      * Computes the statistics in memory. [uncategorized] and [others] are the labels for recipes
-     * without a category and for the categories beyond the ones listed.
+     * without a category and for the categories beyond the ones listed. The online books
+     * ([onlineBooks], whose recipes stay on the server) count in the totals and per book, and the
+     * favourites and ratings on their recipes ([onlineMarks]) in those figures; the rest describes
+     * the recipes on this phone.
      */
     fun compute(
         recipes: List<Recipe>,
@@ -69,32 +87,38 @@ object LibraryStatsCalculator {
         now: Long,
         uncategorized: String,
         others: String,
-        difficultyLabel: (Difficulty) -> String = { it.label }
+        difficultyLabel: (Difficulty) -> String = { it.label },
+        onlineBooks: List<OnlineBookCount> = emptyList(),
+        onlineMarks: List<OnlineMarkStat> = emptyList()
     ): LibraryStats {
         val timed = recipes.mapNotNull { recipe -> recipe.totalTimeMinutes?.takeIf { it > 0 }?.let { recipe to it } }
-        val rated = recipes.filter { it.rating != null }
+        val rated = recipes.filter { it.rating != null }.map { RatedEntry(RankedRecipe(it.id, it.name, it.rating!!), it.timesCooked) } +
+            onlineMarks.filter { it.rating != null }.map { RatedEntry(RankedRecipe(0L, it.name, it.rating!!, it.ref), 0) }
         return LibraryStats(
-            totalRecipes = recipes.size,
+            totalRecipes = recipes.size + onlineBooks.sumOf { it.recipes },
+            localRecipes = recipes.size,
             totalBooks = books.size,
-            favorites = recipes.count { it.isFavorite },
+            favorites = recipes.count { it.isFavorite } + onlineMarks.count { it.isFavorite },
             timesCookedTotal = recipes.sumOf { it.timesCooked },
             photos = recipes.sumOf { it.photos.size },
             addedThisMonth = recipes.count { sameMonth(it.createdAt, now) },
             averageMinutes = timed.takeIf { it.isNotEmpty() }?.map { it.second }?.average()?.toInt(),
             quickRecipes = timed.count { it.second <= QUICK_RECIPE_MINUTES },
             longestRecipe = timed.maxByOrNull { it.second }?.let { (recipe, minutes) -> RankedRecipe(recipe.id, recipe.name, minutes) },
-            averageRating = rated.takeIf { it.isNotEmpty() }?.map { it.rating!! }?.average(),
+            averageRating = rated.takeIf { it.isNotEmpty() }?.map { it.recipe.value }?.average(),
             ratedRecipes = rated.size,
             mostCooked = recipes.filter { it.timesCooked > 0 }
                 .sortedWith(compareByDescending<Recipe> { it.timesCooked }.thenBy { it.name.lowercase() })
                 .take(MAX_RANKED)
                 .map { RankedRecipe(it.id, it.name, it.timesCooked) },
             topRated = rated
-                .sortedWith(compareByDescending<Recipe> { it.rating }.thenByDescending { it.timesCooked }.thenBy { it.name.lowercase() })
+                .sortedWith(compareByDescending<RatedEntry> { it.recipe.value }.thenByDescending { it.timesCooked }.thenBy { it.recipe.name.lowercase() })
                 .take(MAX_RANKED)
-                .map { RankedRecipe(it.id, it.name, it.rating ?: 0) },
-            byBook = recipes.groupingBy { it.recipeBookName }.eachCount()
-                .map { (name, count) -> CountEntry(name, count, RecipeFilter(bookNames = setOf(name))) }
+                .map { it.recipe },
+            // An online book's recipes are not on the phone: no search to open.
+            byBook = (recipes.groupingBy { it.recipeBookName }.eachCount()
+                .map { (name, count) -> CountEntry(name, count, RecipeFilter(bookNames = setOf(name))) } +
+                onlineBooks.filter { it.recipes > 0 }.map { CountEntry(it.name, it.recipes) })
                 .sortedByDescending { it.count }
                 .take(MAX_BOOKS),
             byCategory = topWithOthers(
@@ -128,6 +152,8 @@ object LibraryStatsCalculator {
             withoutTime = recipes.count { MissingField.TIME.isMissingIn(it) }
         )
     }
+
+    private data class RatedEntry(val recipe: RankedRecipe, val timesCooked: Int)
 
     /** The [max] largest counts, plus one entry with the rest added up under [others]. */
     private fun topWithOthers(counts: Map<String, Int>, max: Int, others: String): List<CountEntry> {

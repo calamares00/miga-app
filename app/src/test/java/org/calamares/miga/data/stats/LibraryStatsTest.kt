@@ -83,11 +83,37 @@ class LibraryStatsTest {
     }
 
     @Test
+    fun `online books count in the totals, per book, favourites and ratings`() {
+        val stats = LibraryStatsCalculator.compute(
+            listOf(recipe(1, "Paella", rating = 3), recipe(2, "Tortilla")),
+            listOf(RecipeBook(1, "b", "Mamá", null), RecipeBook(2, "o", "Bon Viveur", null, isOnline = true)),
+            now, uncategorized = "Sin categoría", others = "Otras", difficultyLabel = { it.name },
+            onlineBooks = listOf(OnlineBookCount("Bon Viveur", 2847)),
+            onlineMarks = listOf(
+                OnlineMarkStat(OnlineRef(2, "x"), "Croquetas", isFavorite = true, rating = 5),
+                OnlineMarkStat(OnlineRef(2, "y"), "Flan", isFavorite = true, rating = null)
+            )
+        )
+        assertEquals(2849, stats.totalRecipes)
+        assertEquals(2, stats.localRecipes)
+        assertEquals(2, stats.totalBooks)
+        assertEquals(3, stats.favorites)
+        assertEquals(2, stats.ratedRecipes)
+        assertEquals(4.0, stats.averageRating!!, 0.001)
+        assertEquals(listOf("Croquetas", "Paella"), stats.topRated.map { it.name })
+        assertEquals(OnlineRef(2, "x"), stats.topRated.first().online)
+        assertEquals(CountEntry("Bon Viveur", 2847), stats.byBook.first())
+        // The rest describes the recipes on the phone.
+        assertEquals(2, stats.quickRecipes)
+    }
+
+    @Test
     fun `an empty library has no averages`() {
         val stats = compute(emptyList())
         assertNull(stats.averageMinutes)
         assertNull(stats.averageRating)
         assertEquals(0, stats.totalRecipes)
+        assertEquals(0, stats.localRecipes)
     }
 
     @Test
