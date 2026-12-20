@@ -101,6 +101,38 @@ private const val APP_VERSION_HEADER = "X-Miga-App"
 /** Longest member name the server keeps (miga-server 1.4.0). */
 const val DEVICE_NAME_MAX = 100
 
+/** Header with the phone's make and model (miga-server 1.12.0 shows it next to each device). */
+private const val DEVICE_HEADER = "X-Miga-Device"
+
+/** Longest person name the server keeps (miga-server 1.12.0). */
+const val PERSON_NAME_MAX = 120
+
+/** Who this device is on the server; [Unsupported] for servers before 1.12.0, which have no people. */
+sealed interface SyncMeResult {
+    data class Success(val me: SyncMeDto) : SyncMeResult
+    data object Unsupported : SyncMeResult
+    data class Error(val reason: String) : SyncMeResult
+}
+
+/**
+ * The phone's make and model as the [DEVICE_HEADER] sends it ("Google Pixel 8"): no serial number
+ * or any other identifier, only printable ASCII, at most 60 characters. The make is left out when
+ * the model already starts with it.
+ */
+fun deviceModelName(manufacturer: String?, model: String?): String {
+    val make = manufacturer.orEmpty().trim().replaceFirstChar { it.uppercase() }
+    val name = model.orEmpty().trim()
+    val full = when {
+        name.isEmpty() -> make
+        make.isEmpty() || name.startsWith(make, ignoreCase = true) -> name
+        else -> "$make $name"
+    }
+    return full.filter { it in ' '..'~' }.replace(Regex(" +"), " ").trim().take(60)
+}
+
+/** This phone's make and model (see [deviceModelName]). */
+val deviceModel: String by lazy { deviceModelName(android.os.Build.MANUFACTURER, android.os.Build.MODEL) }
+
 object SyncClient {
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -225,8 +257,9 @@ object SyncClient {
     /** Headers an image loader needs to fetch photos of [connection] itself (see [onlinePhotoPath]). */
     fun photoHeaders(connection: SyncConnection): Map<String, String> = mapOf(
         "Authorization" to "Bearer ${connection.accessToken}",
-        APP_VERSION_HEADER to BuildConfig.VERSION_NAME
-    )
+        APP_VERSION_HEADER to BuildConfig.VERSION_NAME,
+        DEVICE_HEADER to deviceModel
+    ).filterValues { it.isNotEmpty() }
 
     private suspend fun <T> onlineGet(connection: SyncConnection, path: String, serializer: DeserializationStrategy<T>): OnlineResult<T> =
         withContext(AppDispatchers.io) {
@@ -314,6 +347,45 @@ object SyncClient {
                 SyncDeviceResult.Error(e.message ?: e::class.simpleName ?: L10n.str(R.string.unknown_error))
             }
         }
+
+    /** Who this device is on the server: its person and name (miga-server 1.12.0). */
+    suspend fun fetchMe(connection: SyncConnection): SyncMeResult = withContext(AppDispatchers.io) {
+        try {
+            val result = request(connection, "GET", "/sync/me", body = null)
+            when (result.code) {
+                HttpURLConnection.HTTP_OK -> SyncMeResult.Success(json.decodeFromString(SyncMeDto.serializer(), result.body))
+                HttpURLConnection.HTTP_NOT_FOUND, HttpURLConnection.HTTP_BAD_METHOD -> SyncMeResult.Unsupported
+                else -> SyncMeResult.Error(errorMessageFor(result))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            coroutineContext.ensureActive()
+            SyncMeResult.Error(e.message ?: e::class.simpleName ?: L10n.str(R.string.unknown_error))
+        }
+    }
+
+    /**
+     * Names the person this device belongs to (the server creates one if the device has none) and
+     * answers with who the device is now.
+     */
+    suspend fun setPersonName(connection: SyncConnection, name: String): SyncMeResult = withContext(AppDispatchers.io) {
+        try {
+            val body = json.encodeToString(PersonNameRequest.serializer(), PersonNameRequest(name.trim().take(PERSON_NAME_MAX))).toByteArray()
+            val result = request(connection, "PUT", "/sync/me/person", body = body)
+            when (result.code) {
+                // The answer's shape is not needed: /sync/me says who the device is now.
+                in 200..299 -> fetchMe(connection)
+                HttpURLConnection.HTTP_NOT_FOUND, HttpURLConnection.HTTP_BAD_METHOD -> SyncMeResult.Unsupported
+                else -> SyncMeResult.Error(errorMessageFor(result))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            coroutineContext.ensureActive()
+            SyncMeResult.Error(e.message ?: e::class.simpleName ?: L10n.str(R.string.unknown_error))
+        }
+    }
 
     /**
      * Asks the server for a new token for the same namespace to invite another device (see
@@ -465,8 +537,9 @@ object SyncClient {
             httpConnection.setRequestProperty("Authorization", "Bearer ${connection.accessToken}")
             // Error messages and server texts come back in the app's language.
             httpConnection.setRequestProperty("Accept-Language", L10n.locale().language)
-            // The web admin shows which Miga each member runs (miga-server 1.4.0).
+            // The web admin shows which Miga each member runs (miga-server 1.4.0) and on which phone (1.12.0).
             httpConnection.setRequestProperty(APP_VERSION_HEADER, BuildConfig.VERSION_NAME)
+            if (deviceModel.isNotEmpty()) httpConnection.setRequestProperty(DEVICE_HEADER, deviceModel)
             httpConnection.connectTimeout = timeoutMillis
             httpConnection.readTimeout = timeoutMillis
             if (body != null) {
@@ -490,8 +563,9 @@ object SyncClient {
             httpConnection.setRequestProperty("Authorization", "Bearer ${connection.accessToken}")
             // Error messages and server texts come back in the app's language.
             httpConnection.setRequestProperty("Accept-Language", L10n.locale().language)
-            // The web admin shows which Miga each member runs (miga-server 1.4.0).
+            // The web admin shows which Miga each member runs (miga-server 1.4.0) and on which phone (1.12.0).
             httpConnection.setRequestProperty(APP_VERSION_HEADER, BuildConfig.VERSION_NAME)
+            if (deviceModel.isNotEmpty()) httpConnection.setRequestProperty(DEVICE_HEADER, deviceModel)
             httpConnection.connectTimeout = timeoutMillis
             httpConnection.readTimeout = timeoutMillis
             val code = httpConnection.responseCode

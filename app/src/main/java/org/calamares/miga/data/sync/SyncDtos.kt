@@ -33,7 +33,13 @@ data class BookSyncDto(
     val description: String? = null,
     val author: String? = null,
     val coverColor: String? = null,
-    val coverEmoji: String? = null
+    val coverEmoji: String? = null,
+    /**
+     * Whether the calling device may change the book (miga-server 1.12.0: the admin can make a
+     * book read only, or editable only by some people). Only the server sends it; null (an older
+     * server) means editable.
+     */
+    val editable: Boolean? = null
 )
 
 /**
@@ -214,7 +220,11 @@ data class ServerBookDto(
      */
     val onlineByDefault: Boolean = false,
     /** [followed] only because this device follows new books: nobody chose it here (miga-server 1.10.0). */
-    val autoFollowed: Boolean = false
+    val autoFollowed: Boolean = false,
+    /** This device may change the book (miga-server 1.12.0; older servers: always). */
+    val editable: Boolean = true,
+    /** Who may change it: EVERYONE, NOBODY or MEMBERS (some people), set by the admin. */
+    val editPolicy: String = "EVERYONE"
 )
 
 @Serializable
@@ -235,3 +245,22 @@ data class BookContentDto(
     val recipes: List<RecipeSyncDto> = emptyList(),
     val photos: List<PhotoMetaDto> = emptyList()
 )
+
+// --- Who is this device (miga-server 1.12.0) ---
+
+/** The person a device belongs to on the server (several devices can share one). */
+@Serializable
+data class PersonDto(val id: String, val name: String)
+
+/** GET /sync/me: this device's token, its name and the person it belongs to, if any. */
+@Serializable
+data class SyncMeDto(
+    val tokenId: String = "",
+    val deviceName: String? = null,
+    val person: PersonDto? = null,
+    val serverVersion: String? = null
+)
+
+/** Body of PUT /sync/me/person: the name of the person this device belongs to. */
+@Serializable
+data class PersonNameRequest(val name: String)

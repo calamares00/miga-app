@@ -23,10 +23,15 @@ data class RecipeBook(
     val coverColor: String? = null,
     val coverEmoji: String? = null,
     /** Browsed on the server instead of downloaded (see RecipeBookEntity.isOnline). */
-    val isOnline: Boolean = false
+    val isOnline: Boolean = false,
+    /** Locked by the server's admin (see RecipeBookEntity.readOnly). */
+    val readOnly: Boolean = false
 ) {
-    /** Recipes can be saved, moved or copied into it: not a pack nor an online book. */
-    val acceptsRecipes: Boolean get() = !isPack && !isOnline
+    /** Recipes can be saved, moved or copied into it: not locked nor an online book. */
+    val acceptsRecipes: Boolean get() = !isLocked && !isOnline
+
+    /** Cannot be changed from this phone: a pack, or a server book locked by its admin. */
+    val isLocked: Boolean get() = isPack || readOnly
 
     /**
      * Pack books are read-only: they cannot be renamed, get a new cover or have recipes added or
@@ -35,8 +40,8 @@ data class RecipeBook(
     val isPack: Boolean get() = packId != null
 
     /**
-     * Synced books are fully editable, unlike packs; they only differ by a badge and by what the
-     * sync engine does with them.
+     * Synced books are editable, unlike packs, unless the server's admin locked them
+     * ([readOnly]); they differ by a badge and by what the sync engine does with them.
      */
     val isSynced: Boolean get() = syncConnectionId != null
 }
@@ -59,13 +64,24 @@ data class RecipeBookSummary(
     val coverColor: String? = null,
     val coverEmoji: String? = null,
     /** Browsed on the server (see RecipeBookEntity.isOnline); [recipeCount] is then the server's. */
-    val isOnline: Boolean = false
+    val isOnline: Boolean = false,
+    /** Locked by the server's admin (see RecipeBookEntity.readOnly), shown with a lock. */
+    val readOnly: Boolean = false
 ) {
     val isPack: Boolean get() = packId != null
     val isSynced: Boolean get() = syncConnectionId != null
 
-    /** Recipes can be saved, moved or copied into it: not a pack nor an online book. */
-    val acceptsRecipes: Boolean get() = !isPack && !isOnline
+    /** Cannot be changed from this phone: a pack, or a server book locked by its admin. */
+    val isLocked: Boolean get() = isPack || readOnly
+
+    /** Recipes can be saved, moved or copied into it: not locked nor an online book. */
+    val acceptsRecipes: Boolean get() = !isLocked && !isOnline
+
+    /**
+     * Can be sent as a file or link: not a pack (whoever receives it installs it from the
+     * catalogue) nor an online book (its recipes are not here). A locked server book can.
+     */
+    val canBeShared: Boolean get() = !isPack && !isOnline
 }
 
 data class RecipeBookDraft(

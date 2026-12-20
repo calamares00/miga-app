@@ -1,5 +1,17 @@
 package org.calamares.miga.ui.books
 
+import androidx.compose.runtime.saveable.rememberSaveable
+
+import androidx.compose.runtime.produceState
+
+import android.text.format.Formatter
+
+import androidx.compose.material.icons.filled.Tune
+
+import androidx.compose.material.icons.filled.Cloud
+
+import androidx.compose.material.icons.filled.CloudDownload
+
 import org.calamares.miga.bestEffort
 import org.calamares.miga.ui.components.openWebLink
 import androidx.compose.material.icons.filled.Celebration
@@ -124,7 +136,8 @@ fun RecipeBooksScreen(
     onExplorePacks: () -> Unit = {},
     onOpenIdeas: () -> Unit = {},
     onOpenSync: () -> Unit = {},
-    onOpenTips: (String?) -> Unit = {}
+    onOpenTips: (String?) -> Unit = {},
+    onManageServerBooks: (connectionId: Long) -> Unit = {}
 ) {
     val loadedBooks by viewModel.books.collectAsStateWithLifecycle()
     val books = loadedBooks.orEmpty()
@@ -164,6 +177,17 @@ fun RecipeBooksScreen(
     }
     val context = LocalContext.current
     val copyToClipboard = rememberCopyToClipboard()
+    val availableServerBooks by remember(viewModel) { viewModel.availableServerBooks(context) }.collectAsStateWithLifecycle(emptyList())
+    val busyServerBooks by viewModel.busyServerBooks.collectAsStateWithLifecycle()
+    val personPrompt by remember(viewModel) { viewModel.personPrompt(context) }.collectAsStateWithLifecycle(null)
+    var availableExpanded by rememberSaveable { mutableStateOf(false) }
+    var addingServerBook by remember { mutableStateOf<AvailableServerBook?>(null) }
+    // The connection a "Manage" link opens: the only one, or the subgroup's.
+    fun manageTarget(section: BookSection): Long? = when {
+        section.key == "server" -> section.books.firstOrNull()?.syncConnectionId
+        section.key.startsWith("server/") -> section.key.removePrefix("server/").toLongOrNull()
+        else -> null
+    }
 
     LaunchedEffect(Unit) {
         viewModel.syncAllOnOpen(context)
@@ -233,7 +257,7 @@ fun RecipeBooksScreen(
                             }
                         }
                         // Packs are not sent: whoever receives them can install them from the catalogue.
-                        if (selectedBooks.all { it.acceptsRecipes }) {
+                        if (selectedBooks.all { it.canBeShared }) {
                             IconButton(onClick = { showShareSheet = true }) {
                                 Icon(Icons.Filled.Share, contentDescription = L10n.str(R.string.share))
                             }
@@ -252,6 +276,40 @@ fun RecipeBooksScreen(
                                     leadingIcon = { Icon(if (allPinned) Icons.Outlined.PushPin else Icons.Filled.PushPin, contentDescription = null) },
                                     onClick = { showSelectionMenu = false; viewModel.togglePinnedSelected() }
                                 )
+                                // A server book: where it lives (on the phone or online) and the server's books.
+                                val serverBook = single?.takeIf { it.isSynced }
+                                if (serverBook != null) {
+                                    HorizontalDivider()
+                                    if (serverBook.isOnline) {
+                                        DropdownMenuItem(
+                                            text = { Text(L10n.str(R.string.download_to_phone)) },
+                                            leadingIcon = { Icon(Icons.Filled.CloudDownload, contentDescription = null) },
+                                            onClick = { showSelectionMenu = false; viewModel.downloadServerBook(context, serverBook.id) }
+                                        )
+                                    } else {
+                                        val bytes by produceState<Long?>(null, serverBook.id) { value = viewModel.localBytes(serverBook.id) }
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    bytes?.takeIf { it > 0 }?.let { L10n.str(R.string.keep_online_frees_x, Formatter.formatShortFileSize(context, it)) }
+                                                        ?: L10n.str(R.string.keep_online)
+                                                )
+                                            },
+                                            leadingIcon = { Icon(Icons.Filled.Cloud, contentDescription = null) },
+                                            onClick = { showSelectionMenu = false; viewModel.keepServerBookOnline(context, serverBook.id) }
+                                        )
+                                    }
+                                    DropdownMenuItem(
+                                        text = { Text(L10n.str(R.string.manage_server_books)) },
+                                        leadingIcon = { Icon(Icons.Filled.Tune, contentDescription = null) },
+                                        onClick = {
+                                            showSelectionMenu = false
+                                            viewModel.clearSelection()
+                                            serverBook.syncConnectionId?.let(onManageServerBooks)
+                                        }
+                                    )
+                                    HorizontalDivider()
+                                }
                                 val shownIds = sections.flatMap { section -> section.books.map { it.id } }
                                 if (!selectedIds.containsAll(shownIds)) {
                                     DropdownMenuItem(
@@ -376,8 +434,12 @@ fun RecipeBooksScreen(
                     val pageSections = remember(books, pageFilter, grouped, connectionNames, labels) {
                         bookSections(books, pageFilter, grouped, connectionNames, labels)
                     }
+                    // Server books this phone does not have, under the list (all books and server books).
+                    val pageAvailable = if (pageFilter == BookFilter.ALL || pageFilter == BookFilter.SERVER) availableServerBooks else emptyList()
+                    val availableManage = pageAvailable.map { it.connectionId }.distinct().singleOrNull()
+                    val showServerNames = pageAvailable.map { it.connectionId }.distinct().size > 1
                     Box(modifier = Modifier.fillMaxSize()) {
-                        if (pageSections.isEmpty()) {
+                        if (pageSections.isEmpty() && pageAvailable.isEmpty()) {
                             FilterEmptyState(
                                 pageFilter,
                                 hasServer = hasServer,
@@ -399,7 +461,8 @@ fun RecipeBooksScreen(
                                 pageSections.forEach { section ->
                                     section.title?.let { title ->
                                         item(key = "header/${section.key}", span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
-                                            SectionHeader(title, section.level)
+                                            val target = manageTarget(section)
+                                            SectionHeader(title, section.level, L10n.str(R.string.manage).takeIf { target != null }, target?.let { { onManageServerBooks(it) } })
                                         }
                                     }
                                     items(section.books, key = { it.id }) { book ->
@@ -417,6 +480,16 @@ fun RecipeBooksScreen(
                                         )
                                     }
                                 }
+                                if (pageAvailable.isNotEmpty()) {
+                                    item(key = "available", span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
+                                        AvailableServerBooksHeader(pageAvailable.size, availableExpanded, { availableExpanded = !availableExpanded }, availableManage?.let { { onManageServerBooks(it) } })
+                                    }
+                                    if (availableExpanded) {
+                                        items(pageAvailable, key = { "available/${it.connectionId}/${it.dto.uid}" }, span = { GridItemSpan(maxLineSpan) }) { book ->
+                                            AvailableServerBookRow(book, showServerNames, book.dto.uid in busyServerBooks, onAdd = { addingServerBook = book })
+                                        }
+                                    }
+                                }
                             }
                         } else {
                             LazyColumn(
@@ -427,7 +500,10 @@ fun RecipeBooksScreen(
                             ) {
                                 pageSections.forEach { section ->
                                     section.title?.let { title ->
-                                        item(key = "header/${section.key}", contentType = "header") { SectionHeader(title, section.level) }
+                                        item(key = "header/${section.key}", contentType = "header") {
+                                            val target = manageTarget(section)
+                                            SectionHeader(title, section.level, L10n.str(R.string.manage).takeIf { target != null }, target?.let { { onManageServerBooks(it) } })
+                                        }
                                     }
                                     items(section.books, key = { it.id }) { book ->
                                         RecipeBookRow(
@@ -444,12 +520,39 @@ fun RecipeBooksScreen(
                                         )
                                     }
                                 }
+                                if (pageAvailable.isNotEmpty()) {
+                                    item(key = "available", contentType = "header") {
+                                        AvailableServerBooksHeader(pageAvailable.size, availableExpanded, { availableExpanded = !availableExpanded }, availableManage?.let { { onManageServerBooks(it) } })
+                                    }
+                                    if (availableExpanded) {
+                                        items(pageAvailable, key = { "available/${it.connectionId}/${it.dto.uid}" }) { book ->
+                                            AvailableServerBookRow(book, showServerNames, book.dto.uid in busyServerBooks, onAdd = { addingServerBook = book })
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
         }
+    }
+
+    addingServerBook?.let { book ->
+        AddServerBookDialog(
+            book,
+            onAdd = { online -> addingServerBook = null; viewModel.addServerBook(context, book, online) },
+            onDismiss = { addingServerBook = null }
+        )
+    }
+
+    // Once per server with people (miga-server 1.12.0), after the notices of the app itself.
+    personPrompt?.takeIf { changelogAnnouncement == null && incomingBook == null && incomingRecipe == null }?.let { connection ->
+        PersonNameDialog(
+            serverLabel = connection.label,
+            onSave = { name -> viewModel.savePersonName(context, connection, name) },
+            onSkip = { viewModel.skipPersonName(context, connection) }
+        )
     }
 
     incomingBook?.let { prompt ->

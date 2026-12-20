@@ -31,6 +31,7 @@ import org.calamares.miga.data.local.entity.SyncChangeType
 import org.calamares.miga.data.local.entity.SyncEntityType
 import org.calamares.miga.data.local.entity.TagEntity
 import org.calamares.miga.data.local.entity.UtensilEntity
+import org.calamares.miga.data.local.entity.isLocked
 import org.calamares.miga.data.model.KitchenEquipment
 import org.calamares.miga.data.model.RecipeOrigin
 import org.calamares.miga.data.model.HealthColorLevel
@@ -173,12 +174,13 @@ class RecipeRepository(
     }
 
     /**
-     * No-op when the recipe belongs to a pack book (see [RecipeBook.isPack]), which is read-only.
+     * No-op when the recipe belongs to a locked book (a pack or a book locked by the server, see
+     * [RecipeBook.isLocked]), which is read-only.
      */
     suspend fun deleteRecipe(id: Long) {
         val recipe = recipeDao.getRecipeOnce(id) ?: return
         val book = recipeBookDao.getOnce(recipe.recipeBookId) ?: return
-        if (book.packId != null) return
+        if (book.isLocked) return
         recipeDao.deleteRecipe(id)
         book.syncConnectionId?.let {
             sync.enqueueSyncChange(it, SyncEntityType.RECIPE, recipe.uid, SyncChangeType.DELETE)
@@ -187,8 +189,8 @@ class RecipeRepository(
     }
 
     /**
-     * No-op when either book is a pack: pack recipes are read-only (they can be copied, see
-     * [copyRecipeToBook]) and content cannot be added to a pack.
+     * No-op when either book is locked (see [RecipeBook.isLocked]) or online: their recipes are
+     * read-only (they can be copied, see [copyRecipeToBook]) and content cannot be added to them.
      */
     suspend fun moveRecipeToBook(recipeId: Long, newBookId: Long) {
         val touched = db.withTransaction {
@@ -196,7 +198,7 @@ class RecipeRepository(
             if (recipe.recipeBookId == newBookId) return@withTransaction emptySet()
             val oldBook = recipeBookDao.getOnce(recipe.recipeBookId)
             val newBook = recipeBookDao.getOnce(newBookId) ?: return@withTransaction emptySet()
-            if (oldBook?.packId != null || newBook.packId != null) return@withTransaction emptySet()
+            if (oldBook?.isLocked == true || newBook.isLocked || newBook.isOnline) return@withTransaction emptySet()
             // The new updatedAt makes the server take the move instead of keeping its older copy.
             recipeDao.updateRecipeBook(recipeId, newBookId, System.currentTimeMillis())
             val oldConnection = oldBook?.syncConnectionId
@@ -219,13 +221,16 @@ class RecipeRepository(
         touched.forEach { onSyncChangeEnqueued(it) }
     }
 
-    /** Same safeguard as [saveRecipeBook]: no-op when the target book is a pack. */
+    /**
+     * Same safeguard as [BookRepository.saveRecipeBook]: no-op when the target book is locked (a
+     * pack or a book locked by the server) or online.
+     */
     suspend fun saveRecipe(draft: RecipeDraft): Long {
         var syncedConnectionId: Long? = null
         val recipeId = db.withTransaction {
             val targetBookId = if (draft.id == 0L) draft.recipeBookId else recipeDao.getRecipeOnce(draft.id)?.recipeBookId ?: draft.recipeBookId
             val targetBook = recipeBookDao.getOnce(targetBookId)
-            if (targetBook?.packId != null) return@withTransaction draft.id
+            if (targetBook != null && (targetBook.isLocked || targetBook.isOnline)) return@withTransaction draft.id
 
             val categoryId = draft.categoryName?.takeIf { it.isNotBlank() }?.let { resolveCategoryId(it) }
             val now = System.currentTimeMillis()

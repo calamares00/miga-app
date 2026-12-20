@@ -82,7 +82,8 @@ class ServerBooksViewModel(
     context: Context
 ) : ViewModel() {
 
-    private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val engine = SyncEngine(repository)
 
     private val _state = MutableStateFlow(ServerBooksUiState())
@@ -106,6 +107,7 @@ class ServerBooksViewModel(
                 BookCatalogResult.Unsupported -> _state.update { it.copy(loading = false, unsupported = true) }
                 is BookCatalogResult.Error -> _state.update { it.copy(loading = false, error = result.reason) }
                 is BookCatalogResult.Success -> {
+                    OnlineBookPrefs.storeCatalog(appContext, connectionId, result.catalog.books)
                     val local = repository.sync.syncedBooks(connectionId)
                     val onlineHere = repository.online.onlineBooks(connectionId).keys
                     val seen = prefs.getStringSet(seenKey(), emptySet()).orEmpty()

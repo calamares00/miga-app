@@ -1,5 +1,11 @@
 package org.calamares.miga.ui.list
 
+import androidx.compose.foundation.layout.size
+
+import org.calamares.miga.ui.components.ReadOnlyNotice
+
+import androidx.compose.material.icons.filled.Lock
+
 import org.calamares.miga.bestEffort
 import org.calamares.miga.ui.components.keepScrollInSheet
 import org.calamares.miga.ui.books.BookAbout
@@ -209,7 +215,7 @@ fun RecipeListScreen(
                     },
                     // The same bar as for books: edit (one), share, delete, and the rest under "More".
                     actions = {
-                        if (!uiState.isPackBook && selectedIds.size == 1) {
+                        if (!uiState.isLockedBook && selectedIds.size == 1) {
                             IconButton(onClick = {
                                 val id = selectedIds.single()
                                 viewModel.clearSelection()
@@ -221,7 +227,7 @@ fun RecipeListScreen(
                         IconButton(onClick = { shareSelectionOnly = true }) {
                             Icon(Icons.Filled.Share, contentDescription = L10n.str(R.string.share))
                         }
-                        if (!uiState.isPackBook) {
+                        if (!uiState.isLockedBook) {
                             IconButton(onClick = { showDeleteSelectedConfirm = true }) {
                                 Icon(Icons.Filled.Delete, contentDescription = L10n.str(R.string.delete_selected))
                             }
@@ -234,7 +240,19 @@ fun RecipeListScreen(
             } else {
                 TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-                    title = { Text(uiState.bookName) },
+                    title = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (uiState.isReadOnlyBook) {
+                                Icon(
+                                    Icons.Filled.Lock,
+                                    contentDescription = L10n.str(R.string.read_only_book),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(end = 8.dp).size(20.dp)
+                                )
+                            }
+                            Text(uiState.bookName, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    },
                     navigationIcon = {
                         IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = L10n.str(R.string.back)) }
                     },
@@ -273,7 +291,7 @@ fun RecipeListScreen(
                                 )
                                 HorizontalDivider()
                             }
-                            if (!uiState.isPackBook) {
+                            if (!uiState.isLockedBook) {
                                 DropdownMenuItem(
                                     text = { Text(L10n.str(R.string.edit_book)) },
                                     leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
@@ -296,7 +314,7 @@ fun RecipeListScreen(
             }
         },
         floatingActionButton = {
-            if (!selectionMode && !uiState.isPackBook) {
+            if (!selectionMode && !uiState.isLockedBook) {
                 ExtendedFloatingActionButton(onClick = { showNewRecipeSheet = true }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text(L10n.str(R.string.new_recipe)) })
             }
         }
@@ -347,7 +365,7 @@ fun RecipeListScreen(
                         body = L10n.str(R.string.empty_book_body),
                         modifier = Modifier.fillMaxSize()
                     ) {
-                        if (!uiState.isPackBook) {
+                        if (!uiState.isLockedBook) {
                             Button(onClick = { showNewRecipeSheet = true }) { ButtonContent(Icons.Filled.Add, L10n.str(R.string.new_recipe)) }
                         }
                     }
@@ -369,6 +387,9 @@ fun RecipeListScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    if (uiState.isReadOnlyBook) {
+                        item(key = "locked", span = { GridItemSpan(maxLineSpan) }) { ReadOnlyNotice(L10n.str(R.string.read_only_book_notice)) }
+                    }
                     if (uiState.bookDescription.isNotBlank() || uiState.bookAuthor.isNotBlank()) {
                         item(key = "about", span = { GridItemSpan(maxLineSpan) }) { BookAbout(uiState.bookDescription, uiState.bookAuthor) }
                     }
@@ -403,6 +424,9 @@ fun RecipeListScreen(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    if (uiState.isReadOnlyBook) {
+                        item(key = "locked") { ReadOnlyNotice(L10n.str(R.string.read_only_book_notice)) }
+                    }
                     if (uiState.bookDescription.isNotBlank() || uiState.bookAuthor.isNotBlank()) {
                         item(key = "about") { BookAbout(uiState.bookDescription, uiState.bookAuthor) }
                     }
@@ -615,7 +639,7 @@ fun RecipeListScreen(
             onCopy = { viewModel.bulkCopyTo(context, it, showMessage) },
             onShopping = { viewModel.bulkAddToShoppingList(showMessage) },
             onRecalculateAi = { viewModel.bulkRecalculateAi(showMessage) },
-            readOnly = uiState.isPackBook,
+            readOnly = uiState.isLockedBook,
             allFavorite = uiState.groups.flatMap { it.recipes }.filter { it.id in selectedIds }.all { it.isFavorite },
             onSelectAll = viewModel::selectAll.takeIf { selectedIds.size < uiState.groups.sumOf { it.recipes.size } },
             onPolish = {

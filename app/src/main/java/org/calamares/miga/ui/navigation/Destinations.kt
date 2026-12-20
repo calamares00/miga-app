@@ -35,6 +35,10 @@ object Destinations {
     const val MANAGE_CONTENT_ROUTE = "settings/content/{kind}"
     const val CONTENT_CLEANUP_ROUTE = "settings/cleanup"
     const val SYNC_CONNECTIONS_ROUTE = "settings/syncConnections"
+    /** The books of one sync server, opened from the books list or an online book. */
+    const val SERVER_BOOKS_ROUTE = "settings/serverBooks/{connectionId}"
+    const val ARG_CONNECTION_ID = "connectionId"
+    fun serverBooks(connectionId: Long) = "settings/serverBooks/$connectionId"
     const val HELP_ROUTE = "help"
     const val TIPS_ROUTE = "tips?tipId={tipId}"
     const val HELP_CHANGELOG_ROUTE = "help/changelog"

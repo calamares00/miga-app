@@ -1,5 +1,11 @@
 package org.calamares.miga.ui.sync
 
+import org.calamares.miga.data.sync.PERSON_NAME_MAX
+
+import org.calamares.miga.data.sync.deviceModel
+
+import org.calamares.miga.data.sync.ServerIdentityPrefs
+
 import org.calamares.miga.data.sync.DEVICE_NAME_MAX
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.text.KeyboardOptions
@@ -88,6 +94,7 @@ fun SyncConnectionsScreen(viewModel: SyncConnectionsViewModel, onBack: () -> Uni
     var inviteFrom by remember { mutableStateOf<SyncConnection?>(null) }
     val ownName by viewModel.ownName.collectAsStateWithLifecycle()
     val deviceName by viewModel.deviceName.collectAsStateWithLifecycle()
+    val identityVersion by viewModel.identityVersion.collectAsStateWithLifecycle()
     val inviteState by viewModel.inviteState.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -176,6 +183,16 @@ fun SyncConnectionsScreen(viewModel: SyncConnectionsViewModel, onBack: () -> Uni
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            // Who this phone is there (miga-server 1.12.0): "Connected as Ana · Pixel 8".
+                            val identity = remember(connection, identityVersion) {
+                                if (!ServerIdentityPrefs.supported(context, connection.id)) null
+                                else ServerIdentityPrefs.personName(context, connection.id)
+                                    ?.let { L10n.str(R.string.connected_as_x_y, it, deviceModel) }
+                                    ?: L10n.str(R.string.connected_from_x, deviceModel)
+                            }
+                            identity?.let {
+                                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                            }
                             Text(
                                 text = connection.lastSyncError?.let { "Error: $it" }
                                     ?: if (connection.lastSyncedAt == null) L10n.str(R.string.not_synced_yet) else L10n.str(R.string.synced),
@@ -286,7 +303,7 @@ fun SyncConnectionsScreen(viewModel: SyncConnectionsViewModel, onBack: () -> Uni
             state = state,
             ownName = ownName,
             onDismiss = { viewModel.dismissDeviceName() },
-            onSave = { viewModel.saveDeviceName(it) }
+            onSave = { viewModel.saveDeviceName(context, it) }
         )
     }
 
@@ -398,7 +415,13 @@ private fun DeviceNameDialog(state: DeviceNameState, ownName: String, onDismiss:
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    L10n.str(if (state.unsupported) R.string.server_cant_store_names else R.string.my_name_explanation),
+                    L10n.str(
+                        when {
+                            state.unsupported -> R.string.server_cant_store_names
+                            state.person -> R.string.your_name_explanation
+                            else -> R.string.my_name_explanation
+                        }
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (state.unsupported) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -407,7 +430,7 @@ private fun DeviceNameDialog(state: DeviceNameState, ownName: String, onDismiss:
                 } else if (!state.unsupported) {
                     OutlinedTextField(
                         value = shown,
-                        onValueChange = { name = it.take(DEVICE_NAME_MAX) },
+                        onValueChange = { name = it.take(if (state.person) PERSON_NAME_MAX else DEVICE_NAME_MAX) },
                         label = { Text(L10n.str(R.string.your_name)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),

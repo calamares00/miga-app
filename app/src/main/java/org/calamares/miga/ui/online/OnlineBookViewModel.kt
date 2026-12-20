@@ -1,6 +1,11 @@
 package org.calamares.miga.ui.online
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
+import org.calamares.miga.L10n
+import org.calamares.miga.R
+import org.calamares.miga.data.sync.ServerBookActionResult
+import org.calamares.miga.data.sync.ServerBookActions
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -113,6 +118,41 @@ class OnlineBookViewModel(
             combine(marks, _state.map { it.onlyFavorites }.distinctUntilChanged()) { _, only -> only }.collect { only ->
                 if (only) showFavorites()
             }
+        }
+    }
+
+    private val bookActions = ServerBookActions(repository)
+
+    /** "Download to the phone" or "Remove from my books" is running. */
+    private val _busy = MutableStateFlow(false)
+    val busy: StateFlow<Boolean> = _busy.asStateFlow()
+
+    /** Downloads this book: it leaves the online list; [onDone] gets the message and whether it worked. */
+    fun download(context: Context, onDone: (message: String, done: Boolean) -> Unit) {
+        val book = _state.value.book ?: return
+        val connectionId = book.syncConnectionId ?: return
+        if (_busy.value) return
+        val appContext = context.applicationContext
+        _busy.value = true
+        viewModelScope.launch {
+            val result = try {
+                bookActions.download(appContext, connectionId, book.uid)
+            } finally {
+                _busy.value = false
+            }
+            when (result) {
+                ServerBookActionResult.Done -> onDone(L10n.str(R.string.server_book_downloaded_x, book.name), true)
+                is ServerBookActionResult.Failed -> onDone(L10n.str(R.string.server_books_not_saved, result.reason), false)
+            }
+        }
+    }
+
+    /** Takes this online book off the library; it stays on the server. */
+    fun removeFromLibrary(onDone: (String) -> Unit) {
+        val book = _state.value.book ?: return
+        viewModelScope.launch {
+            bookActions.removeOnline(book.id)
+            onDone(L10n.str(R.string.removed_from_my_books_x, book.name))
         }
     }
 

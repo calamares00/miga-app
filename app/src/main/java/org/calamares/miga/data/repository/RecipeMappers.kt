@@ -31,7 +31,7 @@ import kotlinx.coroutines.flow.map
 fun RecipeBookEntity.toDomain() =
     RecipeBook(
         id, uid, name, coverPhotoUri, packId, packVersion, syncConnectionId, isPinned, packSeries, sharedBy, sharedAt,
-        description, author, coverColor, coverEmoji, isOnline
+        description, author, coverColor, coverEmoji, isOnline, readOnly
     )
 
 /**

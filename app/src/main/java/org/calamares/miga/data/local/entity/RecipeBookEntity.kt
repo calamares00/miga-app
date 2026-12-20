@@ -57,5 +57,17 @@ data class RecipeBookEntity(
      */
     @ColumnInfo(defaultValue = "0") val isOnline: Boolean = false,
     /** How many recipes an online book has on the server, for the books list. */
-    @ColumnInfo(defaultValue = "0") val onlineRecipeCount: Int = 0
+    @ColumnInfo(defaultValue = "0") val onlineRecipeCount: Int = 0,
+    /**
+     * A synced book the server's admin locked for this device (miga-server 1.12.0 sends
+     * `editable = false`): read only, like a pack. Set from every copy of the book the server
+     * sends; false for local books and with older servers.
+     */
+    @ColumnInfo(defaultValue = "0") val readOnly: Boolean = false
 )
+
+/**
+ * The book cannot be changed from this phone: a pack, or a server book locked by its admin. Its
+ * recipes can still be cooked, rated, favourited, shared and copied into a book of one's own.
+ */
+val RecipeBookEntity.isLocked: Boolean get() = packId != null || readOnly

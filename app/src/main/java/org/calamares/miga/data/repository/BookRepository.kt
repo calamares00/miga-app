@@ -17,6 +17,7 @@ import org.calamares.miga.data.local.entity.RecipeUtensilCrossRef
 import org.calamares.miga.data.local.entity.StepEntity
 import org.calamares.miga.data.local.entity.SyncChangeType
 import org.calamares.miga.data.local.entity.SyncEntityType
+import org.calamares.miga.data.local.entity.isLocked
 import org.calamares.miga.data.model.KitchenEquipment
 import org.calamares.miga.data.model.BookDetails
 import org.calamares.miga.data.model.RecipeOrigin
@@ -56,7 +57,7 @@ class BookRepository internal constructor(
                     if (it.book.isOnline) it.book.onlineRecipeCount else it.recipeCount,
                     it.book.packId, it.book.packVersion, it.book.syncConnectionId, it.book.isPinned,
                     it.book.packSeries, it.book.sharedBy, it.book.author, it.book.coverColor, it.book.coverEmoji,
-                    isOnline = it.book.isOnline
+                    isOnline = it.book.isOnline, readOnly = it.book.readOnly
                 )
             }
         }
@@ -97,12 +98,13 @@ class BookRepository internal constructor(
     }
 
     /**
-     * Safeguard: pack books are read-only (see [RecipeBook.isPack]). The UI already blocks editing
-     * them; this keeps a pack from being overwritten if anything bypasses it.
+     * Safeguard: packs and books locked by the server are read-only (see [RecipeBook.isLocked]).
+     * The UI already blocks editing them; this keeps them from being overwritten if anything
+     * bypasses it.
      */
     suspend fun saveRecipeBook(draft: RecipeBookDraft): Long {
         // Online books are the server's, like packs: they change only with the server's copy.
-        if (draft.id != 0L && recipeBookDao.getOnce(draft.id)?.let { it.packId != null || it.isOnline } == true) return draft.id
+        if (draft.id != 0L && recipeBookDao.getOnce(draft.id)?.let { it.isLocked || it.isOnline } == true) return draft.id
         val now = System.currentTimeMillis()
         return if (draft.id == 0L) {
             recipeBookDao.insert(
@@ -139,7 +141,8 @@ class BookRepository internal constructor(
                     coverColor = draft.coverColor,
                     coverEmoji = draft.coverEmoji,
                     isOnline = existing?.isOnline ?: false,
-                    onlineRecipeCount = existing?.onlineRecipeCount ?: 0
+                    onlineRecipeCount = existing?.onlineRecipeCount ?: 0,
+                    readOnly = existing?.readOnly ?: false
                 )
             )
             existing?.syncConnectionId?.let {
@@ -233,8 +236,11 @@ class BookRepository internal constructor(
         )
     }
 
-    /** A shared book's book here: the one with [uid], unless it is a pack (packs are never written to). */
-    suspend fun findSharedBookId(uid: String): Long? = recipeBookDao.findByUid(uid)?.takeIf { it.packId == null }?.id
+    /**
+     * A shared book's book here: the one with [uid], unless it is locked (packs and books locked
+     * by the server are never written to) or online (its recipes stay on the server).
+     */
+    suspend fun findSharedBookId(uid: String): Long? = recipeBookDao.findByUid(uid)?.takeIf { !it.isLocked && !it.isOnline }?.id
 
     /** A new book that keeps the shared book's [uid] (unless this phone already uses it), even if another has the same name. */
     suspend fun createBookWithUid(
@@ -276,12 +282,13 @@ class BookRepository internal constructor(
     suspend fun recipeBookName(bookId: Long): String? = recipeBookDao.getOnce(bookId)?.name
 
     /** What a shared book's import needs to know about a recipe this phone may already have. */
-    data class RecipeImportState(val id: Long, val updatedAt: Long, val isFavorite: Boolean, val inPack: Boolean, val bookId: Long)
+    /** [inLockedBook]: the recipe is in a pack or a book locked by the server, never overwritten. */
+    data class RecipeImportState(val id: Long, val updatedAt: Long, val isFavorite: Boolean, val inLockedBook: Boolean, val bookId: Long)
 
     suspend fun findRecipeStateByUid(uid: String): RecipeImportState? {
         val recipe = recipeDao.findByUid(uid) ?: return null
-        val inPack = recipeBookDao.getOnce(recipe.recipeBookId)?.packId != null
-        return RecipeImportState(recipe.id, recipe.updatedAt, recipe.isFavorite, inPack, recipe.recipeBookId)
+        val inLockedBook = recipeBookDao.getOnce(recipe.recipeBookId)?.isLocked == true
+        return RecipeImportState(recipe.id, recipe.updatedAt, recipe.isFavorite, inLockedBook, recipe.recipeBookId)
     }
 
     // --- Downloadable recipe packs ---

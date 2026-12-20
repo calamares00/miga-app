@@ -181,7 +181,11 @@ Trucos cortos para cocinar mejor: técnicas, conservar y congelar, aprovechar so
 
 Para compartir libros y listas de la compra en familia con edición completa, conecta Miga a un servidor que alojes tú (miga-server). En **Gestionar conexiones** añades el servidor y el namespace, e invitas a otros con un código QR. Los datos van solo a tu servidor.
 
-- **En el móvil o en el servidor**: en **Libros del servidor**, cada libro marcado puede estar **En el móvil** (se descarga entero) o **En el servidor** (solo ocupa su portada). Un libro en el servidor sale en tu biblioteca con ☁️: lo buscas, lo filtras y abres sus recetas con conexión. Puedes guardarlas en tu libro, marcarlas como favoritas, valorarlas o **descargarlas para usarlas sin conexión**; las últimas que abras también se quedan en el móvil.
+- **En el móvil o en línea**: en **Libros del servidor**, cada libro marcado puede estar **En el móvil** (se descarga entero) o **En línea** (solo ocupa su portada). Un libro en línea sale en tu biblioteca con ☁️: lo buscas, lo filtras y abres sus recetas con conexión. Puedes guardarlas en tu libro, marcarlas como favoritas, valorarlas o **descargarlas para usarlas sin conexión**; las últimas que abras también se quedan en el móvil.
+- **Disponibles en el servidor**: al final de la biblioteca (en **Todos** y **Servidor**) salen los libros del servidor que aún no tienes. Pulsa **Añadir** y elige **En el móvil** o **En línea**.
+- **Menú de cada libro**: en un libro en línea, el menú ⋮ permite **Descargar en el móvil** (te dice cuánto ocupa), **Quitar de mis libros** o ir a **Gestionar libros del servidor**. Si mantienes pulsado un libro del servidor de tu biblioteca, el menú ⋮ de la selección también permite descargarlo o **Dejar en línea** para liberar espacio.
+- **Libros de solo lectura 🔒**: el administrador del servidor puede bloquear un libro. Lo verás con un candado: puedes leerlo, cocinar con él y **Guardar copia en mi libro** de cualquier receta para cambiarla allí, pero no editarlo, añadirle recetas ni borrarlas. Si cambias algo sin conexión antes de que llegue el bloqueo, al sincronizar se queda la versión del servidor.
+- **Tu nombre**: si el servidor lo admite, Miga te pregunta una vez **¿Cómo te llamas?** para que el administrador sepa de quién es cada móvil (puedes pulsar **Ahora no**). En **Gestionar conexiones** ves «Conectado como…» y puedes cambiarlo.
 
 ## 📦 Packs de recetas
 

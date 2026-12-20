@@ -1,0 +1,5 @@
+What's new in 1.3.0:
+• Your server's admin can make books read-only: you will see a lock and can save a copy of any recipe in your own books.
+• In the library, "Available on the server" lists the books you don't have yet, to add them on the phone or online.
+• Server books have a menu to download them to the phone, keep them online to free space, or remove them.
+• You can tell the server your name so it knows whose phone is whose.

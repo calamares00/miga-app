@@ -20,6 +20,8 @@ import org.calamares.miga.data.sync.SyncInvitationResult
 import org.calamares.miga.data.sync.SyncPingResult
 import org.calamares.miga.data.sync.SyncOutcome
 import org.calamares.miga.data.sync.OnlineBookPrefs
+import org.calamares.miga.data.sync.ServerIdentityPrefs
+import org.calamares.miga.data.sync.SyncMeResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -51,8 +53,12 @@ sealed interface InviteState {
  */
 data class OnlineOffer(val uids: Set<String>, val names: List<String>, val bytes: Long)
 
-/** Editing this device's name on a server: [current] is null until the server answers. */
-data class DeviceNameState(val connection: SyncConnection, val current: String?, val unsupported: Boolean = false)
+/**
+ * Editing this device's name on a server: [current] is null until the server answers. With
+ * [person] (miga-server 1.12.0) it is the name of the person the phone belongs to; before, the
+ * name of the phone itself.
+ */
+data class DeviceNameState(val connection: SyncConnection, val current: String?, val unsupported: Boolean = false, val person: Boolean = false)
 
 class SyncConnectionsViewModel(internal val repository: RecipeRepository, private val settings: SettingsRepository) : ViewModel() {
 
@@ -233,7 +239,7 @@ class SyncConnectionsViewModel(internal val repository: RecipeRepository, privat
                 is SyncPingResult.Error -> _message.value = L10n.str(R.string.couldnt_join_x, ping.reason)
                 is SyncPingResult.Success -> {
                     val id = repository.sync.addSyncConnection(label.ifBlank { invite.namespaceId }, invite.serverUrl, invite.namespaceId, invite.token)
-                    nameThisDevice(candidate, memberName)
+                    nameThisDevice(context, id, candidate, memberName)
                     if (syncShopping) repository.shopping.setShoppingSyncConnection(id)
                     val choose = chooseBooksFirst(id)
                     _syncingConnectionIds.value = _syncingConnectionIds.value + id
@@ -251,12 +257,25 @@ class SyncConnectionsViewModel(internal val repository: RecipeRepository, privat
      * phone it is, and keeps it as the shopping list signature if there was none. Servers before
      * 1.4.0 cannot store it: the invitation's name stays.
      */
-    private suspend fun nameThisDevice(connection: SyncConnection, memberName: String) {
+    private suspend fun nameThisDevice(context: Context, connectionId: Long, connection: SyncConnection, memberName: String) {
         val name = memberName.trim()
         if (name.isEmpty()) return
         if (settings.observeShoppingAuthor().first().isBlank()) settings.setShoppingAuthor(name)
         SyncClient.setDeviceName(connection, name)
+        // A server with people (miga-server 1.12.0) takes it as this person's name: not asked again.
+        when (val me = SyncClient.setPersonName(connection, name)) {
+            is SyncMeResult.Success -> {
+                ServerIdentityPrefs.store(context, connectionId, me.me)
+                ServerIdentityPrefs.markAsked(context, connectionId)
+            }
+            SyncMeResult.Unsupported -> ServerIdentityPrefs.store(context, connectionId, null)
+            is SyncMeResult.Error -> Unit
+        }
     }
+
+    /** Goes up when this phone's name on a server changes, so "Connected as" is read again. */
+    private val _identityVersion = MutableStateFlow(0)
+    val identityVersion: StateFlow<Int> = _identityVersion
 
     private val _deviceName = MutableStateFlow<DeviceNameState?>(null)
     val deviceName: StateFlow<DeviceNameState?> = _deviceName
@@ -265,6 +284,14 @@ class SyncConnectionsViewModel(internal val repository: RecipeRepository, privat
     fun editDeviceName(connection: SyncConnection) {
         _deviceName.value = DeviceNameState(connection, current = null)
         viewModelScope.launch {
+            // Servers with people (1.12.0) name the person; older ones, the phone.
+            val me = SyncClient.fetchMe(connection)
+            if (me is SyncMeResult.Success) {
+                _deviceName.update { state ->
+                    if (state?.connection?.id != connection.id) state else state.copy(current = me.me.person?.name.orEmpty(), person = true)
+                }
+                return@launch
+            }
             val result = SyncClient.fetchDeviceName(connection)
             _deviceName.update { state ->
                 if (state?.connection?.id != connection.id) state
@@ -281,9 +308,26 @@ class SyncConnectionsViewModel(internal val repository: RecipeRepository, privat
         _deviceName.value = null
     }
 
-    fun saveDeviceName(name: String) {
-        val connection = _deviceName.value?.connection ?: return
+    fun saveDeviceName(context: Context, name: String) {
+        val state = _deviceName.value ?: return
+        val connection = state.connection
         _deviceName.value = null
+        val appContext = context.applicationContext
+        if (state.person) {
+            viewModelScope.launch {
+                _message.value = when (val result = SyncClient.setPersonName(connection, name.trim())) {
+                    is SyncMeResult.Success -> {
+                        ServerIdentityPrefs.store(appContext, connection.id, result.me)
+                        ServerIdentityPrefs.markAsked(appContext, connection.id)
+                        _identityVersion.update { it + 1 }
+                        L10n.str(R.string.server_name_saved_x, result.me.person?.name ?: name.trim())
+                    }
+                    SyncMeResult.Unsupported -> L10n.str(R.string.server_cant_store_names)
+                    is SyncMeResult.Error -> L10n.str(R.string.couldnt_save_name_x, result.reason)
+                }
+            }
+            return
+        }
         viewModelScope.launch {
             _message.value = when (val result = SyncClient.setDeviceName(connection, name.trim())) {
                 is SyncDeviceResult.Success -> L10n.str(R.string.server_name_saved_x, result.name)

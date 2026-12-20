@@ -89,7 +89,8 @@ class OnlineBooksRepository internal constructor(private val db: AppDatabase) {
                 coverColor = dto.coverColor?.takeIf { it.isNotBlank() },
                 coverEmoji = dto.coverEmoji?.takeIf { it.isNotBlank() },
                 isOnline = true,
-                onlineRecipeCount = dto.recipeCount
+                onlineRecipeCount = dto.recipeCount,
+                readOnly = !dto.editable
             )
         )
     }
@@ -109,7 +110,8 @@ class OnlineBooksRepository internal constructor(private val db: AppDatabase) {
                 author = dto.author,
                 coverColor = dto.coverColor?.takeIf { it.isNotBlank() },
                 coverEmoji = dto.coverEmoji?.takeIf { it.isNotBlank() },
-                onlineRecipeCount = dto.recipeCount
+                onlineRecipeCount = dto.recipeCount,
+                readOnly = !dto.editable
             )
         )
         return changed

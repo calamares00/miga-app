@@ -181,7 +181,11 @@ Short tips to cook better: techniques, storing and freezing, using leftovers, su
 
 To share books and shopping lists with your family with full editing, connect Miga to a server you host yourself (miga-server). In **Manage connections** you add the server and namespace, and invite others with a QR code. Your data only goes to your server.
 
-- **On this phone or on the server**: in **Server books**, each ticked book can be **On this phone** (downloaded whole) or **On the server** (it only takes its cover). A book on the server shows in your library with ☁️: you search it, filter it and open its recipes when connected. You can save them to your book, mark them as favourites, rate them or **download them to use offline**; the last ones you open also stay on the phone.
+- **On the phone or online**: in **Server books**, each ticked book can be **On the phone** (downloaded whole) or **Online** (it only takes its cover). An online book shows in your library with ☁️: you search it, filter it and open its recipes when connected. You can save them to your book, mark them as favourites, rate them or **download them to use offline**; the last ones you open also stay on the phone.
+- **Available on the server**: at the end of the library (in **All** and **Server**) you see the server's books you don't have yet. Tap **Add** and choose **On the phone** or **Online**.
+- **Each book's menu**: in an online book, the ⋮ menu lets you **Download to the phone** (it tells you how much space it takes), **Remove from my books** or go to **Manage server books**. If you long-press a server book in your library, the selection's ⋮ menu also lets you download it or **Keep online** to free space.
+- **Read-only books 🔒**: the server's admin can lock a book. It shows with a lock: you can read it, cook with it and **Save a copy in my book** of any recipe to change it there, but not edit it, add recipes or delete them. If you changed something offline before the lock arrived, the server's version stays when you sync.
+- **Your name**: if the server supports it, Miga asks once **What's your name?** so the admin knows whose phone is whose (you can tap **Not now**). In **Manage connections** you see "Connected as…" and can change it.
 
 ## 📦 Recipe packs
 

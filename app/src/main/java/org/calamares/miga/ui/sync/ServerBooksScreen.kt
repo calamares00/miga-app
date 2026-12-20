@@ -263,6 +263,7 @@ private fun ServerBookRow(
                                     else -> null
                                 },
                                 L10n.str(R.string.server_books_online_suggested).takeIf { dto.onlineByDefault && !book.onDevice },
+                                L10n.str(R.string.read_only_book).takeIf { !dto.editable },
                                 dto.createdBy?.let { L10n.str(R.string.server_books_created_by, it) }
                             ).joinToString(" · "),
                             style = MaterialTheme.typography.bodySmall

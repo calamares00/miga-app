@@ -41,6 +41,15 @@ import org.calamares.miga.data.update.UpdateSource
 import org.calamares.miga.data.repository.RecipeRepository
 import org.calamares.miga.data.sync.SyncEngine
 import org.calamares.miga.data.sync.SyncOutcome
+import org.calamares.miga.data.sync.OnlineBookPrefs
+import org.calamares.miga.data.sync.ServerBookActionResult
+import org.calamares.miga.data.sync.ServerBookActions
+import org.calamares.miga.data.sync.ServerBookDto
+import org.calamares.miga.data.sync.ServerIdentityPrefs
+import org.calamares.miga.data.sync.SyncClient
+import org.calamares.miga.data.sync.SyncMeResult
+import org.calamares.miga.data.model.SyncConnection
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -94,6 +103,117 @@ class RecipeBooksViewModel(
     val connectionNames: StateFlow<Map<Long, String>> = repository.sync.observeSyncConnections()
         .map { connections -> connections.associate { it.id to it.label } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+
+    /**
+     * Books of the servers this phone does not have, as the last sync saw them ("Available on the
+     * server", see OnlineBookPrefs.catalog), each with its connection.
+     */
+    fun availableServerBooks(context: Context): Flow<List<AvailableServerBook>> {
+        val appContext = context.applicationContext
+        return combine(repository.books.observeRecipeBooks(), repository.sync.observeSyncConnections()) { _, connections ->
+            connections.flatMap { connection ->
+                val here = repository.sync.syncedBooks(connection.id).keys
+                OnlineBookPrefs.catalog(appContext, connection.id).filter { it.uid !in here }
+                    .sortedBy { it.name.lowercase() }
+                    .map { AvailableServerBook(connection.id, connection.label, it) }
+            }
+        }
+    }
+
+    private val bookActions = ServerBookActions(repository)
+
+    /** Uids of the server books being added, downloaded or switched to online right now. */
+    private val _busyServerBooks = MutableStateFlow<Set<String>>(emptySet())
+    val busyServerBooks: StateFlow<Set<String>> = _busyServerBooks
+
+    private fun runBookAction(uid: String, done: String, action: suspend () -> ServerBookActionResult) {
+        if (uid in _busyServerBooks.value) return
+        _busyServerBooks.update { it + uid }
+        viewModelScope.launch {
+            try {
+                _syncMessage.value = when (val result = action()) {
+                    ServerBookActionResult.Done -> done
+                    is ServerBookActionResult.Failed -> L10n.str(R.string.server_books_not_saved, result.reason)
+                }
+            } finally {
+                _busyServerBooks.update { it - uid }
+            }
+        }
+    }
+
+    /** "Add" a server book this phone does not have: downloaded ([online] false) or online. */
+    fun addServerBook(context: Context, book: AvailableServerBook, online: Boolean) {
+        val appContext = context.applicationContext
+        runBookAction(book.dto.uid, L10n.str(R.string.server_book_added_x, book.dto.name)) {
+            if (online) bookActions.keepOnline(appContext, book.connectionId, book.dto.uid)
+            else bookActions.download(appContext, book.connectionId, book.dto.uid)
+        }
+    }
+
+    /** "Download to the phone" an online book of the library. */
+    fun downloadServerBook(context: Context, bookId: Long) {
+        val appContext = context.applicationContext
+        viewModelScope.launch {
+            val book = repository.books.getRecipeBookOnce(bookId) ?: return@launch
+            val connectionId = book.syncConnectionId ?: return@launch
+            clearSelection()
+            runBookAction(book.uid, L10n.str(R.string.server_book_downloaded_x, book.name)) { bookActions.download(appContext, connectionId, book.uid) }
+        }
+    }
+
+    /** "Keep online" a downloaded server book: its recipes and photos leave the phone. */
+    fun keepServerBookOnline(context: Context, bookId: Long) {
+        val appContext = context.applicationContext
+        viewModelScope.launch {
+            val book = repository.books.getRecipeBookOnce(bookId) ?: return@launch
+            val connectionId = book.syncConnectionId ?: return@launch
+            clearSelection()
+            runBookAction(book.uid, L10n.str(R.string.server_book_online_x, book.name)) { bookActions.keepOnline(appContext, connectionId, book.uid) }
+        }
+    }
+
+    /** Space a downloaded book takes on this phone (what keeping it online frees). */
+    suspend fun localBytes(bookId: Long): Long = repository.online.localBytes(bookId)
+
+    /** Connections already answered in this session ("What's your name?"), not asked again. */
+    private val answeredPerson = MutableStateFlow<Set<Long>>(emptySet())
+
+    /**
+     * The connection to ask "What's your name?" for, once (see ServerIdentityPrefs): its server
+     * knows people (miga-server 1.12.0) and nobody asked here yet. Checked after every sync.
+     */
+    fun personPrompt(context: Context): Flow<SyncConnection?> {
+        val appContext = context.applicationContext
+        return combine(repository.sync.observeSyncConnections(), answeredPerson) { connections, answered ->
+            connections.firstOrNull { it.id !in answered && ServerIdentityPrefs.shouldAsk(appContext, it.id) }
+        }
+    }
+
+    /** "Not now": the name is not asked again for [connection] (it can be set from the server settings). */
+    fun skipPersonName(context: Context, connection: SyncConnection) {
+        ServerIdentityPrefs.markAsked(context, connection.id)
+        answeredPerson.update { it + connection.id }
+    }
+
+    fun savePersonName(context: Context, connection: SyncConnection, name: String) {
+        val appContext = context.applicationContext
+        answeredPerson.update { it + connection.id }
+        viewModelScope.launch {
+            when (val result = SyncClient.setPersonName(connection, name)) {
+                is SyncMeResult.Success -> {
+                    ServerIdentityPrefs.store(appContext, connection.id, result.me)
+                    ServerIdentityPrefs.markAsked(appContext, connection.id)
+                    _syncMessage.value = L10n.str(R.string.server_name_saved_x, result.me.person?.name ?: name.trim())
+                }
+                SyncMeResult.Unsupported -> ServerIdentityPrefs.markAsked(appContext, connection.id)
+                // Asked again after the next sync.
+                is SyncMeResult.Error -> {
+                    answeredPerson.update { it - connection.id }
+                    _syncMessage.value = L10n.str(R.string.couldnt_save_name_x, result.reason)
+                }
+            }
+        }
+    }
 
     fun setGrouped(grouped: Boolean) {
         viewModelScope.launch { settingsRepository.setRecipeBookListGrouped(grouped) }
@@ -261,7 +381,7 @@ class RecipeBooksViewModel(
                     }
                 }
                 is RecipeImportResult.Success -> {
-                    val existing = repository.books.findRecipeStateByUid(result.recipe.uid)?.takeIf { !it.inPack }
+                    val existing = repository.books.findRecipeStateByUid(result.recipe.uid)?.takeIf { !it.inLockedBook }
                     _incomingRecipe.value = IncomingRecipePrompt(
                         result.recipe, result.photos,
                         existingBookName = existing?.let { repository.books.recipeBookName(it.bookId) }
@@ -393,7 +513,7 @@ class RecipeBooksViewModel(
 
     /** A "Share" option for the selected books (see FileExports.shareBooksAs); packs are not sent. */
     fun shareSelectedAs(context: Context, action: ShareAction) {
-        val ids = selectedBooks().filter { it.acceptsRecipes }.map { it.id }
+        val ids = selectedBooks().filter { it.canBeShared }.map { it.id }
         if (ids.isEmpty()) return
         viewModelScope.launch {
             val books = ids.mapNotNull { repository.books.getRecipeBookOnce(it) }
@@ -506,3 +626,6 @@ class RecipeBooksViewModel(
         }
     }
 }
+
+/** A server book this phone does not have, listed under "Available on the server". */
+data class AvailableServerBook(val connectionId: Long, val connectionLabel: String, val dto: ServerBookDto)

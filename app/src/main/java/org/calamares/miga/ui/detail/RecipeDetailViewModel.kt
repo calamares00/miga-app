@@ -1,6 +1,8 @@
 package org.calamares.miga.ui.detail
 
 import org.calamares.miga.data.tips.ImportedTip
+import org.calamares.miga.data.sync.ServerBookActionResult
+import org.calamares.miga.data.sync.ServerBookActions
 import org.calamares.miga.data.tips.CookingTip
 import org.calamares.miga.data.polish.PolishSource
 import org.calamares.miga.data.polish.withPolish
@@ -168,15 +170,15 @@ class RecipeDetailViewModel(
 
     /**
      * Whether the saved health and nutrition values can be recalculated: the assistant is ready and
-     * the recipe is not from a pack (pack values are fixed and come with the pack).
+     * the recipe is not from a pack (pack values are fixed and come with the pack) or a locked book.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     val canRecalculateAnalysis: StateFlow<Boolean> = combine(
         settingsRepository.observeAiReady(),
         recipe.filterNotNull().map { it.recipeBookId }.distinctUntilChanged()
             .flatMapLatest { bookId -> repository.books.observeRecipeBook(bookId) }
-            .map { it?.isPack == true }
-    ) { ready, isPack -> ready && !isPack && online == null }
+            .map { it?.isLocked == true }
+    ) { ready, locked -> ready && !locked && online == null }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     /** Allergens and coeliac settings (Settings > Health). */
@@ -197,7 +199,8 @@ class RecipeDetailViewModel(
     ) { enabled, grams -> grams.takeIf { enabled } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
-    private suspend fun isPackRecipe(recipe: Recipe): Boolean = repository.books.getRecipeBookOnce(recipe.recipeBookId)?.isPack == true
+    /** Pack recipes and those of books locked by the server keep the values they came with. */
+    private suspend fun isPackRecipe(recipe: Recipe): Boolean = repository.books.getRecipeBookOnce(recipe.recipeBookId)?.isLocked == true
 
     /**
      * Shows the saved health rating, or creates it with the assistant when there is none. Values
@@ -487,6 +490,22 @@ class RecipeDetailViewModel(
     fun copyToBook(context: Context, targetBookId: Long) {
         val current = recipe.value ?: return
         viewModelScope.launch { repository.copyRecipeToBook(context, current, targetBookId) }
+    }
+
+    /** "Download the book" from an online recipe: the whole book comes to the phone. */
+    fun downloadOnlineBook(context: Context, onDone: (String) -> Unit) {
+        val source = online ?: return
+        val appContext = context.applicationContext
+        viewModelScope.launch {
+            val book = repository.books.getRecipeBookOnce(source.bookId) ?: return@launch
+            val connectionId = book.syncConnectionId ?: return@launch
+            onDone(
+                when (val result = ServerBookActions(repository).download(appContext, connectionId, book.uid)) {
+                    ServerBookActionResult.Done -> L10n.str(R.string.server_book_downloaded_x, book.name)
+                    is ServerBookActionResult.Failed -> L10n.str(R.string.server_books_not_saved, result.reason)
+                }
+            )
+        }
     }
 
     fun addIngredientsToShoppingList() {

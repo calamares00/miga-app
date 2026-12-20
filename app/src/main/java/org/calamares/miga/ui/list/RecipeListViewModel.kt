@@ -76,11 +76,15 @@ data class RecipeListUiState(
     val availableIngredients: List<String> = emptyList(),
     /** Country codes of the origins the recipes have, for the origin filter. */
     val availableOrigins: List<String> = emptyList(),
-    /**
-     * Book installed from a pack (see RecipeBook.isPack): read-only, recipes cannot be added,
-     * edited or deleted.
-     */
+    /** Book installed from a pack (see RecipeBook.isPack): not sent as a file, never recalculated. */
     val isPackBook: Boolean = false,
+    /**
+     * A pack or a book locked by the server (see RecipeBook.isLocked): read-only, recipes cannot
+     * be added, edited, moved or deleted.
+     */
+    val isLockedBook: Boolean = false,
+    /** Locked by the server's admin (see RecipeBook.readOnly): said with a notice at the top. */
+    val isReadOnlyBook: Boolean = false,
     /** The book is pinned to the top of the books list. */
     val isPinned: Boolean = false
 )
@@ -291,8 +295,8 @@ class RecipeListViewModel(
      */
     fun bulkRecalculateAi(onMessage: (String) -> Unit) {
         viewModelScope.launch {
-            // Pack recipes come with fixed values and are never recalculated.
-            if (repository.books.getRecipeBookOnce(bookId)?.isPack == true) return@launch
+            // Pack recipes come with fixed values and are never recalculated; nor are locked books.
+            if (repository.books.getRecipeBookOnce(bookId)?.isLocked == true) return@launch
             val recipes = takeSelectedRecipes()
             if (settingsRepository.aiCandidates().isEmpty()) {
                 onMessage(L10n.str(R.string.ai_no_provider))
@@ -438,6 +442,8 @@ class RecipeListViewModel(
             availableIngredients = data.options.ingredientNames,
             availableOrigins = data.recipes.mapNotNull { it.originCountry }.distinct(),
             isPackBook = book?.isPack == true,
+            isLockedBook = book?.isLocked == true,
+            isReadOnlyBook = book?.readOnly == true,
             isPinned = book?.isPinned == true
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), RecipeListUiState())
