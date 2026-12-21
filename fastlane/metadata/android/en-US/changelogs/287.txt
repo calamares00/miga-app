@@ -1,0 +1,2 @@
+What's new in version 1.3.4:
+• More kitchen equipment: ice cream maker, waffle maker, bread maker and kitchen torch. The app recognises them when importing recipes, whatever name they go by.

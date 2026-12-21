@@ -14,12 +14,21 @@ class KitchenEquipmentTest {
         assertEquals("Olla exprés", KitchenEquipment.canonical("Olla Express", "es"))
         assertEquals("Plancha", KitchenEquipment.canonical("Parrilla / Plancha", "es"))
         assertEquals(listOf("Freidora de aire", "Air fryer"), KitchenEquipment.equivalents("AIRFRYER"))
+        assertEquals("Panificadora", KitchenEquipment.canonical("Máquina de pan", "es"))
+        assertEquals("Máquina de helados", KitchenEquipment.canonical("Heladera", "es"))
+        assertEquals("Waffle maker", KitchenEquipment.canonical("Gofrera", "en"))
+        assertEquals("Soplete", KitchenEquipment.canonical("Kitchen torch", "es"))
+    }
+
+    @Test
+    fun `the equipment added later is the new part of the defaults`() {
+        assertEquals(listOf("Máquina de helados", "Gofrera", "Panificadora", "Soplete"), KitchenEquipment.addedLater("es"))
+        assertEquals(listOf("Ice cream maker", "Waffle maker", "Bread maker", "Kitchen torch"), KitchenEquipment.addedLater("en"))
     }
 
     @Test
     fun `unknown names are kept as written`() {
         assertEquals("Mandolina", KitchenEquipment.canonical("Mandolina", "es"))
-        assertEquals("Máquina de pan", KitchenEquipment.canonical("Máquina de pan", "es"))
         assertEquals("Freidora", KitchenEquipment.canonical("Freidora", "es"))
         assertTrue(KitchenEquipment.equivalents("Mandolina").isEmpty())
     }

@@ -9,6 +9,7 @@ import org.calamares.miga.data.ai.AiKeepAlive
 import org.calamares.miga.data.local.ALL_MIGRATIONS
 import org.calamares.miga.data.local.AppDatabase
 import org.calamares.miga.data.local.SettingsRepository
+import org.calamares.miga.data.model.KitchenEquipment
 import org.calamares.miga.data.model.RecipeCategories
 import org.calamares.miga.data.repository.RecipeRepository
 import org.calamares.miga.data.repository.ShoppingContext
@@ -85,6 +86,11 @@ open class MigaApp : Application() {
             if (!settingsRepository.areNewCategoriesSetUp()) {
                 repository.seedCategories(RecipeCategories.ADDED_LATER.map { it.name(seedLanguage) })
                 settingsRepository.setNewCategoriesSetUp()
+            }
+            // Kitchen equipment added later (Gofrera, Soplete...), once.
+            if (!settingsRepository.isNewEquipmentSetUp()) {
+                KitchenEquipment.addedLater(seedLanguage).forEach { repository.addUtensil(it) }
+                settingsRepository.setNewEquipmentSetUp()
             }
         }
         schedulePeriodicSync()

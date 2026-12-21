@@ -12,11 +12,14 @@ object KitchenEquipment {
     /** Created once, on the first start, in the language chosen then. */
     fun defaults(language: String): List<String> = if (language == "es") listOf(
         "Horno", "Microondas", "Freidora de aire", "Thermomix", "Robot de cocina", "Olla exprés", "Olla lenta",
-        "Batidora", "Amasadora", "Wok", "Plancha", "Barbacoa", "Vaporera"
+        "Batidora", "Amasadora", "Wok", "Plancha", "Barbacoa", "Vaporera", "Máquina de helados", "Gofrera", "Panificadora", "Soplete"
     ) else listOf(
         "Oven", "Microwave", "Air fryer", "Thermomix", "Food processor", "Pressure cooker", "Slow cooker",
-        "Blender", "Stand mixer", "Wok", "Griddle", "Barbecue", "Steamer"
+        "Blender", "Stand mixer", "Wok", "Griddle", "Barbecue", "Steamer", "Ice cream maker", "Waffle maker", "Bread maker", "Kitchen torch"
     )
+
+    /** The last of the [defaults], added after the first versions: existing installs get them once. */
+    fun addedLater(language: String): List<String> = defaults(language).takeLast(4)
 
     /** Lower case, without accents or extra spaces, to compare names. */
     fun key(name: String): String =
@@ -78,6 +81,10 @@ object KitchenEquipment {
         add("Plancha", "Griddle", "parrilla / plancha", "grill / griddle", "plancha electrica", "parrilla")
         add("Barbacoa", "Barbecue", "bbq", "barbecue grill")
         add("Vaporera", "Steamer", "vaporero", "cesta de vapor", "steamer basket")
+        add("Máquina de helados", "Ice cream maker", "heladera", "maquina de hacer helados", "maquina para hacer helados", "mantecadora", "ice cream machine")
+        add("Gofrera", "Waffle maker", "maquina de gofres", "maquina de hacer gofres", "wafflera", "waflera", "waffle iron", "waffle machine")
+        add("Panificadora", "Bread maker", "maquina de pan", "maquina de hacer pan", "bread machine")
+        add("Soplete", "Kitchen torch", "soplete de cocina", "quemador de cocina", "blowtorch", "cooking torch", "culinary torch")
         add("Microondas", "Microwave", "micro", "microwave oven")
         add("Horno", "Oven", "horno electrico", "horno convencional")
         add("Wok", "Wok")
