@@ -13,7 +13,6 @@ import org.calamares.miga.data.update.WhatsNew
 import org.calamares.miga.ui.list.TestMigaApp
 import kotlinx.coroutines.flow.first
 import androidx.compose.ui.test.performClick
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -52,6 +51,9 @@ class WhatsNewActivityTest {
         assertTrue(notesShown())
         compose.onNode(hasText("Entendido")).performClick()
         compose.waitUntil(5_000) { !notesShown() }
-        assertEquals(BuildConfig.VERSION_CODE, runBlocking { app.settingsRepository.observeLastSeenVersionCode().first() })
+        // The version is saved in the background, possibly after the dialog has gone.
+        compose.waitUntil(5_000) {
+            runBlocking { app.settingsRepository.observeLastSeenVersionCode().first() } == BuildConfig.VERSION_CODE
+        }
     }
 }
