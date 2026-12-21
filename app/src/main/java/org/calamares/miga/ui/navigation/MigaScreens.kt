@@ -128,6 +128,7 @@ internal fun NavGraphBuilder.screens(
             viewModel = viewModel,
             onBack = { navController.popBackStack() },
             onRecipeClick = { navController.navigate(Destinations.detail(it)) },
+            onOnlineRecipeClick = { bookId, uid -> navController.navigate(Destinations.onlineRecipe(bookId, uid)) },
             onCreateDish = { bookId, dish ->
                 navController.navigate(
                     Destinations.editor(bookId = bookId, sourceDishName = dish.name, sourceDishDescription = dish.description)

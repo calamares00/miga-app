@@ -104,6 +104,8 @@ import org.calamares.miga.data.ideas.RecipeReferences
 import org.calamares.miga.data.model.Recipe
 import org.calamares.miga.ui.components.AiContentNotice
 import org.calamares.miga.ui.components.AiProgressView
+import org.calamares.miga.ui.components.rememberOnlinePhoto
+import org.calamares.miga.data.ideas.OnlineIdeaRecipe
 import org.calamares.miga.ui.components.ErrorMessage
 
 /**
@@ -118,10 +120,12 @@ fun IdeasScreen(
     viewModel: IdeasViewModel,
     onBack: () -> Unit,
     onRecipeClick: (Long) -> Unit,
+    onOnlineRecipeClick: (bookId: Long, uid: String) -> Unit,
     onCreateDish: (bookId: Long, dish: NewDishIdea) -> Unit
 ) {
     val entries by viewModel.entries.collectAsStateWithLifecycle()
     val recipes by viewModel.recipes.collectAsStateWithLifecycle()
+    val onlineRecipes by viewModel.onlineRecipes.collectAsStateWithLifecycle()
     val books by viewModel.targetBooks.collectAsStateWithLifecycle()
     val filters by viewModel.filters.collectAsStateWithLifecycle()
     val utensils by viewModel.utensilOptions.collectAsStateWithLifecycle()
@@ -198,7 +202,11 @@ fun IdeasScreen(
                             is IdeasEntryState.Answered -> AnswerCard(
                                 answer = state.answer,
                                 recipes = recipes,
-                                onRecipeClick = onRecipeClick,
+                                onlineRecipes = onlineRecipes,
+                                onRecipeClick = { id ->
+                                    val online = onlineRecipes[id]
+                                    if (online != null) onOnlineRecipeClick(online.bookId, online.summary.uid) else onRecipeClick(id)
+                                },
                                 onCreateDish = { dishToCreate = it },
                                 onAddToShopping = {
                                     viewModel.addToShoppingList(state.answer) { message -> scope.launch { snackbarHostState.showSnackbar(message) } }
@@ -522,11 +530,12 @@ private fun QuestionBubble(text: String) {
 private fun AnswerCard(
     answer: IdeasAnswer,
     recipes: Map<Long, Recipe>,
+    onlineRecipes: Map<Long, OnlineIdeaRecipe>,
     onRecipeClick: (Long) -> Unit,
     onCreateDish: (NewDishIdea) -> Unit,
     onAddToShopping: () -> Unit
 ) {
-    val names = remember(recipes) { recipes.mapValues { it.value.name } }
+    val names = remember(recipes, onlineRecipes) { recipes.mapValues { it.value.name } + onlineRecipes.mapValues { it.value.summary.name } }
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = RoundedCornerShape(18.dp),
@@ -552,7 +561,16 @@ private fun AnswerCard(
                     )
                 }
                 section.recipes.forEach { idea ->
-                    recipes[idea.recipeId]?.let { recipe -> RecipeIdeaRow(recipe, idea) { onRecipeClick(recipe.id) } }
+                    val online = onlineRecipes[idea.recipeId]
+                    val name = names[idea.recipeId]
+                    if (name != null) {
+                        val photo: Any? = if (online != null) {
+                            online.photoUrl?.let { rememberOnlinePhoto(it, online.photoHeaders) }
+                        } else {
+                            recipes[idea.recipeId]?.coverPhotoUri
+                        }
+                        RecipeIdeaRow(name, photo, idea) { onRecipeClick(idea.recipeId) }
+                    }
                 }
             }
 
@@ -600,8 +618,9 @@ private fun AnswerCard(
     }
 }
 
+/** A recommended recipe: its photo ([photo], what AsyncImage takes), name and why. */
 @Composable
-private fun RecipeIdeaRow(recipe: Recipe, idea: IdeaRecipe, onClick: () -> Unit) {
+private fun RecipeIdeaRow(name: String, photo: Any?, idea: IdeaRecipe, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -610,7 +629,6 @@ private fun RecipeIdeaRow(recipe: Recipe, idea: IdeaRecipe, onClick: () -> Unit)
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val photo = recipe.coverPhotoUri
         Box(
             modifier = Modifier.size(52.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.secondaryContainer),
             contentAlignment = Alignment.Center
@@ -626,7 +644,7 @@ private fun RecipeIdeaRow(recipe: Recipe, idea: IdeaRecipe, onClick: () -> Unit)
             idea.label?.let {
                 Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
             }
-            Text(recipe.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             idea.reason?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
