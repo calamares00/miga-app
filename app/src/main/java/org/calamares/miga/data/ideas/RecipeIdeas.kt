@@ -18,7 +18,7 @@ import kotlinx.coroutines.ensureActive
 
 private const val IDEAS_MAX_TOKENS = 6000
 /** Recipes described to the AI; beyond this the favourite and most cooked ones are preferred. */
-private const val MAX_CATALOG_RECIPES = 300
+internal const val MAX_CATALOG_RECIPES = 300
 private const val MAX_INGREDIENTS_PER_RECIPE = 8
 /** Previous questions and answers sent along with a follow-up question. */
 private const val MAX_HISTORY_TURNS = 3
@@ -100,7 +100,8 @@ internal data class IdeasAnswerDto(
 )
 
 /**
- * Answers [question] and/or the chosen [filters] using the user's [recipes] as the main source. Recipe ids
+ * Answers [question] and/or the chosen [filters] using the user's [recipes], and those of the
+ * [online] books found for the request (see [findOnlineIdeas]), as the main source. Recipe ids
  * the model invents are dropped, so every recipe in the answer exists in the library, and the user
  * never sees ids: references in the text become the recipe name.
  */
@@ -109,15 +110,17 @@ suspend fun AiCandidate.askIdeas(
     question: String,
     filters: IdeasFilters?,
     history: List<IdeasTurn>,
+    online: List<OnlineIdeaRecipe> = emptyList(),
     today: LocalDate = LocalDate.now(),
     locale: Locale = Locale.getDefault()
 ): IdeasResult {
-    val catalog = selectCatalog(recipes)
-    val prompt = buildIdeasPrompt(catalog, question, filters, history, today, locale)
+    val catalog = selectCatalog(recipes, MAX_CATALOG_RECIPES - online.size)
+    val prompt = buildIdeasPrompt(catalog, question, filters, history, today, locale, online)
+    val names = recipes.associate { it.id to it.name } + online.associate { it.id to it.summary.name }
     return when (val result = complete(AiRequest(prompt, IDEAS_MAX_TOKENS))) {
         is AiText.Error -> IdeasResult.Error(result.reason)
         is AiText.Success -> try {
-            IdeasResult.Success(decodeAiJson(IdeasAnswerDto.serializer(), result.text).toAnswer(recipes.associate { it.id to it.name }))
+            IdeasResult.Success(decodeAiJson(IdeasAnswerDto.serializer(), result.text).toAnswer(names))
         } catch (e: Exception) {
             coroutineContext.ensureActive()
             IdeasResult.Error(AiErrors.badResponse(e, result.text))
@@ -151,12 +154,12 @@ internal fun IdeasAnswerDto.toAnswer(names: Map<Long, String>): IdeasAnswer {
 }
 
 /** The recipes described to the AI: all of them, or the most relevant when there are too many. */
-internal fun selectCatalog(recipes: List<Recipe>): List<Recipe> =
-    if (recipes.size <= MAX_CATALOG_RECIPES) {
+internal fun selectCatalog(recipes: List<Recipe>, limit: Int = MAX_CATALOG_RECIPES): List<Recipe> =
+    if (recipes.size <= limit) {
         recipes
     } else {
         recipes.sortedWith(compareByDescending<Recipe> { it.isFavorite }.thenByDescending { it.timesCooked }.thenByDescending { it.updatedAt })
-            .take(MAX_CATALOG_RECIPES)
+            .take(limit.coerceAtLeast(0))
     }
 
 /** One compact line per recipe: id, name, category, tags, time and main ingredients. */
@@ -241,16 +244,25 @@ internal fun buildIdeasPrompt(
     filters: IdeasFilters?,
     history: List<IdeasTurn>,
     today: LocalDate,
-    locale: Locale
+    locale: Locale,
+    online: List<OnlineIdeaRecipe> = emptyList()
 ): String = buildString {
     appendLine("You are the cooking assistant of a recipe app. The user's own recipe library is listed below, one per line as \"id | name | details\".")
     appendLine()
     appendLine(IDEAS_RULES)
     appendLine("Today is ${today.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ENGLISH)}, ${today} and the user's country code is \"${locale.country.ifBlank { "unknown" }}\" (use it to know the season and local habits).")
     appendLine()
-    appendLine("RECIPE LIBRARY (${catalog.size} recipes):")
-    if (catalog.isEmpty()) appendLine("(empty)")
+    appendLine("RECIPE LIBRARY (${catalog.size + online.size} recipes):")
+    if (catalog.isEmpty() && online.isEmpty()) appendLine("(empty)")
     catalog.forEach { appendLine(describeRecipe(it)) }
+    online.forEach { appendLine(describeOnlineRecipe(it)) }
+    if (online.isNotEmpty()) {
+        appendLine(
+            "Recipes marked \"online\" are in the user's books on a server and count as library recipes like the rest. " +
+                "Their ingredients are not listed: \"has\" are words of the request found in the recipe and \"allergens\" what it " +
+                "always contains. For a diet (vegetarian, vegan...), use them only when the name or the tags make it clear they fit."
+        )
+    }
     appendLine()
     if (history.isNotEmpty()) {
         appendLine("PREVIOUS CONVERSATION (for context):")

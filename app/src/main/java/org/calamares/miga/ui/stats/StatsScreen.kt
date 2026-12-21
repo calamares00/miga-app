@@ -95,6 +95,7 @@ fun StatsScreen(
     viewModel: StatsViewModel,
     onBack: () -> Unit,
     onRecipeClick: (Long) -> Unit,
+    onOnlineRecipeClick: (bookId: Long, uid: String) -> Unit,
     /** Lists the recipes behind a figure (title, filter) in the search screen. */
     onOpenRecipes: (String, RecipeFilter) -> Unit
 ) {
@@ -145,7 +146,7 @@ fun StatsScreen(
                         modifier = Modifier.padding(horizontal = 4.dp)
                     )
                     Overview(stats, onOpenRecipes)
-                    LibraryContent(stats, onRecipeClick, onOpenRecipes)
+                    LibraryContent(stats, onRecipeClick, onOnlineRecipeClick, onOpenRecipes)
                 }
                 StorageCard(
                     storage = uiState.storage,
@@ -204,7 +205,12 @@ private fun Overview(stats: LibraryStats, onOpenRecipes: (String, RecipeFilter) 
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LibraryContent(stats: LibraryStats, onRecipeClick: (Long) -> Unit, onOpenRecipes: (String, RecipeFilter) -> Unit) {
+private fun LibraryContent(
+    stats: LibraryStats,
+    onRecipeClick: (Long) -> Unit,
+    onOnlineRecipeClick: (bookId: Long, uid: String) -> Unit,
+    onOpenRecipes: (String, RecipeFilter) -> Unit
+) {
     val averageMinutes = stats.averageMinutes
     if (averageMinutes != null) {
         StatsCard(Icons.Filled.Schedule, L10n.str(R.string.stats_time)) {
@@ -212,7 +218,7 @@ private fun LibraryContent(stats: LibraryStats, onRecipeClick: (Long) -> Unit, o
             val quickLabel = L10n.str(R.string.stats_quick_recipes_x, LibraryStatsCalculator.QUICK_RECIPE_MINUTES)
             KeyValueRow(
                 quickLabel,
-                "${stats.quickRecipes} (${stats.quickRecipes * 100 / stats.totalRecipes} %)",
+                "${stats.quickRecipes} (${stats.quickRecipes * 100 / stats.localRecipes} %)",
                 onClick = if (stats.quickRecipes > 0) {
                     { onOpenRecipes(quickLabel, RecipeFilter(maxMinutes = LibraryStatsCalculator.QUICK_RECIPE_MINUTES, sortOption = SortOption.PREP_TIME)) }
                 } else null
@@ -254,7 +260,9 @@ private fun LibraryContent(stats: LibraryStats, onRecipeClick: (Long) -> Unit, o
                 )
             }
             stats.topRated.forEachIndexed { index, entry ->
-                RankedRow(index + 1, entry, "★".repeat(entry.value)) { onRecipeClick(entry.recipeId) }
+                RankedRow(index + 1, entry, "★".repeat(entry.value)) {
+                    entry.online?.let { onOnlineRecipeClick(it.bookId, it.uid) } ?: onRecipeClick(entry.recipeId)
+                }
             }
         }
     }
@@ -300,23 +308,24 @@ private fun LibraryContent(stats: LibraryStats, onRecipeClick: (Long) -> Unit, o
         }
     }
 
-    StatsCard(Icons.Filled.TaskAlt, L10n.str(R.string.stats_to_complete)) {
+    // Only the recipes on this phone can be completed.
+    if (stats.localRecipes > 0) StatsCard(Icons.Filled.TaskAlt, L10n.str(R.string.stats_to_complete)) {
         if (!stats.incomplete) {
             Text(L10n.str(R.string.stats_all_complete), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            MissingRow(Icons.Filled.PhotoCamera, L10n.str(R.string.stats_without_photo), stats.withoutPhoto, stats.totalRecipes) {
+            MissingRow(Icons.Filled.PhotoCamera, L10n.str(R.string.stats_without_photo), stats.withoutPhoto, stats.localRecipes) {
                 onOpenRecipes(L10n.str(R.string.stats_without_photo), RecipeFilter(missing = setOf(MissingField.PHOTO)))
             }
-            MissingRow(Icons.Filled.Category, L10n.str(R.string.stats_without_category), stats.withoutCategory, stats.totalRecipes) {
+            MissingRow(Icons.Filled.Category, L10n.str(R.string.stats_without_category), stats.withoutCategory, stats.localRecipes) {
                 onOpenRecipes(L10n.str(R.string.stats_without_category), RecipeFilter(missing = setOf(MissingField.CATEGORY)))
             }
-            MissingRow(Icons.Filled.Kitchen, L10n.str(R.string.stats_without_ingredients), stats.withoutIngredients, stats.totalRecipes) {
+            MissingRow(Icons.Filled.Kitchen, L10n.str(R.string.stats_without_ingredients), stats.withoutIngredients, stats.localRecipes) {
                 onOpenRecipes(L10n.str(R.string.stats_without_ingredients), RecipeFilter(missing = setOf(MissingField.INGREDIENTS)))
             }
-            MissingRow(Icons.Filled.FormatListNumbered, L10n.str(R.string.stats_without_steps), stats.withoutSteps, stats.totalRecipes) {
+            MissingRow(Icons.Filled.FormatListNumbered, L10n.str(R.string.stats_without_steps), stats.withoutSteps, stats.localRecipes) {
                 onOpenRecipes(L10n.str(R.string.stats_without_steps), RecipeFilter(missing = setOf(MissingField.STEPS)))
             }
-            MissingRow(Icons.Filled.Schedule, L10n.str(R.string.stats_without_time), stats.withoutTime, stats.totalRecipes) {
+            MissingRow(Icons.Filled.Schedule, L10n.str(R.string.stats_without_time), stats.withoutTime, stats.localRecipes) {
                 onOpenRecipes(L10n.str(R.string.stats_without_time), RecipeFilter(missing = setOf(MissingField.TIME)))
             }
         }

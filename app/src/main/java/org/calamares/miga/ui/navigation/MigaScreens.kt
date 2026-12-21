@@ -128,6 +128,7 @@ internal fun NavGraphBuilder.screens(
             viewModel = viewModel,
             onBack = { navController.popBackStack() },
             onRecipeClick = { navController.navigate(Destinations.detail(it)) },
+            onOnlineRecipeClick = { bookId, uid -> navController.navigate(Destinations.onlineRecipe(bookId, uid)) },
             onCreateDish = { bookId, dish ->
                 navController.navigate(
                     Destinations.editor(bookId = bookId, sourceDishName = dish.name, sourceDishDescription = dish.description)
@@ -165,12 +166,14 @@ internal fun NavGraphBuilder.screens(
                     title = L10n.str(R.string.favourites_2),
                     favoritesOnly = true,
                     onPolishRecipes = polish,
-                    embedded = true
+                    embedded = true,
+                    onOnlineRecipeClick = { bookId, uid -> navController.navigate(Destinations.onlineRecipe(bookId, uid)) }
                 )
             },
             onRecipeClick = { navController.navigate(Destinations.detail(it)) },
             onOpenSource = { navController.navigate(Destinations.source(it)) },
-            onImport = { bookId, url -> LinkImports.start(context.applicationContext as MigaApp, url, bookId) }
+            onImport = { bookId, url -> LinkImports.start(context.applicationContext as MigaApp, url, bookId) },
+            onOnlineRecipeClick = { bookId, uid -> navController.navigate(Destinations.onlineRecipe(bookId, uid)) }
         )
     }
 
@@ -546,6 +549,7 @@ internal fun NavGraphBuilder.screens(
             viewModel = viewModel,
             onBack = { navController.popBackStack() },
             onRecipeClick = { navController.navigate(Destinations.detail(it)) },
+            onOnlineRecipeClick = { bookId, uid -> navController.navigate(Destinations.onlineRecipe(bookId, uid)) },
             onOpenRecipes = { title, filter ->
                 SearchRequests.open(SearchRequest(title, filter))
                 navController.navigate(Destinations.FILTERED_SEARCH_ROUTE)
@@ -565,7 +569,8 @@ internal fun NavGraphBuilder.screens(
             viewModel = viewModel,
             onRecipeClick = { navController.navigate(Destinations.detail(it)) },
             title = title,
-            onBack = { navController.popBackStack() }
+            onBack = { navController.popBackStack() },
+            onOnlineRecipeClick = { bookId, uid -> navController.navigate(Destinations.onlineRecipe(bookId, uid)) }
         )
     }
 

@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -24,7 +25,19 @@ import org.calamares.miga.data.ideas.IdeasStyle
 import org.calamares.miga.data.ideas.IdeasResult
 import org.calamares.miga.data.ideas.IdeasTurn
 import org.calamares.miga.data.ideas.MAX_IDEAS_QUESTION_CHARS
+import org.calamares.miga.data.ideas.FIRST_ONLINE_IDEA_ID
+import org.calamares.miga.data.ideas.OnlineIdeaMatch
+import org.calamares.miga.data.ideas.OnlineIdeaRecipe
 import org.calamares.miga.data.ideas.askIdeas
+import org.calamares.miga.data.ideas.findOnlineIdeas
+import org.calamares.miga.data.ideas.onlineIdeasLimit
+import org.calamares.miga.data.ideas.questionWords
+import org.calamares.miga.data.sync.OnlinePhotoSize
+import org.calamares.miga.data.sync.OnlineQuery
+import org.calamares.miga.data.sync.OnlineResult
+import org.calamares.miga.data.sync.SyncClient
+import org.calamares.miga.data.sync.onlinePhotoPath
+import org.calamares.miga.data.sync.toRecipe
 import org.calamares.miga.data.local.SettingsRepository
 import org.calamares.miga.data.model.Recipe
 import org.calamares.miga.data.model.RecipeBookSummary
@@ -56,12 +69,19 @@ class IdeasViewModel(
     private val _recipes = MutableStateFlow<Map<Long, Recipe>>(emptyMap())
     val recipes: StateFlow<Map<Long, Recipe>> = _recipes
 
+    /** The recipes of online books offered to the AI in this conversation, by the id they have in it. */
+    private val _onlineRecipes = MutableStateFlow<Map<Long, OnlineIdeaRecipe>>(emptyMap())
+    val onlineRecipes: StateFlow<Map<Long, OnlineIdeaRecipe>> = _onlineRecipes
+
     /** Books a new recipe can be created in (packs are read-only). */
     val targetBooks: StateFlow<List<RecipeBookSummary>> = repository.books.observeRecipeBooks()
         .map { books -> books.filter { it.acceptsRecipes } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private var nextId = 0
+
+    /** The number each online recipe has in the conversation, by uid: the same in every answer. */
+    private val onlineIds = mutableMapOf<String, Long>()
 
     /** What the running request is doing (only one runs at a time). */
     private val _progress = MutableStateFlow<AiProgress?>(null)
@@ -134,9 +154,71 @@ class IdeasViewModel(
     /** Adds the ingredients of every recipe in [answer] to the shopping list; [onDone] gets a message. */
     fun addToShoppingList(answer: IdeasAnswer, onDone: (String) -> Unit) {
         viewModelScope.launch {
-            val recipes = answer.recipeIds.mapNotNull { _recipes.value[it] }
+            val online = answer.recipeIds.mapNotNull { _onlineRecipes.value[it] }
+            val fetched = online.mapNotNull { wholeRecipe(it) }
+            val recipes = answer.recipeIds.mapNotNull { _recipes.value[it] } + fetched
             repository.shopping.addIngredientsToShoppingList(recipes.flatMap { recipe -> recipe.ingredientGroups.flatMap { it.ingredients } })
-            onDone(L10n.plural(R.plurals.ideas_added_to_shopping_n, recipes.size))
+            // The ones the server did not give are not in the list: say so.
+            onDone(
+                listOfNotNull(
+                    L10n.plural(R.plurals.ideas_added_to_shopping_n, recipes.size).takeIf { recipes.isNotEmpty() },
+                    L10n.str(R.string.couldnt_connect_server).takeIf { fetched.size < online.size }
+                ).joinToString(". ")
+            )
+        }
+    }
+
+    /** An online recipe with its ingredients: the one kept on this phone or the server's. */
+    private suspend fun wholeRecipe(idea: OnlineIdeaRecipe): Recipe? {
+        val dto = repository.online.cached(idea.summary.uid)?.dto ?: run {
+            val connection = repository.sync.observeSyncConnections().first().firstOrNull { it.id == idea.connectionId } ?: return null
+            (SyncClient.fetchOnlineRecipe(connection, idea.summary.uid) as? OnlineResult.Success)?.value
+        }
+        return dto?.toRecipe(idea.bookId, "", emptyList())
+    }
+
+    /**
+     * The online recipes to offer for [entry], up to [limit]: the ones already recommended in the
+     * conversation, favourites and what the servers find for the request; without a connection,
+     * the ones kept on this phone.
+     */
+    private suspend fun onlineRecipesFor(entry: IdeasEntry, history: List<IdeasTurn>, limit: Int): List<OnlineIdeaRecipe> {
+        val sources = repository.sync.observeSyncConnections().first()
+            .map { it to repository.online.onlineBooks(it.id) }.filter { (_, books) -> books.isNotEmpty() }
+        if (sources.isEmpty()) return emptyList()
+        // A follow-up ("and something lighter?") is still about the previous question.
+        val question = if (entry.filters == null && questionWords(entry.question).isEmpty()) history.lastOrNull()?.question.orEmpty() else entry.question
+        val marked = repository.online.observeMarkedRecipes().first()
+        val favorites = marked.filter { it.isFavorite }.map { it.summary.uid }.toSet()
+
+        return sources.flatMap { (connection, books) ->
+            val share = limit / sources.size
+            val mentioned = history.flatMap { it.answer.recipeIds }.mapNotNull { _onlineRecipes.value[it] }
+                .filter { it.connectionId == connection.id }.map { OnlineIdeaMatch(it.summary, it.matches) }
+            val liked = marked.filter { it.connectionId == connection.id && it.isFavorite }.map { it.summary }.shuffled()
+                .take(share / 3).map { OnlineIdeaMatch(it, emptySet()) }
+            val facets = (SyncClient.fetchOnlineFacets(connection, null, OnlineQuery(books = books.keys)) as? OnlineResult.Success)?.value
+            val found = facets?.let {
+                findOnlineIdeas(question, entry.filters, facets.categories.mapNotNull { it.value }, share) { query, offset, count ->
+                    (SyncClient.fetchOnlineRecipes(connection, null, query.copy(books = books.keys), offset, count) as? OnlineResult.Success)?.value
+                }
+            } ?: books.keys.flatMap { repository.online.cachedSummaries(it) }.map { OnlineIdeaMatch(it, emptySet()) }
+            val matches = found.associate { it.summary.uid to it.matches }
+            val headers = SyncClient.photoHeaders(connection)
+            (mentioned + liked + found).distinctBy { it.summary.uid }.take(share).mapNotNull { match ->
+                val summary = match.summary
+                val book = books[summary.bookUid] ?: return@mapNotNull null
+                OnlineIdeaRecipe(
+                    id = onlineIds.getOrPut(summary.uid) { FIRST_ONLINE_IDEA_ID + onlineIds.size },
+                    bookId = book.id,
+                    connectionId = connection.id,
+                    summary = summary,
+                    isFavorite = summary.uid in favorites,
+                    matches = match.matches + matches[summary.uid].orEmpty(),
+                    photoUrl = summary.coverPhotoUid?.let { connection.serverUrl + onlinePhotoPath(summary.uid, it, OnlinePhotoSize.THUMBNAIL, summary.coverPhotoVersion) },
+                    photoHeaders = headers
+                )
+            }
         }
     }
 
@@ -158,13 +240,15 @@ class IdeasViewModel(
                     _progress.value = progress
                     status(progress.detail ?: progress.step)
                 }
-                reporter.step(L10n.plural(R.plurals.ai_step_reviewing_recipes_n, all.size))
+                val online = onlineRecipesFor(entry, history, onlineIdeasLimit(all.size))
+                _onlineRecipes.update { known -> known + online.associateBy { it.id } }
+                reporter.step(L10n.plural(R.plurals.ai_step_reviewing_recipes_n, all.size + online.size))
                 reporter.doing({ L10n.str(R.string.ai_doing_ideas, it) }) {
                     settingsRepository.runAi<IdeasResult>(
                         errorOf = { (it as? IdeasResult.Error)?.reason },
                         error = { IdeasResult.Error(it) },
                         progress = reporter
-                    ) { ai -> ai.askIdeas(all, entry.question, entry.filters, history) }
+                    ) { ai -> ai.askIdeas(all, entry.question, entry.filters, history, online) }
                 } ?: IdeasResult.Error(L10n.str(R.string.ai_no_provider))
             }
             _progress.value = null

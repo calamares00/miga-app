@@ -2,6 +2,7 @@ package org.calamares.miga.data.repository
 
 import androidx.room.withTransaction
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
@@ -30,6 +31,20 @@ data class CachedOnlineRecipe(val dto: OnlineRecipeDto, val photos: List<OnlineC
 
 /** The user's favourite and rating on an online recipe (see [OnlineBooksRepository.observeMarks]). */
 data class OnlineRecipeMark(val uid: String, val isFavorite: Boolean, val rating: Int?, val summary: OnlineRecipeSummaryDto?)
+
+/**
+ * A favourite or rated recipe of an online book, with the book it is in (see
+ * [OnlineBooksRepository.observeMarkedRecipes]): listed in Favourites and counted in the
+ * statistics without a connection.
+ */
+data class OnlineMarkedRecipe(
+    val bookId: Long,
+    val bookName: String,
+    val connectionId: Long,
+    val summary: OnlineRecipeSummaryDto,
+    val isFavorite: Boolean,
+    val rating: Int?
+)
 
 /**
  * Which online recipes are dropped from this phone: the opened ones beyond the [keep] most recent.
@@ -270,6 +285,18 @@ class OnlineBooksRepository internal constructor(private val db: AppDatabase) {
         dao.observeMarks(bookUid).map { list -> list.associate { it.uid to it.toMark() } }
 
     fun observeMark(uid: String): Flow<OnlineRecipeMark?> = dao.observeMark(uid).map { it?.toMark() }
+
+    /** The marked recipes of the online books still in the library, sorted by name. */
+    fun observeMarkedRecipes(): Flow<List<OnlineMarkedRecipe>> =
+        combine(dao.observeAllMarks(), recipeBookDao.observeAllWithCounts()) { marks, books ->
+            val online = books.map { it.book }.filter { it.isOnline && it.syncConnectionId != null }.associateBy { it.uid }
+            marks.mapNotNull { entity ->
+                val book = online[entity.bookUid] ?: return@mapNotNull null
+                val mark = entity.toMark()
+                val summary = mark.summary ?: return@mapNotNull null
+                OnlineMarkedRecipe(book.id, book.name, book.syncConnectionId!!, summary, mark.isFavorite, mark.rating)
+            }.sortedBy { it.summary.name.lowercase() }
+        }
 
     suspend fun allMarks(): List<OnlineRecipeMark> = dao.getAllMarks().map { it.toMark() }
 

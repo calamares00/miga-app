@@ -48,6 +48,7 @@ class FavoritesSwipeTest {
                     onRecipeClick = {},
                     onOpenSource = {},
                     onImport = { _, _ -> },
+                    onOnlineRecipeClick = { _, _ -> },
                     selectingRecipes = selecting
                 )
             }

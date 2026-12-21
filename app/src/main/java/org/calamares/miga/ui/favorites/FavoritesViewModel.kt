@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import org.calamares.miga.ui.search.OnlineSearchHit
+import org.calamares.miga.ui.search.toHit
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -89,6 +91,15 @@ class FavoritesViewModel(private val repository: RecipeRepository) : ViewModel()
 
     val favoriteRecipes: StateFlow<List<Recipe>> = repository.observeAllRecipes().map { list -> list.filter { it.isFavorite } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /** Favourite recipes of online books: kept on the phone, opened from their book. */
+    val onlineFavorites: StateFlow<List<OnlineSearchHit>> = combine(
+        repository.online.observeMarkedRecipes(),
+        repository.sync.observeSyncConnections()
+    ) { marked, connections ->
+        val byId = connections.associateBy { it.id }
+        marked.filter { it.isFavorite }.map { it.toHit(byId, warnAbout = emptySet()) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     /** Books a recipe can be imported into (packs are read-only). */
     val books: StateFlow<List<RecipeBookSummary>> = repository.books.observeRecipeBooks().map { list -> list.filter { it.acceptsRecipes } }

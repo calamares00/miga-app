@@ -12,6 +12,9 @@ import org.calamares.miga.data.sync.SyncClient
 import org.calamares.miga.data.sync.onlinePhotoPath
 import org.calamares.miga.data.sync.toOnlineQuery
 import org.calamares.miga.data.sync.toSummary
+import org.calamares.miga.data.sync.matches
+import org.calamares.miga.data.model.SyncConnection
+import org.calamares.miga.data.repository.OnlineMarkedRecipe
 
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
@@ -48,6 +51,21 @@ data class SearchResult(
     /** The user's allergens this recipe has, for a warning (Settings > Health). */
     val warnAllergens: List<Allergen> = emptyList()
 )
+
+/**
+ * [this] marked online recipe as a search hit; [connections] give its thumbnail's address and
+ * headers (none when its server is gone).
+ */
+fun OnlineMarkedRecipe.toHit(connections: Map<Long, SyncConnection>, warnAbout: Set<Allergen>): OnlineSearchHit {
+    val connection = connections[connectionId]
+    val url = connection?.let { c -> summary.coverPhotoUid?.let { c.serverUrl + onlinePhotoPath(summary.uid, it, OnlinePhotoSize.THUMBNAIL, summary.coverPhotoVersion) } }
+    val row = summary.toSummary(url, isFavorite = isFavorite, warnAbout = warnAbout)
+    return OnlineSearchHit(
+        bookId, summary.uid,
+        SearchResult(row.id, summary.name, bookName, url, row.difficulty.label, row.warnAllergens),
+        url, connection?.let { SyncClient.photoHeaders(it) }.orEmpty()
+    )
+}
 
 /** A recipe of an online book found by the search (see [GlobalSearchViewModel.onlineHits]). */
 data class OnlineSearchHit(
@@ -160,7 +178,18 @@ class GlobalSearchViewModel(
      * (the search tab only). Without a connection there are simply no online results.
      */
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
-    val onlineHits: StateFlow<List<OnlineSearchHit>> = if (initialOnlyFavorites || initialFilter != null) {
+    val onlineHits: StateFlow<List<OnlineSearchHit>> = if (initialOnlyFavorites || initialFilter?.onlyFavorites == true || initialFilter?.onlyRated == true) {
+        // Favourites and ratings of online recipes are kept on the phone: listed without a connection.
+        combine(
+            _filter,
+            repository.online.observeMarkedRecipes(),
+            repository.sync.observeSyncConnections(),
+            settingsRepository.observeHealthPrefs()
+        ) { filter, marked, connections, health ->
+            val byId = connections.associateBy { it.id }
+            marked.filter { it.matches(filter) }.map { it.toHit(byId, health.listWarnings) }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    } else if (initialFilter != null) {
         MutableStateFlow(emptyList())
     } else {
         _filter.debounce(ONLINE_SEARCH_DEBOUNCE_MILLIS).map { it.toOnlineQuery() }.distinctUntilChanged()
