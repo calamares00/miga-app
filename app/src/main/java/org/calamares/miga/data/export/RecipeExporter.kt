@@ -541,7 +541,7 @@ object RecipeExporter {
                     when {
                         existing == null -> {
                             val recipeId = repository.saveRecipe(
-                                recipeDto.copy(isFavorite = false, sharedBy = recipeDto.sharedBy ?: bookMeta.sharedBy)
+                                recipeDto.copy(isFavorite = false, sharedBy = recipeDto.sharedBy ?: bookMeta.sharedBy, createdAt = null, editedAt = null)
                                     .toDraft(bookId, resolvePhotos(recipeDto.uid, recipeDto.photos, extracted))
                             )
                             applyHealthFromImport(repository, recipeId, recipeDto.health)
@@ -599,7 +599,7 @@ object RecipeExporter {
             }
             val bookId = targetBookId
                 ?: repository.books.saveRecipeBook(RecipeBookDraft(name = newBookName?.trim()?.ifBlank { null } ?: L10n.str(R.string.shared_recipes_book), coverPhotoUri = null))
-            val recipeId = repository.saveRecipe(dto.copy(isFavorite = false).toDraft(bookId, photos))
+            val recipeId = repository.saveRecipe(dto.copy(isFavorite = false, createdAt = null, editedAt = null).toDraft(bookId, photos))
             applyHealthFromImport(repository, recipeId, dto.health)
             applyNutritionFromImport(repository, recipeId, dto.nutrition)
             SharedRecipeImportResult.Success(recipeId, bookId, updated = false, unchanged = false)

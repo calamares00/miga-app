@@ -1,0 +1,4 @@
+What's new in version 1.3.3:
+• Each recipe shows when it was published, when you added it and when it was last edited.
+• Sort your books, server books included, by recently published, added or edited recipes.
+• Backups keep those dates.

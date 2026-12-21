@@ -38,7 +38,9 @@ data class RecipeEntity(
     val source: String?,
     val isFavorite: Boolean,
     val timesCooked: Int,
+    /** When it was written or imported; never moves (synced phones keep the oldest known). */
     val createdAt: Long,
+    /** Orders the changes for the sync; also moves with what is not an edit. See [editedAt]. */
     val updatedAt: Long,
     /** Cached health rating (see HealthRating); null when never analysed. */
     val healthColor: String? = null,
@@ -73,5 +75,12 @@ data class RecipeEntity(
     val sharedBy: String? = null,
     /** The recipe's own tips and frequently asked questions (see RecipeExtrasJson); null when none. */
     val tipsJson: String? = null,
-    val faqJson: String? = null
+    val faqJson: String? = null,
+    /**
+     * Last time the content was edited, here or on another phone or the server; null when never.
+     * Favourites, ratings, analyses and moving it to another book do not count.
+     */
+    val editedAt: Long? = null,
+    /** When the page or article it comes from was published; null when not known. */
+    val publishedAt: Long? = null
 )

@@ -36,7 +36,10 @@ data class Recipe(
     val sharedBy: String? = null,
     /** Its own tips (shown instead of the bundled ones) and frequently asked questions. */
     val tips: List<RecipeTip> = emptyList(),
-    val faq: List<RecipeFaq> = emptyList()
+    val faq: List<RecipeFaq> = emptyList(),
+    /** Last edit of its content and publication of its page (see RecipeEntity); null when none or not known. */
+    val editedAt: Long? = null,
+    val publishedAt: Long? = null
 ) {
     val totalTimeMinutes: Int?
         get() = if (prepTimeMinutes == null && cookTimeMinutes == null) {

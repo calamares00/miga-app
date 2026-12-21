@@ -75,6 +75,8 @@ fun RecipeWithDetails.toDomain(): Recipe {
         timesCooked = recipe.timesCooked,
         createdAt = recipe.createdAt,
         updatedAt = recipe.updatedAt,
+        editedAt = recipe.editedAt,
+        publishedAt = recipe.publishedAt,
         photos = photos.sortedBy { it.position }.map { RecipePhoto(it.uri, it.isCover, it.uid) },
         ingredientGroups = orderGroupsMainFirst(ingredientGroups).map { (name, items) -> IngredientGroup(name, items) },
         stepGroups = orderGroupsMainFirst(stepGroups).map { (name, items) -> StepGroup(name, items) },

@@ -8,9 +8,10 @@ enum class SyncEntityType { BOOK, RECIPE, PHOTO }
 
 /**
  * [UNFOLLOW] (books only, miga-server 1.3.0): this device stops syncing the book; it stays on the
- * server and on the other devices.
+ * server and on the other devices. [DATES] (recipes only, miga-server 1.14.0): this phone knows an
+ * older creation date than the server; the recipe is uploaded for it, without its photos.
  */
-enum class SyncChangeType { UPSERT, DELETE, UNFOLLOW }
+enum class SyncChangeType { UPSERT, DELETE, UNFOLLOW, DATES }
 
 /**
  * Sync outbox: one row per book, recipe or photo of a synced book that was created, edited or

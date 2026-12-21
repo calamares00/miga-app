@@ -37,9 +37,11 @@ import org.calamares.miga.data.sync.OnlinePhotoSize
 import org.calamares.miga.data.sync.OnlineQuery
 import org.calamares.miga.data.sync.OnlineRecipeSummaryDto
 import org.calamares.miga.data.sync.OnlineResult
+import org.calamares.miga.data.sync.OnlineSort
 import org.calamares.miga.data.sync.SyncClient
 import org.calamares.miga.data.sync.nextOffset
 import org.calamares.miga.data.sync.onlinePhotoPath
+import org.calamares.miga.data.sync.sorted
 
 /**
  * What the online book screen shows. [rows] come from the server page by page; without a
@@ -57,7 +59,10 @@ data class OnlineBookUiState(
     val error: String? = null,
     val offline: Boolean = false,
     val facets: OnlineFacetsDto? = null
-)
+) {
+    /** The server knows the recipes' dates (miga-server 1.14.0): the list can be sorted by them. */
+    val canSort: Boolean get() = query.sort != OnlineSort.NAME || rows.any { it.createdAt != null }
+}
 
 /**
  * An online book (see OnlineBooksRepository): its recipes searched, filtered and listed on the
@@ -165,7 +170,7 @@ class OnlineBookViewModel(
         reload()
     }
 
-    fun clearFilters() = setQuery(OnlineQuery())
+    fun clearFilters() = setQuery(OnlineQuery(sort = _state.value.query.sort))
 
     fun setOnlyFavorites(only: Boolean) {
         _state.update { it.copy(onlyFavorites = only) }
@@ -231,14 +236,14 @@ class OnlineBookViewModel(
         val bookUid = _state.value.book?.uid ?: return
         val kept = repository.online.cachedSummaries(bookUid)
         val favourites = marks.value.values.mapNotNull { mark -> mark.summary?.takeIf { mark.isFavorite } }
-        val rows = (kept + favourites).distinctBy { it.uid }.filter { matchesText(it, _state.value.query.text) }.sortedBy { it.name.lowercase() }
-        _state.update { it.copy(rows = rows, total = null, nextOffset = null, loading = false, offline = offline, error = reason) }
+        val rows = (kept + favourites).distinctBy { it.uid }.filter { matchesText(it, _state.value.query.text) }
+        _state.update { it.copy(rows = it.query.sort.sorted(rows), total = null, nextOffset = null, loading = false, offline = offline, error = reason) }
     }
 
     private fun showFavorites() {
         val text = _state.value.query.text
         val rows = marks.value.values.filter { it.isFavorite }.mapNotNull { it.summary }
-            .filter { matchesText(it, text) }.sortedBy { it.name.lowercase() }
+            .filter { matchesText(it, text) }.let(_state.value.query.sort::sorted)
         _state.update { it.copy(rows = rows, total = rows.size, nextOffset = null, loading = false, error = null) }
     }
 

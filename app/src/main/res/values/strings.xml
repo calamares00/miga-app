@@ -368,7 +368,12 @@
     <string name="most_cooked_2">"Most cooked"</string>
     <string name="more_options">"More options"</string>
     <string name="more_servings">"More servings"</string>
-    <string name="newest">"Newest"</string>
+    <string name="sort_added">"Recently added"</string>
+    <string name="sort_published">"Recently published"</string>
+    <string name="sort_edited">"Recently edited"</string>
+    <string name="recipe_published_x">"Published %1$s"</string>
+    <string name="recipe_added_x">"Added %1$s"</string>
+    <string name="recipe_edited_x">"Edited %1$s"</string>
     <string name="medium">"Medium"</string>
     <string name="mediocre">"Mediocre"</string>
     <string name="top_rated">"Top rated"</string>

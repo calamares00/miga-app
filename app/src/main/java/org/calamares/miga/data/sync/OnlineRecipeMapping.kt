@@ -59,8 +59,10 @@ fun OnlineRecipeDto.toRecipe(
         source = dto.source,
         isFavorite = isFavorite,
         timesCooked = 0,
-        createdAt = dto.updatedAt,
+        createdAt = dto.createdAt ?: 0L, // not known: an older server
         updatedAt = dto.updatedAt,
+        editedAt = dto.editedAt,
+        publishedAt = dto.publishedAt,
         photos = photos.sortedWith(compareByDescending<OnlineCachedPhoto> { it.isCover }.thenBy { it.position })
             .map { RecipePhoto(it.uri, it.isCover, it.uid) },
         ingredientGroups = ingredientGroups,
@@ -98,7 +100,7 @@ fun OnlineRecipeSummaryDto.toSummary(photoUrl: String?, isFavorite: Boolean, war
         timesCooked = 0,
         tags = tags,
         utensils = emptyList(),
-        createdAt = updatedAt,
+        createdAt = createdAt ?: updatedAt,
         prepTimeMinutes = prepTimeMinutes,
         originCountry = RecipeOrigin.normalizeCountry(originCountry),
         warnAllergens = Allergen.entries.filter { it in warnAbout && it in present }
@@ -127,6 +129,9 @@ fun OnlineRecipeDto.toSummaryDto(): OnlineRecipeSummaryDto {
         coverPhotoUid = cover?.uid,
         coverPhotoVersion = cover?.updatedAt,
         photoCount = photos.count { it.deletedAt == null },
+        createdAt = recipe.createdAt,
+        editedAt = recipe.editedAt,
+        publishedAt = recipe.publishedAt,
         updatedAt = recipe.updatedAt,
         revision = recipe.revision
     )

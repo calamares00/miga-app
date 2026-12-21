@@ -106,6 +106,13 @@ data class RecipeSyncDto(
     val faq: List<RecipeFaq> = emptyList(),
     val tags: List<String> = emptyList(),
     val utensils: List<String> = emptyList(),
+    /**
+     * Since miga-server 1.14.0: when it was written or imported (the server keeps the oldest it is
+     * told), last edited and published (see RecipeEntity). Null when not known or from an older server.
+     */
+    val createdAt: Long? = null,
+    val editedAt: Long? = null,
+    val publishedAt: Long? = null,
     val updatedAt: Long,
     val deletedAt: Long? = null,
     /** See [BookSyncDto.unlinked]. */

@@ -42,7 +42,10 @@ fun Recipe.toExportDto() = RecipeExportDto(
     updatedAt = updatedAt,
     sharedBy = sharedBy,
     tips = tips,
-    faq = faq
+    faq = faq,
+    createdAt = createdAt.takeIf { it > 0 },
+    editedAt = editedAt,
+    publishedAt = publishedAt
 )
 
 /**
@@ -74,5 +77,8 @@ fun RecipeExportDto.toDraft(recipeBookId: Long, photos: List<RecipePhoto> = empt
     originCountry = RecipeOrigin.normalizeCountry(originCountry),
     sharedBy = sharedBy?.trim()?.take(60)?.ifEmpty { null },
     tips = tips.cleanedTips(),
-    faq = faq.cleanedFaq()
+    faq = faq.cleanedFaq(),
+    publishedAt = publishedAt,
+    createdAt = createdAt,
+    editedAt = editedAt
 )

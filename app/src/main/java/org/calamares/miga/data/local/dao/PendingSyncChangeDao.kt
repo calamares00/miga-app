@@ -14,7 +14,8 @@ interface PendingSyncChangeDao {
     @Query("SELECT * FROM pending_sync_changes WHERE syncConnectionId = :syncConnectionId ORDER BY createdAt ASC")
     suspend fun getPendingForConnection(syncConnectionId: Long): List<PendingSyncChangeEntity>
 
-    @Query("SELECT EXISTS(SELECT 1 FROM pending_sync_changes WHERE uid = :uid)")
+    /** Local changes of [uid] waiting; an upload of its dates alone (SyncChangeType.DATES) changes nothing of it. */
+    @Query("SELECT EXISTS(SELECT 1 FROM pending_sync_changes WHERE uid = :uid AND changeType != 'DATES')")
     suspend fun hasPendingForUid(uid: String): Boolean
 
     @Query("DELETE FROM pending_sync_changes WHERE id = :id")
