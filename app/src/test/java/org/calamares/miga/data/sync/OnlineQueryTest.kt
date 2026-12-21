@@ -19,8 +19,8 @@ class OnlineQueryTest {
     }
 
     @Test
-    fun `grouping is asked for only when wanted, and is not a filter`() {
-        assertEquals("group=category&offset=0", OnlineQuery(byCategory = true).toQueryString(0))
+    fun `grouping is done on the phone, and is not a filter`() {
+        assertEquals("offset=0", OnlineQuery(byCategory = true).toQueryString(0))
         assertFalse(OnlineQuery(byCategory = true).hasFilters)
     }
 

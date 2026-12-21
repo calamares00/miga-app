@@ -39,9 +39,9 @@ import org.calamares.miga.data.sync.OnlineRecipeSummaryDto
 import org.calamares.miga.data.sync.OnlineResult
 import org.calamares.miga.data.sync.OnlineSort
 import org.calamares.miga.data.sync.SyncClient
+import org.calamares.miga.data.sync.ONLINE_PAGE_SIZE
 import org.calamares.miga.data.sync.nextOffset
 import org.calamares.miga.data.sync.onlinePhotoPath
-import org.calamares.miga.data.sync.groupedByCategory
 import org.calamares.miga.data.sync.sorted
 
 /**
@@ -60,9 +60,35 @@ data class OnlineBookUiState(
     val error: String? = null,
     val offline: Boolean = false,
     val facets: OnlineFacetsDto? = null,
-    /** [rows] are grouped by category: the list shows each category's title. */
-    val grouped: Boolean = false
+    /** Every category with matches when the list is grouped; empty in a plain list. */
+    val categories: List<OnlineCategory> = emptyList(),
+    /** Categories with no more rows to ask for, whatever their count said. */
+    val finished: Set<String?> = emptySet()
 ) {
+    val grouped: Boolean get() = categories.isNotEmpty()
+
+    /** As in a downloaded book, searching or filtering shows every category open. */
+    val canCollapse: Boolean get() = grouped && !onlyFavorites && query.text.isBlank() && !query.hasFilters
+
+    private fun isCollapsed(category: OnlineCategory, collapsed: Set<String>) = canCollapse && category.key in collapsed
+
+    private fun isComplete(category: OnlineCategory) =
+        category.name in finished || rows.count { it.categoryName == category.name } >= category.count
+
+    /** The first open category with rows left to load. */
+    fun nextToLoad(collapsed: Set<String>): OnlineCategory? = categories.firstOrNull { !isCollapsed(it, collapsed) && !isComplete(it) }
+
+    /** The categories to show: up to the one still loading, so that nothing is inserted above what is on screen. */
+    fun sections(collapsed: Set<String>): List<OnlineSection> {
+        val loading = nextToLoad(collapsed)
+        val shown = if (loading == null) categories else categories.take(categories.indexOf(loading) + 1)
+        val byCategory = rows.groupBy { it.categoryName }
+        return shown.map { category ->
+            val closed = isCollapsed(category, collapsed)
+            OnlineSection(category, closed, if (closed) emptyList() else byCategory[category.name].orEmpty())
+        }
+    }
+
     /** The server knows the recipes' dates (miga-server 1.14.0): the list can be sorted by them. */
     val canSort: Boolean get() = query.sort != OnlineSort.NAME || rows.any { it.createdAt != null }
 }
@@ -103,6 +129,10 @@ class OnlineBookViewModel(
         .flatMapLatest { uid -> if (uid == null) flowOf(emptySet()) else repository.online.observeCachedUids(uid) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
+    /** Categories the user has collapsed in this book, remembered as in a downloaded one. */
+    private val _collapsed = MutableStateFlow<Set<String>>(emptySet())
+    val collapsed: StateFlow<Set<String>> = _collapsed.asStateFlow()
+
     private var loadJob: Job? = null
 
     init {
@@ -113,6 +143,7 @@ class OnlineBookViewModel(
             val prefs = settingsRepository.observeHealthPrefs().first()
             val without = if (prefs.hideMineInSearch) prefs.myAllergens.map { it.name }.toSet() else emptySet()
             val byCategory = settingsRepository.observeRecipesByCategory().first()
+            _collapsed.value = settingsRepository.observeCollapsedCategories(bookId).first()
             _state.update { it.copy(book = book, query = it.query.copy(without = without, byCategory = byCategory)) }
             reload()
             settingsRepository.observeRecipesByCategory().distinctUntilChanged().collect { grouped ->
@@ -187,6 +218,7 @@ class OnlineBookViewModel(
     /** Starts the list again from the first page (new search or filter, or "Retry"). */
     fun reload() {
         loadJob?.cancel()
+        _state.update { it.copy(loadingMore = false) }
         if (_state.value.onlyFavorites) {
             showFavorites()
             return
@@ -200,32 +232,93 @@ class OnlineBookViewModel(
             }
             _state.update { it.copy(loading = true, error = null) }
             val query = _state.value.query
-            when (val page = SyncClient.fetchOnlineRecipes(connection, bookUid, query, 0)) {
-                is OnlineResult.Success -> _state.update {
+            if (query.byCategory) loadGrouped(connection, bookUid, query) else loadPlain(connection, bookUid, query)
+        }
+    }
+
+    private suspend fun loadPlain(connection: SyncConnection, bookUid: String, query: OnlineQuery) {
+        when (val page = SyncClient.fetchOnlineRecipes(connection, bookUid, query, 0)) {
+            is OnlineResult.Success -> _state.update {
+                it.copy(
+                    rows = page.value.recipes, categories = emptyList(), total = page.value.total, nextOffset = page.value.nextOffset(),
+                    loading = false, offline = false, error = null
+                )
+            }
+            OnlineResult.NotFound -> showNotFound()
+            is OnlineResult.Error -> showKept(page.reason, page.offline)
+        }
+        // The chips' counts follow the filters; they can come a moment later.
+        (SyncClient.fetchOnlineFacets(connection, bookUid, query) as? OnlineResult.Success)?.let { facets ->
+            _state.update { it.copy(facets = facets.value) }
+        }
+    }
+
+    /** The categories with their counts first, and then the recipes of the open ones, in order. */
+    private suspend fun loadGrouped(connection: SyncConnection, bookUid: String, query: OnlineQuery) {
+        when (val facets = SyncClient.fetchOnlineFacets(connection, bookUid, query)) {
+            is OnlineResult.Success -> {
+                val start = _state.value.copy(
+                    rows = emptyList(), categories = onlineCategories(facets.value.categories.associate { it.value to it.count }),
+                    finished = emptySet(), facets = facets.value, total = facets.value.total, nextOffset = null, offline = false, error = null
+                )
+                val (filled, failure) = fill(connection, bookUid, start)
+                if (failure != null && filled.rows.isEmpty()) showKept(failure.reason, failure.offline)
+                else _state.update {
                     it.copy(
-                        rows = page.value.recipes, total = page.value.total, nextOffset = page.value.nextOffset(),
-                        loading = false, offline = false, error = null, grouped = page.value.groupedByCategory
+                        rows = filled.rows, categories = filled.categories, finished = filled.finished, facets = filled.facets,
+                        total = filled.total, nextOffset = null, loading = false, offline = false, error = failure?.reason
                     )
                 }
-                OnlineResult.NotFound -> _state.update { it.copy(loading = false, rows = emptyList(), total = 0, nextOffset = null, error = NOT_FOUND) }
-                is OnlineResult.Error -> showKept(page.reason, page.offline)
             }
-            // The chips' counts follow the filters; they can come a moment later.
-            (SyncClient.fetchOnlineFacets(connection, bookUid, query) as? OnlineResult.Success)?.let { facets ->
-                _state.update { it.copy(facets = facets.value) }
+            OnlineResult.NotFound -> showNotFound()
+            is OnlineResult.Error -> showKept(facets.reason, facets.offline)
+        }
+    }
+
+    /** [start] with about a page more of rows, from as many open categories as it takes. */
+    private suspend fun fill(connection: SyncConnection, bookUid: String, start: OnlineBookUiState): Pair<OnlineBookUiState, OnlineResult.Error?> {
+        var filled = start
+        while (filled.rows.size - start.rows.size < ONLINE_PAGE_SIZE) {
+            val category = filled.nextToLoad(_collapsed.value) ?: break
+            val query = filled.query.copy(categories = setOf(category.name.orEmpty()))
+            val offset = filled.rows.count { it.categoryName == category.name }
+            when (val page = SyncClient.fetchOnlineRecipes(connection, bookUid, query, offset)) {
+                is OnlineResult.Success -> {
+                    // Rows already listed are not repeated if the content moved meanwhile.
+                    val known = filled.rows.map { it.uid }.toSet()
+                    val fresh = page.value.recipes.filter { it.uid !in known }
+                    val last = page.value.nextOffset() == null || fresh.isEmpty()
+                    filled = filled.copy(rows = filled.rows + fresh, finished = if (last) filled.finished + category.name else filled.finished)
+                }
+                OnlineResult.NotFound -> return filled to OnlineResult.Error(NOT_FOUND, offline = false)
+                is OnlineResult.Error -> return filled to page
             }
         }
+        return filled to null
+    }
+
+    private fun showNotFound() = _state.update {
+        it.copy(loading = false, rows = emptyList(), categories = emptyList(), total = 0, nextOffset = null, error = NOT_FOUND)
     }
 
     /** The next page, when the list reaches its end. */
     fun loadMore() {
         val current = _state.value
-        val offset = current.nextOffset ?: return
         if (current.loading || current.loadingMore || current.onlyFavorites || current.offline) return
         val connection = _connection.value ?: return
         val bookUid = current.book?.uid ?: return
-        loadJob = viewModelScope.launch {
+        if (current.grouped) {
+            if (current.nextToLoad(_collapsed.value) == null) return
             _state.update { it.copy(loadingMore = true) }
+            loadJob = viewModelScope.launch {
+                val (filled, failure) = fill(connection, bookUid, current)
+                _state.update { it.copy(rows = filled.rows, finished = filled.finished, loadingMore = false, error = failure?.reason) }
+            }
+            return
+        }
+        val offset = current.nextOffset ?: return
+        _state.update { it.copy(loadingMore = true) }
+        loadJob = viewModelScope.launch {
             when (val page = SyncClient.fetchOnlineRecipes(connection, bookUid, current.query, offset)) {
                 is OnlineResult.Success -> _state.update {
                     // Rows already listed are not repeated if the content moved meanwhile.
@@ -244,19 +337,33 @@ class OnlineBookViewModel(
         val kept = repository.online.cachedSummaries(bookUid)
         val favourites = marks.value.values.mapNotNull { mark -> mark.summary?.takeIf { mark.isFavorite } }
         val rows = (kept + favourites).distinctBy { it.uid }.filter { matchesText(it, _state.value.query.text) }
-        _state.update { it.copy(rows = it.query.arrange(rows), grouped = it.query.byCategory, total = null, nextOffset = null, loading = false, offline = offline, error = reason) }
+        _state.update { it.copy(rows = it.query.sort.sorted(rows), categories = it.query.categoriesOf(rows), finished = emptySet(), total = null, nextOffset = null, loading = false, offline = offline, error = reason) }
     }
 
     private fun showFavorites() {
         val text = _state.value.query.text
         val rows = marks.value.values.filter { it.isFavorite }.mapNotNull { it.summary }
-            .filter { matchesText(it, text) }.let { _state.value.query.arrange(it) }
-        _state.update { it.copy(rows = rows, grouped = it.query.byCategory, total = rows.size, nextOffset = null, loading = false, error = null) }
+            .filter { matchesText(it, text) }.let(_state.value.query.sort::sorted)
+        _state.update { it.copy(rows = rows, categories = it.query.categoriesOf(rows), finished = emptySet(), total = rows.size, nextOffset = null, loading = false, error = null) }
     }
 
-    /** The order of the lists made on the phone (favourites, or without a connection). */
-    private fun OnlineQuery.arrange(rows: List<OnlineRecipeSummaryDto>): List<OnlineRecipeSummaryDto> =
-        sort.sorted(rows).let { if (byCategory) groupedByCategory(it) else it }
+    /** The categories of a list made on the phone (favourites, or without a connection). */
+    private fun OnlineQuery.categoriesOf(rows: List<OnlineRecipeSummaryDto>): List<OnlineCategory> =
+        if (byCategory) onlineCategories(rows.groupingBy { it.categoryName }.eachCount()) else emptyList()
+
+    fun toggleCategory(category: OnlineCategory) =
+        setCollapsed(if (category.key in _collapsed.value) _collapsed.value - category.key else _collapsed.value + category.key)
+
+    fun collapseAllCategories() = setCollapsed(_state.value.categories.map { it.key }.toSet())
+
+    fun expandAllCategories() = setCollapsed(emptySet())
+
+    private fun setCollapsed(categories: Set<String>) {
+        _collapsed.value = categories
+        viewModelScope.launch { settingsRepository.setCollapsedCategories(bookId, categories) }
+        // One just opened may have nothing loaded yet.
+        loadMore()
+    }
 
     fun setByCategory(grouped: Boolean) {
         viewModelScope.launch { settingsRepository.setRecipesByCategory(grouped) }
