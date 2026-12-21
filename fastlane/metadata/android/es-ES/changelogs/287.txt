@@ -1,0 +1,2 @@
+Novedades de la versión 1.3.4:
+• Más equipamiento de cocina: máquina de helados, gofrera, panificadora y soplete. La app los reconoce al importar recetas, también si aparecen con otro nombre.

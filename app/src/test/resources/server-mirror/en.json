@@ -989,7 +989,11 @@
   "Wok",
   "Griddle",
   "Barbecue",
-  "Steamer"
+  "Steamer",
+  "Ice cream maker",
+  "Waffle maker",
+  "Bread maker",
+  "Kitchen torch"
  ],
  "ingredientCatalog": [
   {

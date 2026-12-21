@@ -76,6 +76,7 @@ class SettingsRepository(private val context: Context) {
     /** Default kitchen equipment and categories created (and old equipment normalised) once. */
     private val defaultsSetUpKey = booleanPreferencesKey("defaults_set_up_v2")
     private val newCategoriesSetUpKey = booleanPreferencesKey("new_categories_set_up_v1")
+    private val newEquipmentSetUpKey = booleanPreferencesKey("new_equipment_set_up_v1")
     private val shoppingImagesKey = booleanPreferencesKey("shopping_images_enabled")
     private val shoppingStoreKey = longPreferencesKey("shopping_store_id")
     private val shoppingGroupingKey = stringPreferencesKey("shopping_grouping")
@@ -287,6 +288,13 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setNewCategoriesSetUp() {
         context.settingsDataStore.edit { prefs -> prefs[newCategoriesSetUpKey] = true }
+    }
+
+    /** Whether the equipment added after the first versions (KitchenEquipment.addedLater) was created. */
+    suspend fun isNewEquipmentSetUp(): Boolean = context.settingsDataStore.data.first()[newEquipmentSetUpKey] ?: false
+
+    suspend fun setNewEquipmentSetUp() {
+        context.settingsDataStore.edit { prefs -> prefs[newEquipmentSetUpKey] = true }
     }
 
     /**
