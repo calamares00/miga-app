@@ -7,6 +7,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.UnfoldLess
+import androidx.compose.material.icons.filled.UnfoldMore
 
 import androidx.compose.material.icons.filled.RemoveCircleOutline
 
@@ -32,7 +34,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
@@ -82,11 +84,11 @@ import org.calamares.miga.R
 import org.calamares.miga.data.allergens.Allergen
 import org.calamares.miga.data.model.Difficulty
 import org.calamares.miga.data.model.HealthColorLevel
-import org.calamares.miga.data.model.UNCATEGORIZED_CATEGORY_LABEL
 import org.calamares.miga.data.model.displayCategoryName
 import org.calamares.miga.data.model.formatDuration
 import org.calamares.miga.data.sync.OnlineFacetCountDto
 import org.calamares.miga.data.sync.OnlineQuery
+import org.calamares.miga.data.sync.OnlineRecipeSummaryDto
 import org.calamares.miga.data.sync.OnlineSort
 import org.calamares.miga.ui.list.CategoryHeader
 import org.calamares.miga.ui.list.GroupByCategoryItem
@@ -113,6 +115,8 @@ fun OnlineBookScreen(
     onManageServerBooks: (connectionId: Long) -> Unit = {}
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val collapsed by viewModel.collapsed.collectAsStateWithLifecycle()
+    val sections = remember(state, collapsed) { state.sections(collapsed) }
     val text by viewModel.text.collectAsStateWithLifecycle()
     val marks by viewModel.marks.collectAsStateWithLifecycle()
     val connection by viewModel.connection.collectAsStateWithLifecycle()
@@ -133,7 +137,8 @@ fun OnlineBookScreen(
 
     // Near the end of the list, the next page is asked for.
     val nearEnd by remember { derivedStateOf { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index?.let { it >= listState.layoutInfo.totalItemsCount - 8 } == true } }
-    LaunchedEffect(listState) { snapshotFlow { nearEnd }.collect { if (it) viewModel.loadMore() } }
+    // Again after each load if the end is still in sight, but not after one that failed ("Retry").
+    LaunchedEffect(listState) { snapshotFlow { nearEnd && !state.loading && !state.loadingMore && state.error == null }.collect { if (it) viewModel.loadMore() } }
     // A new search starts at the top.
     LaunchedEffect(state.query, state.onlyFavorites) { listState.scrollToItem(0) }
 
@@ -161,6 +166,18 @@ fun OnlineBookScreen(
                         IconButton(onClick = { showMenu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = L10n.str(R.string.more_options)) }
                         DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
                             GroupByCategoryItem(state.query.byCategory) { showMenu = false; viewModel.setByCategory(it) }
+                            if (state.canCollapse && state.categories.size > 1) {
+                                DropdownMenuItem(
+                                    text = { Text(L10n.str(R.string.expand_all)) },
+                                    leadingIcon = { Icon(Icons.Filled.UnfoldMore, contentDescription = null) },
+                                    onClick = { showMenu = false; viewModel.expandAllCategories() }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(L10n.str(R.string.collapse_all)) },
+                                    leadingIcon = { Icon(Icons.Filled.UnfoldLess, contentDescription = null) },
+                                    onClick = { showMenu = false; viewModel.collapseAllCategories() }
+                                )
+                            }
                             HorizontalDivider()
                             DropdownMenuItem(
                                 text = {
@@ -247,8 +264,8 @@ fun OnlineBookScreen(
             }
 
             when {
-                state.loading && state.rows.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                state.rows.isEmpty() -> EmptyState(
+                state.loading && state.rows.isEmpty() && !state.grouped -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                state.rows.isEmpty() && !state.grouped -> EmptyState(
                     icon = Icons.Outlined.SearchOff,
                     title = L10n.str(if (state.onlyFavorites) R.string.online_no_favorites else R.string.no_results),
                     body = if (state.onlyFavorites) "" else L10n.str(R.string.no_recipes_match_search_filters),
@@ -259,17 +276,7 @@ fun OnlineBookScreen(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    itemsIndexed(state.rows, key = { _, row -> row.uid }) { index, row ->
-                        // The title of a category above its first recipe.
-                        if (state.grouped && (index == 0 || state.rows[index - 1].categoryName != row.categoryName)) {
-                            CategoryHeader(
-                                name = displayCategoryName(row.categoryName ?: UNCATEGORIZED_CATEGORY_LABEL),
-                                count = state.facets?.categories?.firstOrNull { it.value == row.categoryName }?.count.takeIf { !state.onlyFavorites && !state.offline },
-                                collapsed = false,
-                                enabled = false,
-                                onToggle = {}
-                            )
-                        }
+                    fun recipes(rows: List<OnlineRecipeSummaryDto>) = items(rows, key = { it.uid }) { row ->
                         val favourite = marks[row.uid]?.isFavorite == true
                         val url = viewModel.thumbnailUrl(row)
                         val model = remember(url, headers) {
@@ -290,6 +297,18 @@ fun OnlineBookScreen(
                             photoModel = model
                         )
                     }
+                    if (state.grouped) sections.forEach { section ->
+                        item(key = "category_${section.category.key}") {
+                            CategoryHeader(
+                                name = displayCategoryName(section.category.key),
+                                count = section.category.count,
+                                collapsed = section.collapsed,
+                                enabled = state.canCollapse,
+                                onToggle = { viewModel.toggleCategory(section.category) }
+                            )
+                        }
+                        recipes(section.rows)
+                    } else recipes(state.rows)
                     if (state.loadingMore) {
                         item(key = "more") {
                             Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp)) }

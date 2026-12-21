@@ -1,0 +1,2 @@
+Novedades de la versión 1.3.6:
+• En los libros en línea también puedes plegar y desplegar cada categoría, como en los demás. Miga recuerda cómo las dejas.

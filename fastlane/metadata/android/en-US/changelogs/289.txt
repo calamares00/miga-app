@@ -1,0 +1,2 @@
+What's new in version 1.3.6:
+• In online books you can also collapse and expand each category, as in the others. Miga remembers how you leave them.

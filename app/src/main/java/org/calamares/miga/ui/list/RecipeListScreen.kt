@@ -693,7 +693,7 @@ internal fun GroupByCategoryItem(grouped: Boolean, onChange: (Boolean) -> Unit) 
  * searching or filtering ([enabled] false) every category stays open and the arrow is hidden.
  */
 @Composable
-internal fun CategoryHeader(name: String, count: Int?, collapsed: Boolean, enabled: Boolean, onToggle: () -> Unit) {
+internal fun CategoryHeader(name: String, count: Int, collapsed: Boolean, enabled: Boolean, onToggle: () -> Unit) {
     val rotation by animateFloatAsState(if (collapsed) -90f else 0f, label = "categoryArrow")
     val state = L10n.str(if (collapsed) R.string.collapsed else R.string.expanded)
     Row(
@@ -713,7 +713,7 @@ internal fun CategoryHeader(name: String, count: Int?, collapsed: Boolean, enabl
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f, fill = false)
             )
-            if (count != null) Text(
+            Text(
                 text = "  $count",
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
