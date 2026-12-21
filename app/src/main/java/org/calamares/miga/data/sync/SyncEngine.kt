@@ -282,7 +282,10 @@ class SyncEngine(private val repository: RecipeRepository) {
                 dto.unlinked -> Unit
                 dto.bookUid in onlineBooks -> Unit
                 dto.deletedAt != null -> repository.sync.applyRemoteRecipeDeletion(dto)
-                else -> repository.sync.applyRemoteRecipeUpsert(dto)
+                else -> {
+                    repository.sync.applyRemoteRecipeUpsert(dto)
+                    repository.sync.enqueueOlderCreationDate(connection.id, dto)
+                }
             }
         }
         changes.photos.forEach { dto ->
@@ -325,6 +328,7 @@ class SyncEngine(private val repository: RecipeRepository) {
     private suspend fun pushBookChange(context: Context, connection: SyncConnection, uid: String, changeType: SyncChangeType): Boolean =
         when (changeType) {
             SyncChangeType.UNFOLLOW -> unfollowOnServer(connection, uid)
+            SyncChangeType.DATES -> true // only recipes have them
             SyncChangeType.DELETE -> when (val result = SyncClient.deleteBook(connection, uid, System.currentTimeMillis())) {
                 is SyncPushResult.Applied -> true
                 is SyncPushResult.Conflict -> { applyServerBookCopy(context, connection, result.serverCopy); true }
@@ -377,14 +381,14 @@ class SyncEngine(private val repository: RecipeRepository) {
                 is SyncPushResult.Conflict -> { applyServerRecipeCopy(result.serverCopy); true }
                 is SyncPushResult.Error -> false
             }
-            SyncChangeType.UPSERT -> {
+            SyncChangeType.UPSERT, SyncChangeType.DATES -> {
                 val dto = repository.sync.getRecipeSyncDtoByUid(uid)
                 if (dto == null) {
                     true
                 } else {
                     when (val result = SyncClient.pushRecipe(connection, dto)) {
                         is SyncPushResult.Applied -> {
-                            pushRecipePhotosIfPresent(connection, uid)
+                            if (changeType == SyncChangeType.UPSERT) pushRecipePhotosIfPresent(connection, uid)
                             true
                         }
                         is SyncPushResult.Conflict -> { applyServerRecipeCopy(result.serverCopy); true }
@@ -416,7 +420,7 @@ class SyncEngine(private val repository: RecipeRepository) {
      */
     private suspend fun pushPhotoChange(context: Context, connection: SyncConnection, change: PendingSyncChangeEntity, changeType: SyncChangeType): Boolean =
         when (changeType) {
-            SyncChangeType.UNFOLLOW -> true // only books are followed
+            SyncChangeType.UNFOLLOW, SyncChangeType.DATES -> true // only of books and recipes
             SyncChangeType.DELETE -> {
                 val recipeUid = change.parentUid
                 if (recipeUid == null) {

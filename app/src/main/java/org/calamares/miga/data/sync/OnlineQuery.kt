@@ -1,10 +1,28 @@
 package org.calamares.miga.data.sync
 
 import java.net.URLEncoder
+import org.calamares.miga.data.model.SortOption
 
 /** Page size of the online lists (the server allows up to [ONLINE_MAX_PAGE_SIZE]). */
 const val ONLINE_PAGE_SIZE = 50
 const val ONLINE_MAX_PAGE_SIZE = 200
+
+/**
+ * The order of an online list (miga-server 1.14.0; an older one ignores it): by name, or by a date
+ * with the newest first and the recipes without it at the end.
+ */
+enum class OnlineSort { NAME, CREATED, PUBLISHED, EDITED }
+
+/** [rows] in this order, for the lists made on the phone (favourites, or without a connection). */
+fun OnlineSort.sorted(rows: List<OnlineRecipeSummaryDto>): List<OnlineRecipeSummaryDto> {
+    val byName = rows.sortedBy { it.name.lowercase() }
+    return when (this) {
+        OnlineSort.NAME -> byName
+        OnlineSort.CREATED -> byName.sortedByDescending { it.createdAt ?: Long.MIN_VALUE }
+        OnlineSort.PUBLISHED -> byName.sortedByDescending { it.publishedAt ?: Long.MIN_VALUE }
+        OnlineSort.EDITED -> byName.sortedByDescending { it.editedAt ?: Long.MIN_VALUE }
+    }
+}
 
 /**
  * The filters of an online search (miga-server 1.10.0, /sync/online): all optional, all must hold.
@@ -23,7 +41,8 @@ data class OnlineQuery(
     val tags: Set<String> = emptySet(),
     val countries: Set<String> = emptySet(),
     /** Only in the searches across books: their uids. */
-    val books: Set<String> = emptySet()
+    val books: Set<String> = emptySet(),
+    val sort: OnlineSort = OnlineSort.NAME
 ) {
     /** Any filter besides the text. */
     val hasFilters: Boolean
@@ -46,6 +65,7 @@ data class OnlineQuery(
         tags.sorted().forEach { params += "tag" to it }
         countries.sorted().forEach { params += "country" to it }
         books.sorted().forEach { params += "book" to it }
+        if (sort != OnlineSort.NAME) params += "sort" to sort.name.lowercase()
         offset?.let { params += "offset" to it.coerceAtLeast(0).toString() }
         limit?.let { params += "limit" to it.coerceIn(1, ONLINE_MAX_PAGE_SIZE).toString() }
         return params.joinToString("&") { (key, value) -> "$key=${encode(value)}" }
@@ -95,6 +115,12 @@ fun org.calamares.miga.data.model.RecipeFilter.toOnlineQuery(): OnlineQuery? {
         without = withoutAllergens.map { it.name }.toSet() + listOfNotNull(gluten.takeIf { coeliacFriendly }),
         mayContain = allowMayContain || coeliacOnly,
         tags = tags,
-        countries = origins
+        countries = origins,
+        sort = when (sortOption) {
+            SortOption.RECENT -> OnlineSort.CREATED
+            SortOption.PUBLISHED -> OnlineSort.PUBLISHED
+            SortOption.EDITED -> OnlineSort.EDITED
+            else -> OnlineSort.NAME
+        }
     )
 }

@@ -27,7 +27,34 @@ data class RecipeDraft(
     val sharedBy: String? = null,
     /** See Recipe.tips. */
     val tips: List<RecipeTip> = emptyList(),
-    val faq: List<RecipeFaq> = emptyList()
+    val faq: List<RecipeFaq> = emptyList(),
+    /** See RecipeEntity.publishedAt; without one, a saved recipe keeps its own. */
+    val publishedAt: Long? = null,
+    /** Only set by a restored backup, for a new recipe; null takes the time of saving (and no edit). */
+    val createdAt: Long? = null,
+    val editedAt: Long? = null
+)
+
+/**
+ * Whether saving [other] over this would change what the user reads of the recipe: what
+ * RecipeEntity.editedAt goes by, as the server does. Photos and the favourite do not count.
+ */
+fun RecipeDraft.hasSameContent(other: RecipeDraft): Boolean = contentOnly() == other.contentOnly()
+
+private fun RecipeDraft.contentOnly() = copy(
+    id = 0L, uid = null, recipeBookId = 0L, isFavorite = false, photos = emptyList(), sharedBy = null,
+    publishedAt = null, createdAt = null, editedAt = null,
+    name = name.trim(),
+    categoryName = categoryName?.trim()?.ifEmpty { null },
+    origin = origin?.trim()?.ifEmpty { null },
+    originCountry = RecipeOrigin.normalizeCountry(originCountry),
+    // Empty groups are not stored.
+    ingredientGroups = ingredientGroups.filter { it.ingredients.isNotEmpty() }.map { group ->
+        group.copy(ingredients = group.ingredients.map { it.copy(name = it.name.trim(), unit = it.unit?.trim()?.ifEmpty { null }) })
+    },
+    stepGroups = stepGroups.filter { it.instructions.isNotEmpty() }.map { group -> group.copy(instructions = group.instructions.map { it.trim() }) },
+    tagNames = tagNames.map { it.trim() }.filter { it.isNotEmpty() }.distinct().sorted(),
+    utensilNames = utensilNames.map { it.trim() }.filter { it.isNotEmpty() }.distinct().sorted()
 )
 
 fun Recipe.toDraft() = RecipeDraft(
@@ -51,7 +78,8 @@ fun Recipe.toDraft() = RecipeDraft(
     origin = origin,
     originCountry = originCountry,
     tips = tips,
-    faq = faq
+    faq = faq,
+    publishedAt = publishedAt
 )
 
 fun emptyRecipeDraft(recipeBookId: Long) = RecipeDraft(

@@ -96,6 +96,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 @Composable
 internal fun HealthBlock(recipe: Recipe, healthState: HealthState, onRetry: () -> Unit) {
@@ -433,6 +438,19 @@ internal fun SourceLine(source: String) {
             Icon(Icons.Filled.ContentCopy, contentDescription = L10n.str(R.string.copy_source))
         }
     }
+}
+
+/** "Published 19 Mar 2018 · Added 20 Dec 2026 · Edited…", only with the dates known; null without any. */
+internal fun recipeDatesText(recipe: Recipe): String? {
+    val format = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(L10n.locale())
+    fun day(millis: Long, zone: ZoneId) = format.format(Instant.ofEpochMilli(millis).atZone(zone))
+    val here = ZoneId.systemDefault()
+    return listOfNotNull(
+        // Pages often give only the day, read as midnight UTC: elsewhere it could be the day before.
+        recipe.publishedAt?.let { L10n.str(R.string.recipe_published_x, day(it, ZoneOffset.UTC)) },
+        recipe.createdAt.takeIf { it > 0 }?.let { L10n.str(R.string.recipe_added_x, day(it, here)) },
+        recipe.editedAt?.let { L10n.str(R.string.recipe_edited_x, day(it, here)) }
+    ).joinToString(" · ").ifEmpty { null }
 }
 
 /** The recipe's own tips as cooking tips, to show them like the bundled ones (see TipCard). */

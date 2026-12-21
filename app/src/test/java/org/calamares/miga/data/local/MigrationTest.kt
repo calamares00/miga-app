@@ -161,6 +161,38 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun `31 to 32 adds the dates and downloads everything again once`() {
+        helper.createDatabase(TEST_DB, 31).use { db ->
+            db.execSQL(
+                "INSERT INTO recipe_books (id, uid, name, coverPhotoUri, createdAt, updatedAt, isPinned, description, author, isOnline, onlineRecipeCount, readOnly) " +
+                    "VALUES (1, 'book-1', 'Casa', NULL, 1, 1, 0, '', '', 0, 0, 0)"
+            )
+            db.execSQL(
+                "INSERT INTO recipes (id, uid, name, recipeBookId, difficulty, servings, isFavorite, timesCooked, createdAt, updatedAt) " +
+                    "VALUES (1, 'flan', 'Flan', 1, 'EASY', 4, 0, 0, 100, 200)"
+            )
+            db.execSQL(
+                "INSERT INTO sync_connections (id, label, serverUrl, namespaceId, accessToken, lastSyncedRevision, syncShopping, shoppingPulled, createdAt) " +
+                    "VALUES (1, 'Casa', 'http://localhost', 'casa', 'x', 57, 0, 0, 1)"
+            )
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 32, true, MIGRATION_31_32)
+
+        db.query("SELECT createdAt, updatedAt, editedAt, publishedAt FROM recipes WHERE id = 1").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals(100, cursor.getInt(0))
+            assertEquals(200, cursor.getInt(1))
+            assertEquals(true, cursor.isNull(2))
+            assertEquals(true, cursor.isNull(3))
+        }
+        db.query("SELECT lastSyncedRevision FROM sync_connections WHERE id = 1").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals(0, cursor.getInt(0))
+        }
+    }
+
     private companion object {
         const val TEST_DB = "migration-test.db"
     }

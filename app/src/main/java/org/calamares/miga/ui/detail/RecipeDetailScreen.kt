@@ -890,6 +890,10 @@ private fun RecipeDetailContent(
                     }
                 }
             }
+
+            recipeDatesText(recipe)?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }

@@ -376,6 +376,19 @@ val MIGRATION_30_31 = object : Migration(30, 31) {
 }
 
 /**
+ * v31 -> v32: when a recipe was last edited and when its page was published (miga-server 1.14.0).
+ * Sync connections download everything again once, as in [MIGRATION_28_29]: a phone already past
+ * the revisions that brought the dates would never get them.
+ */
+val MIGRATION_31_32 = object : Migration(31, 32) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `recipes` ADD COLUMN `editedAt` INTEGER")
+        db.execSQL("ALTER TABLE `recipes` ADD COLUMN `publishedAt` INTEGER")
+        db.execSQL("UPDATE `sync_connections` SET `lastSyncedRevision` = 0")
+    }
+}
+
+/**
  * Every migration, from the oldest database that can still be upgraded (v4) to the current one,
  * in order. MigaApp opens the database with them and MigrationTest checks that they chain up to
  * [AppDatabase.VERSION] without gaps.
@@ -385,5 +398,5 @@ val ALL_MIGRATIONS: Array<Migration> = arrayOf(
     MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17,
     MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23,
     MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28,
-    MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31
+    MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31, MIGRATION_31_32
 )

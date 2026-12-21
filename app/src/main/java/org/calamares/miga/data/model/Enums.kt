@@ -24,7 +24,9 @@ enum class Difficulty(val label: String) {
 
 enum class SortOption(val label: String) {
     NAME_ASC(L10n.str(R.string.name_z)),
-    RECENT(L10n.str(R.string.newest)),
+    RECENT(L10n.str(R.string.sort_added)),
+    PUBLISHED(L10n.str(R.string.sort_published)),
+    EDITED(L10n.str(R.string.sort_edited)),
     MOST_COOKED(L10n.str(R.string.most_cooked)),
     PREP_TIME(L10n.str(R.string.prep_time)),
     BEST_RATED(L10n.str(R.string.top_rated))

@@ -37,6 +37,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
@@ -85,6 +86,7 @@ import org.calamares.miga.data.model.displayCategoryName
 import org.calamares.miga.data.model.formatDuration
 import org.calamares.miga.data.sync.OnlineFacetCountDto
 import org.calamares.miga.data.sync.OnlineQuery
+import org.calamares.miga.data.sync.OnlineSort
 import org.calamares.miga.data.sync.SyncClient
 import org.calamares.miga.data.sync.toSummary
 import org.calamares.miga.ui.components.AdaptiveScaffold
@@ -319,6 +321,9 @@ private fun FilterRow(state: OnlineBookUiState, viewModel: OnlineBookViewModel) 
             label = { Text(L10n.str(R.string.favourites)) },
             leadingIcon = if (state.onlyFavorites) ({ Icon(Icons.Filled.Favorite, null, Modifier.size(18.dp)) }) else null
         )
+        if (state.canSort) {
+            SortChip(query.sort) { sort -> viewModel.setQuery(query.copy(sort = sort)) }
+        }
         if (!state.onlyFavorites && !state.offline) {
             MenuChip(
                 label = L10n.str(R.string.category),
@@ -375,6 +380,39 @@ private fun FilterRow(state: OnlineBookUiState, viewModel: OnlineBookViewModel) 
         }
     }
 }
+
+/** The order of the list: by name or by a date, the newest first. */
+@Composable
+private fun SortChip(sort: OnlineSort, onSort: (OnlineSort) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        FilterChip(
+            selected = sort != OnlineSort.NAME,
+            onClick = { open = true },
+            label = { Text(sort.label) },
+            leadingIcon = { Icon(Icons.AutoMirrored.Filled.Sort, L10n.str(R.string.content_sort), Modifier.size(18.dp)) }
+        )
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            OnlineSort.entries.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(option.label) },
+                    leadingIcon = { if (option == sort) Icon(Icons.Filled.Check, null) else Spacer(Modifier.size(24.dp)) },
+                    onClick = { open = false; if (option != sort) onSort(option) }
+                )
+            }
+        }
+    }
+}
+
+private val OnlineSort.label: String
+    get() = L10n.str(
+        when (this) {
+            OnlineSort.NAME -> R.string.name_z
+            OnlineSort.CREATED -> R.string.sort_added
+            OnlineSort.PUBLISHED -> R.string.sort_published
+            OnlineSort.EDITED -> R.string.sort_edited
+        }
+    )
 
 private data class Option(val value: String, val label: String, val count: Int?)
 

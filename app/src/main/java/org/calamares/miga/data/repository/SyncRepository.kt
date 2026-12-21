@@ -1,5 +1,6 @@
 package org.calamares.miga.data.repository
 
+import org.calamares.miga.data.local.entity.isLocked
 import org.calamares.miga.data.sync.TIPS_SYNC_SCHEMA
 import org.calamares.miga.data.model.RecipeExtrasJson
 import org.calamares.miga.data.model.HealthFingerprint
@@ -291,6 +292,9 @@ class SyncRepository internal constructor(
             stepGroups = recipe.stepGroups.map { g -> StepGroupDto(g.name, g.instructions) },
             tags = recipe.tags,
             utensils = recipe.utensils,
+            createdAt = recipe.createdAt.takeIf { it > 0 },
+            editedAt = recipe.editedAt,
+            publishedAt = recipe.publishedAt,
             updatedAt = details.recipe.updatedAt,
             rating = null, // personal: never uploaded (see RecipeSyncDto)
             origin = recipe.origin,
@@ -485,8 +489,10 @@ class SyncRepository internal constructor(
                     source = dto.source,
                     isFavorite = mark?.isFavorite == true, // personal: never taken from the server
                     timesCooked = 0,
-                    createdAt = dto.updatedAt,
+                    createdAt = dto.createdAt ?: dto.updatedAt,
                     updatedAt = dto.updatedAt,
+                    editedAt = dto.editedAt,
+                    publishedAt = dto.publishedAt,
                     rating = mark?.rating, // personal: never taken from the server
                     origin = dto.origin,
                     originCountry = RecipeOrigin.normalizeCountry(dto.originCountry),
@@ -517,6 +523,10 @@ class SyncRepository internal constructor(
                     notes = dto.notes,
                     source = dto.source,
                     // isFavorite stays as this device has it (personal, see RecipeSyncDto).
+                    // The oldest creation date known stays; an older server sends no dates.
+                    createdAt = dto.createdAt?.let { if (locked || existing.createdAt <= 0) it else minOf(existing.createdAt, it) } ?: existing.createdAt,
+                    editedAt = dto.editedAt ?: existing.editedAt,
+                    publishedAt = dto.publishedAt ?: existing.publishedAt,
                     updatedAt = dto.updatedAt,
                     // rating stays as this device has it (personal, see RecipeSyncDto).
                     // An older server does not know the fields and returns null: keep what the device has.
@@ -573,6 +583,17 @@ class SyncRepository internal constructor(
         if (utensilIds.isNotEmpty()) recipeDao.insertUtensilCrossRefs(utensilIds.map { RecipeUtensilCrossRef(recipeId, it) })
 
         recipeId
+    }
+
+    /**
+     * After applying the server's copy [dto]: when this phone knows an older creation date than the
+     * server, queues it for upload (see [SyncChangeType.DATES]). The recipe does not count as edited.
+     */
+    suspend fun enqueueOlderCreationDate(connectionId: Long, dto: RecipeSyncDto) {
+        val serverDate = dto.createdAt ?: return // an older server does not keep it
+        val recipe = recipeDao.findByUid(dto.uid) ?: return
+        if (recipe.createdAt !in 1 until serverDate || recipeBookDao.getOnce(recipe.recipeBookId)?.isLocked != false) return
+        enqueueSyncChange(connectionId, SyncEntityType.RECIPE, dto.uid, SyncChangeType.DATES)
     }
 
     suspend fun applyRemoteRecipeDeletion(dto: RecipeSyncDto) = db.withTransaction {

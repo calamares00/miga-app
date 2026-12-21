@@ -31,11 +31,15 @@ data class OnlineRecipeSummaryDto(
     /** `updatedAt` of the cover photo, sent as `v=` so the photo can be cached for good. */
     val coverPhotoVersion: Long? = null,
     val photoCount: Int = 0,
+    /** See [RecipeSyncDto.createdAt]. */
+    val createdAt: Long? = null,
+    val editedAt: Long? = null,
+    val publishedAt: Long? = null,
     val updatedAt: Long = 0,
     val revision: Long = 0
 )
 
-/** A page of recipes in name order; the next one starts at [offset] + [limit] while below [total]. */
+/** A page of recipes in the order asked for (see [OnlineSort]); the next one starts at [offset] + [limit] while below [total]. */
 @Serializable
 data class OnlineRecipePageDto(
     val total: Int,

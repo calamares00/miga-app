@@ -110,7 +110,11 @@ data class RecipeExportDto(
     val sharedBy: String? = null,
     /** The recipe's own tips and frequently asked questions (absent in older files). */
     val tips: List<RecipeTip> = emptyList(),
-    val faq: List<RecipeFaq> = emptyList()
+    val faq: List<RecipeFaq> = emptyList(),
+    /** When it was written or imported, last edited and published (see RecipeEntity); absent in older files. */
+    val createdAt: Long? = null,
+    val editedAt: Long? = null,
+    val publishedAt: Long? = null
 )
 
 @Serializable

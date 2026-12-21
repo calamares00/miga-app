@@ -167,7 +167,7 @@ interface ContentDao {
 
     // --- Sync: recipes whose labels changed are uploaded again (not those of books locked by the server) ---
 
-    @Query("UPDATE recipes SET updatedAt = :now WHERE id IN (:ids)")
+    @Query("UPDATE recipes SET updatedAt = :now, editedAt = :now WHERE id IN (:ids)")
     suspend fun touchRecipes(ids: List<Long>, now: Long)
 
     @Query(

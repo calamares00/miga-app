@@ -50,6 +50,9 @@ fun List<Recipe>.applyFilter(filter: RecipeFilter): List<Recipe> {
     return when (filter.sortOption) {
         SortOption.NAME_ASC -> filtered.sortedBy { it.name.lowercase() }
         SortOption.RECENT -> filtered.sortedByDescending { it.createdAt }
+        // Without a date they go last, by name.
+        SortOption.PUBLISHED -> filtered.sortedWith(compareByDescending<Recipe> { it.publishedAt ?: Long.MIN_VALUE }.thenBy { it.name.lowercase() })
+        SortOption.EDITED -> filtered.sortedWith(compareByDescending<Recipe> { it.editedAt ?: Long.MIN_VALUE }.thenBy { it.name.lowercase() })
         SortOption.MOST_COOKED -> filtered.sortedByDescending { it.timesCooked }
         SortOption.PREP_TIME -> filtered.sortedBy { it.prepTimeMinutes ?: Int.MAX_VALUE }
         SortOption.BEST_RATED -> filtered.sortedByDescending { it.rating ?: -1 }

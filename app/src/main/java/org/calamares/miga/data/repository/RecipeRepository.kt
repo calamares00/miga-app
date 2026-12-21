@@ -9,6 +9,7 @@ import org.calamares.miga.data.content.CleanupAction
 import org.calamares.miga.data.content.RecipeBrief
 import org.calamares.miga.data.content.RecipeTitleCleanup
 import org.calamares.miga.data.model.RecipeExtrasJson
+import org.calamares.miga.data.model.hasSameContent
 import org.calamares.miga.data.model.toDraft
 import org.calamares.miga.data.model.ContentItem
 import org.calamares.miga.data.model.ContentKind
@@ -252,8 +253,10 @@ class RecipeRepository(
                         source = draft.source,
                         isFavorite = draft.isFavorite,
                         timesCooked = 0,
-                        createdAt = now,
+                        createdAt = draft.createdAt?.takeIf { it in 1..now } ?: now,
                         updatedAt = now,
+                        editedAt = draft.editedAt,
+                        publishedAt = draft.publishedAt,
                         origin = draft.origin?.trim()?.ifEmpty { null },
                         originCountry = RecipeOrigin.normalizeCountry(draft.originCountry),
                         sharedBy = draft.sharedBy,
@@ -268,6 +271,7 @@ class RecipeRepository(
                 // recipe is opened. Editing anything else (notes, servings, photos...) keeps it.
                 val newFingerprint = computeHealthFingerprint(draft.ingredientGroups, draft.stepGroups)
                 val keepHealth = existing != null && existing.healthFingerprint == newFingerprint
+                val unchanged = recipeDao.observeWithDetails(draft.id).first()?.toDomain()?.toDraft()?.hasSameContent(draft) == true
                 recipeDao.updateRecipe(
                     RecipeEntity(
                         id = draft.id,
@@ -285,6 +289,8 @@ class RecipeRepository(
                         timesCooked = existing?.timesCooked ?: 0,
                         createdAt = existing?.createdAt ?: now,
                         updatedAt = now,
+                        editedAt = if (unchanged) existing?.editedAt else now,
+                        publishedAt = draft.publishedAt ?: existing?.publishedAt,
                         healthColor = if (keepHealth) existing.healthColor else null,
                         healthDescription = if (keepHealth) existing.healthDescription else null,
                         healthFingerprint = if (keepHealth) existing.healthFingerprint else null,

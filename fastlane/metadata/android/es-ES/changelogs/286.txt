@@ -1,0 +1,4 @@
+Novedades de la versión 1.3.3:
+• La ficha de cada receta muestra cuándo se publicó, cuándo la añadiste y cuándo se editó por última vez.
+• Ordena tus libros, también los del servidor, por recetas publicadas, añadidas o editadas recientemente.
+• Las copias de seguridad guardan esas fechas.
