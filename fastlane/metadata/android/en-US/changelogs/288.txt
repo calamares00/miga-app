@@ -1,0 +1,4 @@
+What's new in version 1.3.5:
+• Group recipes by category or not, as you like, in every book: the option is in each book's menu.
+• Online books can be grouped by category too (needs miga-server 1.14.3).
+• The recipe's own tips (📌) are now told apart from Miga's general ones (💡), and you see both.

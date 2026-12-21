@@ -20,6 +20,8 @@ import org.calamares.miga.R
 import org.calamares.miga.data.export.RecipeExporter
 import org.calamares.miga.data.local.AppDatabase
 import org.calamares.miga.data.local.entity.RecipeBookEntity
+import org.calamares.miga.data.model.UNCATEGORIZED_CATEGORY_LABEL
+import org.calamares.miga.data.model.displayCategoryName
 import org.calamares.miga.data.model.emptyRecipeDraft
 import org.calamares.miga.data.repository.RecipeRepository
 import org.calamares.miga.ui.theme.MigaTheme
@@ -95,6 +97,17 @@ class RecipeListFlowsTest {
         compose.onNodeWithContentDescription(L10n.str(R.string.cancel_selection)).performClick()
         waitForText("Familia")
         assert(gone(selectedRecipesText(2)))
+    }
+
+    @Test
+    fun `recipes are grouped by category or listed together`() {
+        val title = displayCategoryName(UNCATEGORIZED_CATEGORY_LABEL)
+        waitForText(title)
+        viewModel.setByCategory(false)
+        compose.waitUntil(10_000) { gone(title) }
+        listOf("Gazpacho", "Paella", "Tortilla").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+        viewModel.setByCategory(true)
+        waitForText(title)
     }
 
     @Test

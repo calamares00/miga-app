@@ -7,7 +7,7 @@ import kotlinx.serialization.json.Json
 /**
  * A tip of the recipe itself ("Se pueden congelar ya rebozadas"), shown like the bundled cooking
  * tips (see CookingTip): [category] is a TipCategory name, KITCHEN when unknown. A recipe with tips
- * of its own shows them instead of the bundled ones.
+ * of its own shows them before the bundled ones.
  */
 @Serializable
 data class RecipeTip(val title: String, val body: String = "", val category: String = "KITCHEN") {

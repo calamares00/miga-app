@@ -87,6 +87,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material.icons.filled.Category
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -274,6 +276,8 @@ fun RecipeListScreen(
                                         onClick = { showViewModeMenu = false; viewModel.setViewMode(mode) }
                                     )
                                 }
+                                HorizontalDivider()
+                                GroupByCategoryItem(uiState.grouped) { showViewModeMenu = false; viewModel.setByCategory(it) }
                             }
                         }
                         IconButton(onClick = { showMenu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = L10n.str(R.string.more_options)) }
@@ -394,8 +398,8 @@ fun RecipeListScreen(
                         item(key = "about", span = { GridItemSpan(maxLineSpan) }) { BookAbout(uiState.bookDescription, uiState.bookAuthor) }
                     }
                     uiState.groups.forEach { group ->
-                        val collapsed = collapsingEnabled && group.categoryName in collapsedCategories
-                        item(key = "header_${group.categoryName}", span = { GridItemSpan(maxLineSpan) }) {
+                        val collapsed = uiState.grouped && collapsingEnabled && group.categoryName in collapsedCategories
+                        if (uiState.grouped) item(key = "header_${group.categoryName}", span = { GridItemSpan(maxLineSpan) }) {
                             CategoryHeader(
                                 name = displayCategoryName(group.categoryName),
                                 count = group.recipes.size,
@@ -431,8 +435,8 @@ fun RecipeListScreen(
                         item(key = "about") { BookAbout(uiState.bookDescription, uiState.bookAuthor) }
                     }
                     uiState.groups.forEach { group ->
-                        val collapsed = collapsingEnabled && group.categoryName in collapsedCategories
-                        item(key = "header_${group.categoryName}") {
+                        val collapsed = uiState.grouped && collapsingEnabled && group.categoryName in collapsedCategories
+                        if (uiState.grouped) item(key = "header_${group.categoryName}") {
                             CategoryHeader(
                                 name = displayCategoryName(group.categoryName),
                                 count = group.recipes.size,
@@ -673,12 +677,23 @@ private fun viewModeIcon(mode: RecipeListViewMode): ImageVector = when (mode) {
     RecipeListViewMode.GRID -> Icons.Filled.GridView
 }
 
+/** "Group by category" in the menu of a book, on the phone or online. */
+@Composable
+internal fun GroupByCategoryItem(grouped: Boolean, onChange: (Boolean) -> Unit) {
+    DropdownMenuItem(
+        text = { Text(L10n.str(R.string.group_by_category)) },
+        leadingIcon = { Icon(Icons.Filled.Category, contentDescription = null) },
+        trailingIcon = { Checkbox(checked = grouped, onCheckedChange = null) },
+        onClick = { onChange(!grouped) }
+    )
+}
+
 /**
  * Category title in a book's recipe list. Tapping it collapses or expands the category; while
  * searching or filtering ([enabled] false) every category stays open and the arrow is hidden.
  */
 @Composable
-private fun CategoryHeader(name: String, count: Int, collapsed: Boolean, enabled: Boolean, onToggle: () -> Unit) {
+internal fun CategoryHeader(name: String, count: Int?, collapsed: Boolean, enabled: Boolean, onToggle: () -> Unit) {
     val rotation by animateFloatAsState(if (collapsed) -90f else 0f, label = "categoryArrow")
     val state = L10n.str(if (collapsed) R.string.collapsed else R.string.expanded)
     Row(
@@ -698,7 +713,7 @@ private fun CategoryHeader(name: String, count: Int, collapsed: Boolean, enabled
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f, fill = false)
             )
-            Text(
+            if (count != null) Text(
                 text = "  $count",
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

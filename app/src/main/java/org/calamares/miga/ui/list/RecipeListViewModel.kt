@@ -68,7 +68,9 @@ data class RecipeListUiState(
     /** The book's description and author, shown above its recipes (see RecipeBookEntity.description). */
     val bookDescription: String = "",
     val bookAuthor: String = "",
+    /** By category; one group without a title when [grouped] is off. */
     val groups: List<RecipeGroup> = emptyList(),
+    val grouped: Boolean = true,
     val totalCount: Int = 0,
     val availableCategories: List<String> = emptyList(),
     val availableTags: List<String> = emptyList(),
@@ -116,6 +118,10 @@ class RecipeListViewModel(
 
     fun setViewMode(mode: RecipeListViewMode) {
         viewModelScope.launch { settingsRepository.setRecipeListViewMode(mode) }
+    }
+
+    fun setByCategory(grouped: Boolean) {
+        viewModelScope.launch { settingsRepository.setRecipesByCategory(grouped) }
     }
 
     /** Categories collapsed by the user in this book, remembered between sessions. */
@@ -427,14 +433,16 @@ class RecipeListViewModel(
     val uiState: StateFlow<RecipeListUiState> = combine(
         base,
         repository.books.observeRecipeBook(bookId),
-        settingsRepository.observeHealthPrefs().map { it.listWarnings }
-    ) { data, book, warnings ->
+        settingsRepository.observeHealthPrefs().map { it.listWarnings },
+        settingsRepository.observeRecipesByCategory()
+    ) { data, book, warnings, grouped ->
         RecipeListUiState(
             isLoading = false,
             bookName = book?.name.orEmpty(),
             bookDescription = book?.description.orEmpty(),
             bookAuthor = book?.author.orEmpty(),
-            groups = buildGroups(data.recipes, data.filter, warnings),
+            groups = buildGroups(data.recipes, data.filter, warnings, grouped),
+            grouped = grouped,
             totalCount = data.recipes.size,
             availableCategories = data.options.categories.map { it.name },
             availableTags = data.options.tags.map { it.name },
@@ -491,8 +499,13 @@ class RecipeListViewModel(
         viewModelScope.launch { repository.books.setRecipeBookPinned(bookId, !uiState.value.isPinned) }
     }
 
-    private fun buildGroups(recipes: List<Recipe>, filter: RecipeFilter, warnings: Set<Allergen> = emptySet()): List<RecipeGroup> {
-        return recipes.applyFilter(filter)
+    private fun buildGroups(recipes: List<Recipe>, filter: RecipeFilter, warnings: Set<Allergen>, grouped: Boolean): List<RecipeGroup> {
+        val matches = recipes.applyFilter(filter)
+        if (!grouped) {
+            return if (matches.isEmpty()) emptyList()
+            else listOf(RecipeGroup("", matches.map { it.toSummary().copy(warnAllergens = it.allergenWarnings(warnings)) }))
+        }
+        return matches
             .groupBy { it.categoryName ?: UNCATEGORIZED_CATEGORY_LABEL }
             .toSortedMap(compareBy { if (it == UNCATEGORIZED_CATEGORY_LABEL) "￿" else it.lowercase() })
             .map { (category, recipesInGroup) ->

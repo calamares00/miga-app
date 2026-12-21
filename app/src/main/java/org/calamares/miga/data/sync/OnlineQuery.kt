@@ -24,6 +24,10 @@ fun OnlineSort.sorted(rows: List<OnlineRecipeSummaryDto>): List<OnlineRecipeSumm
     }
 }
 
+/** [rows] grouped by category, those without one last, keeping their order inside each. */
+fun groupedByCategory(rows: List<OnlineRecipeSummaryDto>): List<OnlineRecipeSummaryDto> =
+    rows.sortedWith(compareBy<OnlineRecipeSummaryDto, String?>(nullsLast()) { it.categoryName?.lowercase() }.thenBy { it.categoryName })
+
 /**
  * The filters of an online search (miga-server 1.10.0, /sync/online): all optional, all must hold.
  * [categories] may hold "" for "without a category". Values are server codes: difficulties EASY,
@@ -42,7 +46,9 @@ data class OnlineQuery(
     val countries: Set<String> = emptySet(),
     /** Only in the searches across books: their uids. */
     val books: Set<String> = emptySet(),
-    val sort: OnlineSort = OnlineSort.NAME
+    val sort: OnlineSort = OnlineSort.NAME,
+    /** Grouped by category, in [sort] order inside each. */
+    val byCategory: Boolean = false
 ) {
     /** Any filter besides the text. */
     val hasFilters: Boolean
@@ -66,6 +72,7 @@ data class OnlineQuery(
         countries.sorted().forEach { params += "country" to it }
         books.sorted().forEach { params += "book" to it }
         if (sort != OnlineSort.NAME) params += "sort" to sort.name.lowercase()
+        if (byCategory) params += "group" to "category"
         offset?.let { params += "offset" to it.coerceAtLeast(0).toString() }
         limit?.let { params += "limit" to it.coerceIn(1, ONLINE_MAX_PAGE_SIZE).toString() }
         return params.joinToString("&") { (key, value) -> "$key=${encode(value)}" }

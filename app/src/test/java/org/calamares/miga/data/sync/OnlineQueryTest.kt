@@ -19,6 +19,12 @@ class OnlineQueryTest {
     }
 
     @Test
+    fun `grouping is asked for only when wanted, and is not a filter`() {
+        assertEquals("group=category&offset=0", OnlineQuery(byCategory = true).toQueryString(0))
+        assertFalse(OnlineQuery(byCategory = true).hasFilters)
+    }
+
+    @Test
     fun `words, repeated filters and accents are encoded`() {
         val query = OnlineQuery(
             text = "  arroz con  leche ",
