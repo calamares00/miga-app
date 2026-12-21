@@ -86,6 +86,7 @@ class SettingsRepository(private val context: Context) {
     private val recipeListViewModeKey = stringPreferencesKey("recipe_list_view_mode")
     private val recipeBookListViewModeKey = stringPreferencesKey("recipe_book_list_view_mode")
     private val recipeBookListGroupedKey = booleanPreferencesKey("recipe_book_list_grouped")
+    private val recipesByCategoryKey = booleanPreferencesKey("recipes_by_category")
     private val visionProviderKey = stringPreferencesKey("vision_provider")
     private val customBaseUrlKey = stringPreferencesKey("custom_ai_base_url")
 
@@ -431,6 +432,14 @@ class SettingsRepository(private val context: Context) {
         context.settingsDataStore.edit { prefs -> prefs[recipeListViewModeKey] = mode.name }
     }
 
+    /** Recipes grouped by category inside every book, on the phone or online (on by default). */
+    fun observeRecipesByCategory(): Flow<Boolean> =
+        context.settingsDataStore.data.map { prefs -> prefs[recipesByCategoryKey] ?: true }
+
+    suspend fun setRecipesByCategory(grouped: Boolean) {
+        context.settingsDataStore.edit { prefs -> prefs[recipesByCategoryKey] = grouped }
+    }
+
     private fun collapsedCategoriesKey(bookId: Long) = stringSetPreferencesKey("collapsed_categories_$bookId")
 
     /** Categories the user has collapsed in the recipe list of book [bookId]. */
@@ -738,7 +747,7 @@ class SettingsRepository(private val context: Context) {
         packsCatalogRepoKey, savedTipsKey, importedTipsKey, recentSearchesKey, savedFiltersKey, pantryItemsKey
     ) + providerKeys.values.map { it.model }
     private val backupBooleanKeys = listOf(
-        aiEnabledKey, aiHealthEnabledKey, aiNutritionEnabledKey, shoppingImagesKey, recipeBookListGroupedKey,
+        aiEnabledKey, aiHealthEnabledKey, aiNutritionEnabledKey, shoppingImagesKey, recipeBookListGroupedKey, recipesByCategoryKey,
         packInstallStatsKey, tipOfTheDayKey
     ) + providerKeys.values.map { it.readsImages }
 

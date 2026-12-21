@@ -1339,6 +1339,7 @@
     <string name="books_group_packs">"Recipe packs"</string>
     <string name="books_group_other_packs">"Other packs"</string>
     <string name="group_books">"Group by type"</string>
+    <string name="group_by_category">"Group by category"</string>
     <string name="books_filter_all">"All"</string>
     <string name="books_filter_packs">"Packs"</string>
     <string name="books_filter_mine">"My books"</string>
@@ -1492,12 +1493,19 @@
     <string name="tips_search_empty">"No tips match “%1$s”."</string>
     <string name="tip_of_the_day_show">"Tip of the day in Books"</string>
     <string name="hide_until_tomorrow">"Hide until tomorrow"</string>
-    <string name="recipe_tips_one">"A tip for this recipe"</string>
-    <plurals name="recipe_tips_x">
-        <item quantity="one">"%1$d tip for this recipe"</item>
-        <item quantity="other">"%1$d tips for this recipe"</item>
+    <plurals name="recipe_own_tips_x">
+        <item quantity="one">"%1$d tip from this recipe"</item>
+        <item quantity="other">"%1$d tips from this recipe"</item>
     </plurals>
-    <string name="tips_for_recipe">"Tips for this recipe"</string>
+    <plurals name="recipe_general_tips_x">
+        <item quantity="one">"%1$d tip that may help you"</item>
+        <item quantity="other">"%1$d tips that may help you"</item>
+    </plurals>
+    <string name="recipe_own_tips">"Tips from this recipe"</string>
+    <string name="recipe_general_tips">"Tips that may help you"</string>
+    <string name="recipe_more_tips">"These may help too"</string>
+    <string name="tip_from_recipe">"From the recipe"</string>
+    <string name="tip_from_miga">"Miga tip"</string>
     <string name="see_all_tips">"See all tips"</string>
     <string name="tip_category_techniques">"Techniques"</string>
     <string name="tip_category_preserving">"Storing and freezing"</string>

@@ -14,12 +14,15 @@ import org.calamares.miga.MigaApp
 import org.calamares.miga.data.local.entity.RecipeBookEntity
 import org.calamares.miga.data.model.Ingredient
 import org.calamares.miga.data.model.IngredientGroup
+import org.calamares.miga.data.model.RecipeTip
 import org.calamares.miga.data.model.StepGroup
 import org.calamares.miga.data.model.emptyRecipeDraft
 import org.calamares.miga.ui.detail.RecipeDetailPager
 import org.calamares.miga.ui.detail.RecipeDetailViewModel
 import org.calamares.miga.ui.list.TestMigaApp
 import org.calamares.miga.ui.theme.MigaTheme
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,12 +41,47 @@ class RecipeTipsTest {
     private val app: MigaApp = ApplicationProvider.getApplicationContext()
 
     @Test
-    fun `a recipe with aubergine offers its tips`() {
+    fun `a recipe with aubergine offers Miga's tips`() {
+        open(emptyList())
+        openTips("that may help you")
+        waitFor("Aubergine that doesn't soak up oil")
+        assertTrue(shown("MIGA TIP"))
+        assertFalse(shown("FROM THE RECIPE"))
+        captureScreenRoboImage("src/test/snapshots/recipe_tips_sheet.png")
+    }
+
+    @Test
+    fun `the recipe's own tips come first and say so`() {
+        open(listOf(RecipeTip("Salt the halves", "Leave them ten minutes and dry them.")))
+        compose.onNodeWithText("1 tip from this recipe").performScrollTo()
+        captureScreenRoboImage("src/test/snapshots/recipe_own_tips_row.png")
+        openTips("from this recipe")
+        waitFor("Salt the halves")
+        assertTrue(shown("FROM THE RECIPE"))
+        // No category was given: the default one is not shown.
+        assertFalse(shown("KITCHEN TOOLS"))
+        assertTrue(shown("Source: Grandma"))
+        assertTrue(shown("These may help too"))
+        assertTrue(shown("Aubergine that doesn't soak up oil"))
+        captureScreenRoboImage("src/test/snapshots/recipe_own_tips_sheet.png")
+    }
+
+    private fun shown(text: String) = compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
+
+    private fun waitFor(text: String) = compose.waitUntil(10_000) { shown(text) }
+
+    private fun openTips(row: String) {
+        compose.onNodeWithText(row, substring = true).performScrollTo().performClick()
+    }
+
+    private fun open(tips: List<RecipeTip>) {
         val recipeId = runBlocking {
             val bookId = app.database.recipeBookDao().insert(RecipeBookEntity(uid = "book", name = "Familia", coverPhotoUri = null, createdAt = 0L))
             app.repository.saveRecipe(
                 emptyRecipeDraft(bookId).copy(
                     name = "Stuffed aubergines",
+                    source = "Grandma",
+                    tips = tips,
                     ingredientGroups = listOf(IngredientGroup(null, listOf(Ingredient("aubergines", 2.0, null), Ingredient("minced beef", 300.0, "g")))),
                     stepGroups = listOf(StepGroup(null, listOf("Halve the aubergines and bake them.")))
                 )
@@ -60,9 +98,6 @@ class RecipeTipsTest {
                 )
             }
         }
-        compose.waitUntil(10_000) { compose.onAllNodes(hasText("tips for this recipe", substring = true)).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("tips for this recipe", substring = true).performScrollTo().performClick()
-        compose.waitUntil(10_000) { compose.onAllNodes(hasText("Aubergine that doesn't soak up oil")).fetchSemanticsNodes().isNotEmpty() }
-        captureScreenRoboImage("src/test/snapshots/recipe_tips_sheet.png")
+        waitFor(if (tips.isEmpty()) "that may help you" else "from this recipe")
     }
 }

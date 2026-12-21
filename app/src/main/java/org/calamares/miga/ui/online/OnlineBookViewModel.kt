@@ -41,6 +41,7 @@ import org.calamares.miga.data.sync.OnlineSort
 import org.calamares.miga.data.sync.SyncClient
 import org.calamares.miga.data.sync.nextOffset
 import org.calamares.miga.data.sync.onlinePhotoPath
+import org.calamares.miga.data.sync.groupedByCategory
 import org.calamares.miga.data.sync.sorted
 
 /**
@@ -58,7 +59,9 @@ data class OnlineBookUiState(
     val nextOffset: Int? = null,
     val error: String? = null,
     val offline: Boolean = false,
-    val facets: OnlineFacetsDto? = null
+    val facets: OnlineFacetsDto? = null,
+    /** [rows] are grouped by category: the list shows each category's title. */
+    val grouped: Boolean = false
 ) {
     /** The server knows the recipes' dates (miga-server 1.14.0): the list can be sorted by them. */
     val canSort: Boolean get() = query.sort != OnlineSort.NAME || rows.any { it.createdAt != null }
@@ -73,7 +76,7 @@ data class OnlineBookUiState(
 class OnlineBookViewModel(
     private val repository: RecipeRepository,
     val bookId: Long,
-    settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(OnlineBookUiState())
@@ -109,8 +112,12 @@ class OnlineBookViewModel(
             // Searches start without the user's allergens when they asked for it (Settings > Health).
             val prefs = settingsRepository.observeHealthPrefs().first()
             val without = if (prefs.hideMineInSearch) prefs.myAllergens.map { it.name }.toSet() else emptySet()
-            _state.update { it.copy(book = book, query = it.query.copy(without = without)) }
+            val byCategory = settingsRepository.observeRecipesByCategory().first()
+            _state.update { it.copy(book = book, query = it.query.copy(without = without, byCategory = byCategory)) }
             reload()
+            settingsRepository.observeRecipesByCategory().distinctUntilChanged().collect { grouped ->
+                if (grouped != _state.value.query.byCategory) setQuery(_state.value.query.copy(byCategory = grouped))
+            }
         }
         viewModelScope.launch {
             _text.drop(1).debounce(SEARCH_DEBOUNCE_MILLIS).distinctUntilChanged().collect { text ->
@@ -170,7 +177,7 @@ class OnlineBookViewModel(
         reload()
     }
 
-    fun clearFilters() = setQuery(OnlineQuery(sort = _state.value.query.sort))
+    fun clearFilters() = setQuery(OnlineQuery(sort = _state.value.query.sort, byCategory = _state.value.query.byCategory))
 
     fun setOnlyFavorites(only: Boolean) {
         _state.update { it.copy(onlyFavorites = only) }
@@ -197,7 +204,7 @@ class OnlineBookViewModel(
                 is OnlineResult.Success -> _state.update {
                     it.copy(
                         rows = page.value.recipes, total = page.value.total, nextOffset = page.value.nextOffset(),
-                        loading = false, offline = false, error = null
+                        loading = false, offline = false, error = null, grouped = page.value.groupedByCategory
                     )
                 }
                 OnlineResult.NotFound -> _state.update { it.copy(loading = false, rows = emptyList(), total = 0, nextOffset = null, error = NOT_FOUND) }
@@ -237,14 +244,22 @@ class OnlineBookViewModel(
         val kept = repository.online.cachedSummaries(bookUid)
         val favourites = marks.value.values.mapNotNull { mark -> mark.summary?.takeIf { mark.isFavorite } }
         val rows = (kept + favourites).distinctBy { it.uid }.filter { matchesText(it, _state.value.query.text) }
-        _state.update { it.copy(rows = it.query.sort.sorted(rows), total = null, nextOffset = null, loading = false, offline = offline, error = reason) }
+        _state.update { it.copy(rows = it.query.arrange(rows), grouped = it.query.byCategory, total = null, nextOffset = null, loading = false, offline = offline, error = reason) }
     }
 
     private fun showFavorites() {
         val text = _state.value.query.text
         val rows = marks.value.values.filter { it.isFavorite }.mapNotNull { it.summary }
-            .filter { matchesText(it, text) }.let(_state.value.query.sort::sorted)
-        _state.update { it.copy(rows = rows, total = rows.size, nextOffset = null, loading = false, error = null) }
+            .filter { matchesText(it, text) }.let { _state.value.query.arrange(it) }
+        _state.update { it.copy(rows = rows, grouped = it.query.byCategory, total = rows.size, nextOffset = null, loading = false, error = null) }
+    }
+
+    /** The order of the lists made on the phone (favourites, or without a connection). */
+    private fun OnlineQuery.arrange(rows: List<OnlineRecipeSummaryDto>): List<OnlineRecipeSummaryDto> =
+        sort.sorted(rows).let { if (byCategory) groupedByCategory(it) else it }
+
+    fun setByCategory(grouped: Boolean) {
+        viewModelScope.launch { settingsRepository.setRecipesByCategory(grouped) }
     }
 
     private fun matchesText(row: OnlineRecipeSummaryDto, text: String): Boolean {

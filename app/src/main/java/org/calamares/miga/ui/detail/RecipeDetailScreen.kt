@@ -173,9 +173,9 @@ fun RecipeDetailScreen(
     LaunchedEffect(onlineStatus) {
         if ((onlineStatus as? OnlineRecipeStatus.Ready)?.fromCache == true) snackbarHostState.showSnackbar(L10n.str(R.string.online_recipe_from_cache))
     }
-    // The recipe's own tips, when it has them, instead of the bundled ones that fit it.
+    // The recipe's own tips, when it has them, and the bundled ones that fit it.
     val ownTips = remember(recipe) { recipe?.let(::ownCookingTips).orEmpty() }
-    val recipeTips = remember(recipe, ownTips) { ownTips.ifEmpty { recipe?.let { tipsForRecipe(it, CookingTips.all(context)) }.orEmpty() } }
+    val generalTips = remember(recipe) { recipe?.let { tipsForRecipe(it, CookingTips.all(context)) }.orEmpty() }
     val scrollState = rememberScrollState()
     val density = LocalDensity.current
     /**
@@ -282,7 +282,8 @@ fun RecipeDetailScreen(
                     onRatingChange = { stars -> viewModel.setRating(stars) },
                     onAddToShoppingList = { addToShoppingList() },
                     onPhotoClick = { index -> onOpenPhoto(current, index) },
-                    tipCount = recipeTips.size,
+                    tipCount = ownTips.size.takeIf { it > 0 } ?: generalTips.size,
+                    ownTips = ownTips.isNotEmpty(),
                     onShowTips = { showTipsSheet = true },
                     // An online recipe has no row here to keep notes on.
                     journalActions = remember(viewModel) {
@@ -473,13 +474,15 @@ fun RecipeDetailScreen(
         recipe?.let { current -> AllergenSheet(remember(current.ingredientGroups) { AllergenAnalysis.ofRecipe(current) }) { showAllergensFromMenu = false } }
     }
 
-    if (showTipsSheet && recipeTips.isNotEmpty()) {
+    if (showTipsSheet && (ownTips.isNotEmpty() || generalTips.isNotEmpty())) {
         ModalBottomSheet(onDismissRequest = { showTipsSheet = false }, sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))) {
             Column(modifier = Modifier.keepScrollInSheet()) {
                 // Capped by the window, not the sheet, so the sheet doesn't bounce (see sheetContentHeight).
                 Column(modifier = Modifier.heightIn(max = sheetContentHeight(0.9f)).verticalScroll(rememberScrollState())) {
                     RecipeTipsContent(
-                        tips = recipeTips,
+                        own = ownTips,
+                        general = generalTips,
+                        source = recipe?.source.orEmpty(),
                         saved = savedTips,
                         onSavedChange = { id, saved ->
                             viewModel.setTipSaved(id, saved)
@@ -637,6 +640,8 @@ private fun RecipeDetailContent(
     onAddToShoppingList: () -> Unit,
     onPhotoClick: (Int) -> Unit,
     tipCount: Int,
+    /** They are the recipe's own tips, not general ones that fit it. */
+    ownTips: Boolean,
     onShowTips: () -> Unit,
     /** Null hides the journal (an online recipe). */
     journalActions: JournalActions?
@@ -776,8 +781,8 @@ private fun RecipeDetailContent(
                 }
             }
 
-            // Bundled cooking tips that help with this recipe (its ingredients, equipment, steps).
-            if (tipCount > 0) RecipeTipsRow(count = tipCount, onClick = onShowTips)
+            // The recipe's own tips, or bundled ones that help with it (its ingredients, equipment, steps).
+            if (tipCount > 0) RecipeTipsRow(count = tipCount, own = ownTips, onClick = onShowTips)
 
             // Steps
             if (recipe.stepGroups.any { it.instructions.isNotEmpty() }) {

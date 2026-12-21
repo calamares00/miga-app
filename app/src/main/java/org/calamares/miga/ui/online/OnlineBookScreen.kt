@@ -32,7 +32,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
@@ -82,11 +82,14 @@ import org.calamares.miga.R
 import org.calamares.miga.data.allergens.Allergen
 import org.calamares.miga.data.model.Difficulty
 import org.calamares.miga.data.model.HealthColorLevel
+import org.calamares.miga.data.model.UNCATEGORIZED_CATEGORY_LABEL
 import org.calamares.miga.data.model.displayCategoryName
 import org.calamares.miga.data.model.formatDuration
 import org.calamares.miga.data.sync.OnlineFacetCountDto
 import org.calamares.miga.data.sync.OnlineQuery
 import org.calamares.miga.data.sync.OnlineSort
+import org.calamares.miga.ui.list.CategoryHeader
+import org.calamares.miga.ui.list.GroupByCategoryItem
 import org.calamares.miga.data.sync.SyncClient
 import org.calamares.miga.data.sync.toSummary
 import org.calamares.miga.ui.components.AdaptiveScaffold
@@ -157,6 +160,8 @@ fun OnlineBookScreen(
                     Box {
                         IconButton(onClick = { showMenu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = L10n.str(R.string.more_options)) }
                         DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                            GroupByCategoryItem(state.query.byCategory) { showMenu = false; viewModel.setByCategory(it) }
+                            HorizontalDivider()
                             DropdownMenuItem(
                                 text = {
                                     Text(
@@ -254,7 +259,17 @@ fun OnlineBookScreen(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(state.rows, key = { it.uid }) { row ->
+                    itemsIndexed(state.rows, key = { _, row -> row.uid }) { index, row ->
+                        // The title of a category above its first recipe.
+                        if (state.grouped && (index == 0 || state.rows[index - 1].categoryName != row.categoryName)) {
+                            CategoryHeader(
+                                name = displayCategoryName(row.categoryName ?: UNCATEGORIZED_CATEGORY_LABEL),
+                                count = state.facets?.categories?.firstOrNull { it.value == row.categoryName }?.count.takeIf { !state.onlyFavorites && !state.offline },
+                                collapsed = false,
+                                enabled = false,
+                                onToggle = {}
+                            )
+                        }
                         val favourite = marks[row.uid]?.isFavorite == true
                         val url = viewModel.thumbnailUrl(row)
                         val model = remember(url, headers) {

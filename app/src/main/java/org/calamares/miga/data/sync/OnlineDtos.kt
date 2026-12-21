@@ -46,7 +46,9 @@ data class OnlineRecipePageDto(
     val offset: Int = 0,
     val limit: Int = 0,
     val indexRevision: Long = 0,
-    val recipes: List<OnlineRecipeSummaryDto> = emptyList()
+    val recipes: List<OnlineRecipeSummaryDto> = emptyList(),
+    /** The rows come grouped by category, as asked (miga-server 1.14.3; older ones ignore it). */
+    val groupedByCategory: Boolean = false
 )
 
 /** A value of a filter and how many recipes have it; a null [value] counts those without one. */

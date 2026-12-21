@@ -1,0 +1,4 @@
+Novedades de la versión 1.3.5:
+• Agrupa por categoría o no, como prefieras, en todos los libros: la opción está en el menú de cada libro.
+• Los libros en línea también se pueden ver agrupados por categoría (necesita miga-server 1.14.3).
+• Los consejos propios de la receta (📌) se distinguen de los generales de Miga (💡), y ahora ves los dos.

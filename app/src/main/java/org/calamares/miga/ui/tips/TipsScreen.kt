@@ -277,6 +277,8 @@ internal fun TipCard(
     onShare: () -> Unit,
     modifier: Modifier = Modifier,
     showCategory: Boolean = true,
+    /** Where the tip comes from, next to its category: the recipe itself or Miga. */
+    originLabel: String? = null,
     /** Only for an imported tip, which the user can delete. */
     onDelete: (() -> Unit)? = null
 ) {
@@ -291,11 +293,12 @@ internal fun TipCard(
                 CategoryBadge(tip.category)
                 Spacer(modifier = Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    if (showCategory || tip.imported) {
+                    if (showCategory || tip.imported || originLabel != null) {
                         Text(
                             listOfNotNull(
                                 tip.category.label.uppercase().takeIf { showCategory },
-                                L10n.str(R.string.tip_imported_badge).uppercase().takeIf { tip.imported }
+                                L10n.str(R.string.tip_imported_badge).uppercase().takeIf { tip.imported },
+                                originLabel?.uppercase()
                             ).joinToString(" · "),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary
@@ -407,11 +410,15 @@ fun TipOfTheDayCard(tip: CookingTip, onOpen: () -> Unit, onHide: () -> Unit, mod
     }
 }
 
-/** A row in a recipe that says how many tips help with it; tapping it shows them. */
+/**
+ * The way to a recipe's tips. [own] tells the ones the recipe brings (a pin, highlighted) from
+ * Miga's general ones that fit it (a light bulb, plain).
+ */
 @Composable
-fun RecipeTipsRow(count: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun RecipeTipsRow(count: Int, own: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val content = if (own) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
     Surface(
-        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
+        color = if (own) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = RoundedCornerShape(16.dp),
         modifier = modifier.fillMaxWidth()
     ) {
@@ -419,47 +426,78 @@ fun RecipeTipsRow(count: Int, onClick: () -> Unit, modifier: Modifier = Modifier
             modifier = Modifier.clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("💡", style = MaterialTheme.typography.titleMedium)
+            Text(if (own) OWN_TIP_EMOJI else GENERAL_TIP_EMOJI, style = MaterialTheme.typography.titleMedium)
             Spacer(modifier = Modifier.width(12.dp))
             Text(
-                if (count == 1) L10n.str(R.string.recipe_tips_one) else L10n.plural(R.plurals.recipe_tips_x, count),
+                L10n.plural(if (own) R.plurals.recipe_own_tips_x else R.plurals.recipe_general_tips_x, count),
                 style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                color = content,
                 modifier = Modifier.weight(1f)
             )
-            Icon(Icons.Filled.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.rotate(-90f))
+            Icon(Icons.Filled.ExpandMore, contentDescription = null, tint = content, modifier = Modifier.rotate(-90f))
         }
     }
 }
 
-/** The tips of a recipe, open, with a way to the full list. Meant for a bottom sheet. */
+/**
+ * The tips of a recipe, open, with a way to the full list. Meant for a bottom sheet. Its [own]
+ * tips come first, with the recipe's [source], and then Miga's [general] ones.
+ */
 @Composable
 fun RecipeTipsContent(
-    tips: List<CookingTip>,
+    own: List<CookingTip>,
+    general: List<CookingTip>,
+    source: String,
     saved: Set<String>,
     onSavedChange: (String, Boolean) -> Unit,
     onSeeAll: () -> Unit
 ) {
-    val context = LocalContext.current
     Column(
         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text(L10n.str(R.string.tips_for_recipe), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 4.dp))
-        tips.forEach { tip ->
-            var open by rememberSaveable(tip.id) { mutableStateOf(true) }
-            TipCard(
-                tip = tip,
-                expanded = open,
-                saved = tip.id in saved,
-                onToggle = { open = !open },
-                onSavedChange = { onSavedChange(tip.id, it) },
-                onShare = { shareTip(context, tip) }
+        if (own.isNotEmpty()) {
+            Text(L10n.str(R.string.recipe_own_tips), style = MaterialTheme.typography.titleLarge)
+            if (source.isNotBlank()) {
+                FormattedText(
+                    L10n.str(R.string.tip_source, source),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            own.forEach { RecipeTipCard(it, own = true, saved = saved, onSavedChange = onSavedChange) }
+        }
+        if (general.isNotEmpty()) {
+            Text(
+                L10n.str(if (own.isEmpty()) R.string.recipe_general_tips else R.string.recipe_more_tips),
+                style = if (own.isEmpty()) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(top = if (own.isEmpty()) 0.dp else 12.dp)
             )
+            general.forEach { RecipeTipCard(it, own = false, saved = saved, onSavedChange = onSavedChange) }
         }
         TextButton(onClick = onSeeAll, modifier = Modifier.align(Alignment.End)) { Text(L10n.str(R.string.see_all_tips)) }
     }
 }
+
+@Composable
+private fun RecipeTipCard(tip: CookingTip, own: Boolean, saved: Set<String>, onSavedChange: (String, Boolean) -> Unit) {
+    val context = LocalContext.current
+    var open by rememberSaveable(tip.id) { mutableStateOf(true) }
+    TipCard(
+        tip = tip,
+        expanded = open,
+        saved = tip.id in saved,
+        onToggle = { open = !open },
+        onSavedChange = { onSavedChange(tip.id, it) },
+        onShare = { shareTip(context, tip) },
+        // Kitchen is also what an own tip without a category gets (see RecipeTip): not worth saying.
+        showCategory = !own || tip.category != TipCategory.KITCHEN,
+        originLabel = if (own) "$OWN_TIP_EMOJI ${L10n.str(R.string.tip_from_recipe)}" else "$GENERAL_TIP_EMOJI ${L10n.str(R.string.tip_from_miga)}"
+    )
+}
+
+private const val OWN_TIP_EMOJI = "📌"
+private const val GENERAL_TIP_EMOJI = "💡"
 
 internal fun shareTip(context: Context, tip: CookingTip) {
     val intent = Intent(Intent.ACTION_SEND).apply {

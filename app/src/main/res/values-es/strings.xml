@@ -1383,6 +1383,7 @@
     <string name="books_group_packs">"Packs de recetas"</string>
     <string name="books_group_other_packs">"Otros packs"</string>
     <string name="group_books">"Agrupar por tipo"</string>
+    <string name="group_by_category">"Agrupar por categoría"</string>
     <string name="books_filter_all">"Todos"</string>
     <string name="books_filter_packs">"Packs"</string>
     <string name="books_filter_mine">"Mis libros"</string>
@@ -1547,13 +1548,21 @@
     <string name="tips_search_empty">"Ningún consejo coincide con «%1$s»."</string>
     <string name="tip_of_the_day_show">"Consejo del día en Libros"</string>
     <string name="hide_until_tomorrow">"Ocultar hasta mañana"</string>
-    <string name="recipe_tips_one">"Un consejo para esta receta"</string>
-    <plurals name="recipe_tips_x">
-        <item quantity="one">"%1$d consejo para esta receta"</item>
-        <item quantity="many">"%1$d consejos para esta receta"</item>
-        <item quantity="other">"%1$d consejos para esta receta"</item>
+    <plurals name="recipe_own_tips_x">
+        <item quantity="one">"%1$d consejo de esta receta"</item>
+        <item quantity="many">"%1$d consejos de esta receta"</item>
+        <item quantity="other">"%1$d consejos de esta receta"</item>
     </plurals>
-    <string name="tips_for_recipe">"Consejos para esta receta"</string>
+    <plurals name="recipe_general_tips_x">
+        <item quantity="one">"%1$d consejo que te puede ayudar"</item>
+        <item quantity="many">"%1$d consejos que te pueden ayudar"</item>
+        <item quantity="other">"%1$d consejos que te pueden ayudar"</item>
+    </plurals>
+    <string name="recipe_own_tips">"Consejos de esta receta"</string>
+    <string name="recipe_general_tips">"Consejos que te pueden ayudar"</string>
+    <string name="recipe_more_tips">"También te puede ayudar"</string>
+    <string name="tip_from_recipe">"De la receta"</string>
+    <string name="tip_from_miga">"Consejo de Miga"</string>
     <string name="see_all_tips">"Ver todos los consejos"</string>
     <string name="tip_category_techniques">"Técnicas"</string>
     <string name="tip_category_preserving">"Conservar y congelar"</string>
