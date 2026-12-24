@@ -1,0 +1,3 @@
+Novedades de la versión 1.3.7:
+• Los consejos de las recetas muestran bien las negritas y las cursivas, sin asteriscos sueltos, también al compartirlos.
+• Mejoras generales de estabilidad y rendimiento.

@@ -1,0 +1,3 @@
+What's new in version 1.3.7:
+• Recipe tips show bold and italics properly, without stray asterisks, also when you share them.
+• General stability and performance improvements.
