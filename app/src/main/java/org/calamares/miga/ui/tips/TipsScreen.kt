@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.calamares.miga.L10n
 import org.calamares.miga.R
+import org.calamares.miga.data.model.RichText
 import org.calamares.miga.data.tips.CookingTip
 import org.calamares.miga.data.tips.TipCategory
 import org.calamares.miga.data.tips.searchTips
@@ -318,7 +319,7 @@ internal fun TipCard(
             }
             if (!expanded) {
                 Text(
-                    tip.body,
+                    remember(tip.body) { RichText.toPlainText(tip.body) },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
@@ -328,7 +329,7 @@ internal fun TipCard(
             }
             AnimatedVisibility(visible = expanded) {
                 Column(modifier = Modifier.padding(start = 54.dp, end = 8.dp, top = 8.dp)) {
-                    Text(tip.body, style = MaterialTheme.typography.bodyLarge)
+                    FormattedText(tip.body, style = MaterialTheme.typography.bodyLarge)
                     // Where an imported tip came from, with its links.
                     tip.source?.takeIf { it.isNotBlank() }?.let { source ->
                         FormattedText(
@@ -396,7 +397,7 @@ fun TipOfTheDayCard(tip: CookingTip, onOpen: () -> Unit, onHide: () -> Unit, mod
                 )
                 Text(tip.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSecondaryContainer)
                 Text(
-                    tip.body,
+                    remember(tip.body) { RichText.toPlainText(tip.body) },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
                     maxLines = 2,
@@ -499,11 +500,14 @@ private fun RecipeTipCard(tip: CookingTip, own: Boolean, saved: Set<String>, onS
 private const val OWN_TIP_EMOJI = "📌"
 private const val GENERAL_TIP_EMOJI = "💡"
 
+/** A tip as plain text, without the marks of its bold or italics. */
+internal fun tipShareText(tip: CookingTip): String = "💡 ${tip.title}\n\n${RichText.toPlainText(tip.body)}\n\n— Miga"
+
 internal fun shareTip(context: Context, tip: CookingTip) {
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_SUBJECT, tip.title)
-        putExtra(Intent.EXTRA_TEXT, "💡 ${tip.title}\n\n${tip.body}\n\n— Miga")
+        putExtra(Intent.EXTRA_TEXT, tipShareText(tip))
     }
     bestEffort { context.startActivity(Intent.createChooser(intent, L10n.str(R.string.share))) }
 }
