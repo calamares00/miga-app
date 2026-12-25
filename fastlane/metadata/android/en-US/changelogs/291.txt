@@ -1,0 +1,3 @@
+What's new in version 1.3.8:
+• Amounts are easier to read: ⅓, ⅔ and ⅛ of a cup or teaspoon instead of 0.33 or 0.13.
+• General stability improvements.

@@ -1,0 +1,3 @@
+Novedades de la versión 1.3.8:
+• Las cantidades se leen mejor: ⅓, ⅔ y ⅛ de taza o de cucharadita en vez de 0,33 o 0,13.
+• Mejoras generales de estabilidad.
