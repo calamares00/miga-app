@@ -71,7 +71,7 @@ internal fun QuickAddSheet(
     onAdd: (List<ParsedShoppingEntry>) -> Unit,
     onDismiss: () -> Unit
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.PartiallyExpanded))) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))) {
         QuickAddPanel(listName = listName, usualItems = usualItems, onAdd = onAdd, onCancel = onDismiss)
     }
 }

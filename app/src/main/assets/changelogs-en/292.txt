@@ -1,0 +1,2 @@
+What's new in version 1.3.9:
+• Fixed the app closing when adding items to the shopping list from the widget or while shopping.
