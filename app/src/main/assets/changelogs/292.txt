@@ -1,0 +1,2 @@
+Novedades de la versión 1.3.9:
+• Corregido el cierre de la app al añadir productos a la lista de la compra desde el widget o mientras compras.
