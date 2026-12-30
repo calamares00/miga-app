@@ -12,6 +12,7 @@ import org.calamares.miga.data.ai.AiText
 import org.calamares.miga.data.ai.KnownLabels
 import org.calamares.miga.data.ai.knownLabelsInstruction
 import org.calamares.miga.data.ai.RECIPE_JSON_FORMAT
+import org.calamares.miga.data.ai.RECIPE_SOURCE_RULES
 import org.calamares.miga.data.ai.decodeAiJson
 import org.calamares.miga.data.ai.completeInAppLanguage
 import org.calamares.miga.data.ai.transcriptionLanguageInstruction
@@ -164,6 +165,8 @@ recipes that happen to share a page; with a single recipe use false.
 Put each preparation step as a separate entry of the "instructions" array, in the same order as in
 the text. If you cannot determine a value, use null (or an empty list) instead of making it up. If
 there is no recognisable recipe in the images, return an empty "recipes" list.
+$RECIPE_SOURCE_RULES
+
 When several images are included, they are consecutive pages or fragments (for example photos of a
 cookbook): a recipe that continues from one image to the next is ONE recipe; combine its parts
 following the image order.

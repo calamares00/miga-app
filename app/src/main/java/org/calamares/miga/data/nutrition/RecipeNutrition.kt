@@ -53,6 +53,11 @@ $stepsText
 Return ONLY a compact JSON object (no indentation or line breaks) with exactly this format, with no explanations or extra text, with the
 estimate PER SERVING (the recipe total divided by $servings, not the total):
 { "caloriesPerServing": integer, "proteinGrams": number, "carbsGrams": number, "fatGrams": number }
+Work out the total of the recipe first, ingredient by ingredient, and then divide it. Count only
+what is eaten: of the oil for deep frying, the part the food absorbs (about a tenth of it); of a brine,
+a marinade or a salt crust that is thrown away, almost nothing; of meat, fish and shellfish weighed
+with bones or shells, the edible part. If the result is above 1200 kcal per serving, check that no
+amount or unit was misread before answering; keep it when the amounts really give that.
 This is a rough estimate based on typical ingredients, not an exact lab analysis; if an ingredient
 is ambiguous, use a reasonable estimate instead of leaving it blank or at zero.
 """.trimIndent() + outputLanguageInstruction()

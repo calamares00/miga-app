@@ -1,0 +1,4 @@
+Novedades de la versión 1.3.10:
+• Recetas mejor importadas de webs, fotos y vídeos: pasos completos, ingredientes que solo salían en los pasos y raciones con sentido.
+• «Mejorar receta» te avisa si algo no cuadra entre ingredientes y pasos, y recupera de la web original lo que falte.
+• El asistente de cocina evita los consejos de conservación poco seguros y calcula mejor las calorías.

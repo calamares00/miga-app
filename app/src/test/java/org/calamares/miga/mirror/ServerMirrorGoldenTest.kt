@@ -20,6 +20,7 @@ import kotlinx.serialization.json.long
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import org.calamares.miga.data.ai.KnownLabels
 import org.calamares.miga.data.ai.decodeAiJson
 import org.calamares.miga.data.content.AiCleanupDto
 import org.calamares.miga.data.content.assignmentsFor
@@ -36,6 +37,7 @@ import org.calamares.miga.data.carbs.FoodGroup
 import org.calamares.miga.data.carbs.FoodGroups
 import org.calamares.miga.data.content.RecipeTitleCleanup
 import org.calamares.miga.data.search.SocialPostRecipe
+import org.calamares.miga.data.search.buildUrlImportPrompt
 import org.calamares.miga.data.ai.recipeIngredientsText
 import org.calamares.miga.data.ai.recipeStepsText
 import org.calamares.miga.data.content.CategoryAssignment
@@ -134,6 +136,9 @@ class ServerMirrorGoldenTest {
         }
         putJsonObject("prompts") {
             put("polish", buildPolishPrompt(recipe))
+            put("polishWithSource", buildPolishPrompt(recipe, "Bate los huevos."))
+            val known = KnownLabels(RecipeCategories.ALL.map { it.name(language) }, KitchenEquipment.defaults(language))
+            put("urlImport", buildUrlImportPrompt("https://example.com/bizcocho", "Bizcocho de yogur", known))
             put("health", buildHealthPrompt(ingredients, steps))
             put("nutrition", buildNutritionPrompt(ingredients, steps, recipe.servings))
             val toFile = input.getValue("filing").jsonArray.map {

@@ -2,6 +2,7 @@ package org.calamares.miga.data.tips
 
 import org.calamares.miga.data.ai.AiText
 import org.calamares.miga.data.ai.KnownLabels
+import org.calamares.miga.data.ai.RECIPE_SOURCE_RULES
 import org.calamares.miga.data.ai.TIP_INSTEAD_OF_RECIPE
 import org.calamares.miga.data.search.DishSuggestion
 import org.calamares.miga.data.search.SocialPost
@@ -12,6 +13,7 @@ import org.calamares.miga.data.search.buildUrlImportPrompt
 import org.calamares.miga.data.search.buildYouTubePrompt
 import org.calamares.miga.data.vision.RecipeVisionResult
 import org.calamares.miga.data.vision.parseRecipeAnswer
+import org.calamares.miga.data.vision.recipeExtractionPrompt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -47,6 +49,17 @@ class ImportedTipsTest {
         assertTrue(buildPostAudioPrompt(post, transcript = "hola").contains(TIP_INSTEAD_OF_RECIPE.trim()))
         assertTrue(buildYouTubePrompt(YouTubeVideo("abc", "Truco", "Lila", "", null, null)).contains(TIP_INSTEAD_OF_RECIPE.trim()))
         assertFalse(buildDishRecipePrompt(DishSuggestion("Paella", "", null), KnownLabels.NONE).contains("\"tip\""))
+    }
+
+    @Test
+    fun `every prompt that reads a recipe has the rules learnt from the imports`() {
+        val post = SocialPost("Truco", null, "@cocina", "https://www.instagram.com/cocina/reel/X/", "Instagram")
+        listOf(
+            buildUrlImportPrompt("https://example.com", "texto"),
+            buildPostAudioPrompt(post, transcript = "hola"),
+            buildYouTubePrompt(YouTubeVideo("abc", "Truco", "Lila", "", null, null)),
+            recipeExtractionPrompt()
+        ).forEach { assertTrue(it.contains(RECIPE_SOURCE_RULES.trim())) }
     }
 
     @Test

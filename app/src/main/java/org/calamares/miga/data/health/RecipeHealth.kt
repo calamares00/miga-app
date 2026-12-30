@@ -50,5 +50,6 @@ Return ONLY a compact JSON object (no indentation or line breaks) with exactly t
 GREEN = balanced and healthy recipe. YELLOW = moderate (some excess fat, sugar or salt, processed
 foods, occasional frying). RED = unhealthy (deep frying, lots of sugar or saturated fat,
 ultra-processed foods, no vegetables or lean protein). Base the analysis only on what is given and
-do not make up exact nutritional figures.
+do not make up exact nutritional figures. Do not say that the recipe suits people with diabetes, coeliac
+disease or any other illness, nor that it is "gluten-free".
 """.trimIndent() + outputLanguageInstruction()

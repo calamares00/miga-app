@@ -10,9 +10,15 @@ class RecipeUrlFetcherTest {
         val html = """<html><head><style>p{color:red}</style><script>var a = "<b>";</script></head>
             <body><h1>Tortilla de patatas</h1><!-- ad --><p>4 huevos &amp; 2 patatas, 1&frac12; cebolla, a&ntilde;ade sal &#8211; &#xF3;k</p></body></html>"""
         assertEquals(
-            "Tortilla de patatas 4 huevos & 2 patatas, 1½ cebolla, añade sal – ók",
+            "Tortilla de patatas\n4 huevos & 2 patatas, 1½ cebolla, añade sal – ók",
             RecipeUrlFetcher.extractReadableText(html)
         )
+    }
+
+    @Test
+    fun `each block of the page is a line, whatever the line breaks of its source`() {
+        val html = "<ul><li>200 g de\n   <b>harina</b></li>\n<li>1 huevo</li></ul><p>Asa el cochinillo.</p>\n\n<p>Sube a 220&nbsp;°C<br>y dora 10 minutos.</p>"
+        assertEquals("200 g de harina\n1 huevo\nAsa el cochinillo.\nSube a 220 °C\ny dora 10 minutos.", RecipeUrlFetcher.extractReadableText(html))
     }
 
     @Test

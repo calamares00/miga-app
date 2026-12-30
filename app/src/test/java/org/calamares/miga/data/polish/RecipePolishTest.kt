@@ -1,6 +1,9 @@
 package org.calamares.miga.data.polish
 
 import org.calamares.miga.data.ai.decodeAiJson
+import org.calamares.miga.data.export.IngredientDto
+import org.calamares.miga.data.export.IngredientGroupDto
+import org.calamares.miga.data.export.StepGroupDto
 import org.calamares.miga.data.model.Difficulty
 import org.calamares.miga.data.model.Ingredient
 import org.calamares.miga.data.model.IngredientGroup
@@ -8,8 +11,10 @@ import org.calamares.miga.data.model.Recipe
 import org.calamares.miga.data.model.RecipeFaq
 import org.calamares.miga.data.model.RecipeTip
 import org.calamares.miga.data.model.StepGroup
+import org.calamares.miga.data.vision.RecipeVisionResultDto
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RecipePolishTest {
@@ -143,6 +148,21 @@ class RecipePolishTest {
         assertEquals(false, buildPolishPrompt(recipe).contains("What the source says"))
         val prompt = buildPolishPrompt(recipe, "Se pueden congelar.")
         assertEquals(true, prompt.endsWith("What the source says:\nSe pueden congelar."))
+    }
+
+    @Test
+    fun `the source of a standard page gives its ingredients and steps`() {
+        val text = PolishSource.recipeText(
+            RecipeVisionResultDto(
+                notes = "Cochinillo de fiesta.",
+                cookTimeMinutes = 160,
+                ingredientGroups = listOf(IngredientGroupDto(null, listOf(IngredientDto("agua", 200.0, "ml"), IngredientDto("sal", null, null)))),
+                stepGroups = listOf(StepGroupDto(null, listOf("Asa el cochinillo.", "Dora 10 minutos a 220 °C.")))
+            )
+        )
+        assertTrue(text, text.startsWith("Cochinillo de fiesta.\n\nCooking: 160 min\n"))
+        assertTrue(text, Regex("Ingredients:\n- 200 ml (de )?agua\n- sal\n").containsMatchIn(text))
+        assertTrue(text, text.endsWith("Steps:\n- Asa el cochinillo.\n- Dora 10 minutos a 220 °C."))
     }
 
     @Test

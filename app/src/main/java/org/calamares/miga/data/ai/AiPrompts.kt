@@ -24,6 +24,42 @@ internal const val RECIPE_JSON_FORMAT = """{
   "utensils": ["appliance or special equipment the recipe needs (oven, air fryer, food processor, pressure cooker...), named as the appliance itself in singular: never one of its parts or accessories (Thermomix, not its bowl or blade), its model, size or adjectives; never basics every kitchen has such as knife, scissors, pot, pan, bowl, tray, mould or fridge", ...]
 }"""
 
+/**
+ * Added to the prompts that TRANSCRIBE a recipe (a page, a post, a video, photos): what importing
+ * thousands of recipes showed that goes wrong, namely steps cut short, ingredients that only the
+ * steps name, impossible servings, categories copied from the site and unsafe preserves.
+ */
+internal const val RECIPE_SOURCE_RULES = """
+How to write the recipe down:
+- Steps: keep all that the cook needs, to the very end of the recipe: every action, time, temperature,
+  amount, resting time and warning. When a step has several paragraphs, all of them count: never keep
+  only the first one and never summarise. A short heading ("Sealing the chicken") is not a step on its
+  own: join it to the text it introduces.
+- Ingredients: list every one, with the quantity and unit given. Include those that only the steps
+  name (water, salt, oil for frying, butter for the mould), with the amount the steps give or null. For
+  a range ("200-300 g") use the middle value. An ingredient used in two parts of the dish (the dough
+  and the filling) goes in the group of each part, with its own amount.
+- Check the ingredients against the steps. When they disagree (butter in one and oil in the other, 100 ml
+  and half a litre), write what the rest of the recipe makes clear; if nothing does, keep the list's and
+  say it in "notes" in one sentence. Correct a misprint only when the recipe itself shows the right value
+  ("bake at 18 °C" after preheating to 180 °C).
+- "servings": how many people it serves, as the source says; for things made by the piece (muffins,
+  biscuits, croquettes), the number of pieces when it is given. When the source does not say it, or its
+  number is impossible for the amounts (a whole cake for 2), work it out from the total amount of food and
+  say in "notes" that the servings are estimated, with the source's number if it had one.
+- Times: only those the source gives. When it gives just a total, put in "cookTimeMinutes" the cooking the
+  steps state and the rest in "prepTimeMinutes"; if they state none, the whole total goes in "prepTimeMinutes".
+- Never make up what is missing. When a part of the dish is explained elsewhere (a dough or a sauce from
+  another recipe), say it in "notes". A list of links to several recipes, a menu or a buying guide is
+  not a recipe.
+- Category: judge by the dish itself, its main ingredient and how it is eaten; never copy the source's
+  category or section.
+- Safety: leave out advice to keep vegetables, mushrooms, legumes, meat, fish, or garlic or herbs in oil in
+  home-made jars or bottles at room temperature; say instead that it keeps in the fridge for a few days
+  or in the freezer. Never leave out a safety warning.
+- Do not write in the notes, tips or tags that the dish suits people with diabetes, coeliac disease or
+  any other illness, nor that it is "gluten-free"; names of ingredients such as "gluten-free flour" stay."""
+
 /** One tip in the answers of the prompts that import a link (see TIP_INSTEAD_OF_RECIPE). */
 private const val TIP_JSON = """{"category": "TECHNIQUES" | "PRESERVING" | "LEFTOVERS" | "SUBSTITUTIONS" | "SAFETY" | "BAKING" | "TIME_SAVING" | "KITCHEN", "title": "short title of the tip", "body": "the tip itself in 1 to 4 clear sentences, with the useful details (times, amounts)", "keywords": ["2 to 5 ingredients, techniques or tools it is about", ...]}"""
 
