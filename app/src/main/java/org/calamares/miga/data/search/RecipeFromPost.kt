@@ -11,6 +11,7 @@ import org.calamares.miga.data.ai.AiText
 import org.calamares.miga.data.ai.AudioSupport
 import org.calamares.miga.data.ai.KnownLabels
 import org.calamares.miga.data.ai.RECIPE_JSON_FORMAT
+import org.calamares.miga.data.ai.RECIPE_SOURCE_RULES
 import org.calamares.miga.data.ai.TIP_INSTEAD_OF_RECIPE
 import org.calamares.miga.data.ai.audioSupport
 import org.calamares.miga.data.ai.completeInAppLanguage
@@ -83,6 +84,7 @@ than guessing. Ignore greetings, promotions and requests to follow, like or comm
 
 Return ONLY a compact JSON object (no indentation or line breaks) with exactly this format, with no explanations or extra text:
 $RECIPE_JSON_FORMAT
+$RECIPE_SOURCE_RULES
 If neither the video nor the caption contains a recipe, leave "name" empty. Put the post's URL
 (${post.url}) in "source". If you cannot determine a value, use null (or an empty list) instead of making it up.
 $TIP_INSTEAD_OF_RECIPE
@@ -116,6 +118,7 @@ comment. If the video has several recipes, write the main one.
 
 Return ONLY a compact JSON object (no indentation or line breaks) with exactly this format, with no explanations or extra text:
 $RECIPE_JSON_FORMAT
+$RECIPE_SOURCE_RULES
 If the video does not contain a recipe, leave "name" empty. Put the video's URL (${video.url}) in
 "source". If you cannot determine a value, use null (or an empty list) instead of making it up.
 $TIP_INSTEAD_OF_RECIPE

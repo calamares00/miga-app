@@ -169,12 +169,17 @@ object RecipeUrlFetcher {
     }
 
     internal fun extractReadableText(html: String): String {
+        // The page's own line breaks mean nothing; those of its blocks (paragraphs, list items) are
+        // kept, so the model can tell one ingredient or step from the next.
         val withoutNoise = html
             .replace(Regex("(?is)<script.*?</script>"), " ")
             .replace(Regex("(?is)<style.*?</style>"), " ")
             .replace(Regex("(?is)<!--.*?-->"), " ")
-        val withoutTags = withoutNoise.replace(Regex("(?is)<[^>]+>"), " ")
-        return decodeEntities(withoutTags).replace(Regex("\\s+"), " ").trim()
+        val withoutTags = withoutNoise
+            .replace(Regex("\\s+"), " ")
+            .replace(BLOCK_TAG, "\n")
+            .replace(Regex("<[^>]+>"), " ")
+        return decodeEntities(withoutTags).replace(Regex("[^\\S\\n]+"), " ").replace(Regex(" ?\\n[ \\n]*"), "\n").trim()
     }
 
     internal fun decodeEntities(text: String): String = ENTITY_PATTERN.replace(text) { match ->
@@ -187,6 +192,8 @@ object RecipeUrlFetcher {
         if (codePoint != null && Character.isValidCodePoint(codePoint)) String(Character.toChars(codePoint)) else match.value
     }
 
+    /** Tags that start or end a line of the page. */
+    private val BLOCK_TAG = Regex("(?i)</?(?:p|div|section|article|header|footer|h[1-6]|ul|ol|li|dl|dt|dd|table|tr|blockquote|figure|figcaption|br|hr)\\b[^>]*>")
     private val CHARSET_PATTERN = Regex("""charset\s*=\s*["']?([A-Za-z0-9_\-:.]+)""", RegexOption.IGNORE_CASE)
     private val ENTITY_PATTERN = Regex("""&(#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[a-zA-Z][a-zA-Z0-9]{1,7});""")
 

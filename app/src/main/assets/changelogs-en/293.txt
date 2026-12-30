@@ -1,0 +1,4 @@
+What's new in version 1.3.10:
+• Better recipes from websites, photos and videos: complete steps, ingredients only named in the steps, and sensible servings.
+• "Improve recipe" tells you when ingredients and steps do not match, and brings back what is missing from the original page.
+• The cooking assistant avoids unsafe storage advice and estimates calories better.
