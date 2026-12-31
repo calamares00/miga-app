@@ -1,7 +1,7 @@
 package android.text.format
 
 import android.content.Context
-import org.calamares.miga.L10n
+import org.calamares.miga.AppLocale
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSDateFormatterMediumStyle
@@ -22,7 +22,7 @@ object DateUtils {
     private fun format(time: Long, relative: Boolean): String = NSDateFormatter().run {
         dateStyle = NSDateFormatterMediumStyle
         doesRelativeDateFormatting = relative
-        locale = L10n.locale().ns
+        locale = AppLocale.locale().ns
         stringFromDate(NSDate.dateWithTimeIntervalSince1970(time / 1000.0))
     }
 }

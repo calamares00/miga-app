@@ -1,5 +1,3 @@
-import javax.xml.parsers.DocumentBuilderFactory
-import org.w3c.dom.Element
 import java.util.zip.ZipFile
 
 plugins {
@@ -78,89 +76,6 @@ abstract class CopyAppSources : DefaultTask() {
     }
 }
 
-/**
- * The app's strings.xml for iPhone: an R with the same names, so the shared code reads its texts
- * with L10n.str(R.string...) as on Android, and one JSON per language for the app bundle.
- */
-abstract class ConvertResources : DefaultTask() {
-    @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val resources: DirectoryProperty
-
-    @get:OutputDirectory
-    abstract val code: DirectoryProperty
-
-    @get:OutputDirectory
-    abstract val bundle: DirectoryProperty
-
-    @TaskAction
-    fun convert() {
-        val res = resources.get().asFile
-        val english = read(res.resolve("values/strings.xml"))
-        val spanish = read(res.resolve("values-es/strings.xml"))
-        val strings = english.first.keys.sorted()
-        val plurals = english.second.keys.sorted()
-        val out = bundle.get().asFile.apply { deleteRecursively(); mkdirs() }
-        mapOf("en" to english, "es" to spanish).forEach { (language, texts) ->
-            out.resolve("strings-$language.json").writeText(
-                groovy.json.JsonOutput.toJson(
-                    mapOf(
-                        "strings" to strings.map { texts.first[it] ?: english.first.getValue(it) },
-                        "plurals" to plurals.map { texts.second[it] ?: english.second.getValue(it) }
-                    )
-                )
-            )
-        }
-        val drawables = res.resolve("drawable").listFiles { file -> file.name.startsWith("ic_allergen_") }!!.sortedBy { it.name }
-        drawables.forEach { it.copyTo(out.resolve("drawable/${it.name}")) }
-
-        fun ids(names: List<String>) = names.withIndex().joinToString("\n") { (index, name) -> "        const val ${name.replace('.', '_')} = $index" }
-        code.get().asFile.apply { deleteRecursively(); mkdirs() }.resolve("R.kt").writeText(
-            "package org.calamares.miga\n\n/** Generated from the Android app's resources. */\nobject R {\n" +
-                "    object string {\n${ids(strings)}\n    }\n    object plurals {\n${ids(plurals)}\n    }\n" +
-                "    object drawable {\n${ids(drawables.map { it.nameWithoutExtension })}\n        val names = listOf(" +
-                drawables.joinToString { "\"${it.nameWithoutExtension}\"" } + ")\n    }\n}\n"
-        )
-    }
-
-    private fun read(file: File): Pair<Map<String, String>, Map<String, Map<String, String>>> {
-        val root = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).documentElement
-        val items = (0 until root.childNodes.length).map { root.childNodes.item(it) }.filterIsInstance<Element>()
-        val strings = items.filter { it.tagName == "string" }.associate { it.getAttribute("name") to text(it.textContent) }
-        val plurals = items.filter { it.tagName == "plurals" }.associate { plural ->
-            val forms = plural.getElementsByTagName("item")
-            plural.getAttribute("name") to (0 until forms.length).map { forms.item(it) as Element }
-                .associate { it.getAttribute("quantity") to text(it.textContent) }
-        }
-        return strings to plurals
-    }
-
-    /** Android's escapes: "..." keeps the spaces inside, outside they collapse; \n, \', \u00a0... */
-    private fun text(raw: String): String {
-        val out = StringBuilder()
-        var quoted = false
-        var i = 0
-        while (i < raw.length) {
-            val c = raw[i]
-            when {
-                c == '\\' && i + 1 < raw.length -> {
-                    i++
-                    when (raw[i]) {
-                        'n' -> out.append('\n')
-                        't' -> out.append('\t')
-                        'u' -> { out.append(raw.substring(i + 1, i + 5).toInt(16).toChar()); i += 4 }
-                        else -> out.append(raw[i])
-                    }
-                }
-                c == '"' -> quoted = !quoted
-                c.isWhitespace() && !quoted -> if (out.isNotEmpty() && out.last() != ' ') out.append(' ')
-                else -> out.append(c)
-            }
-            i++
-        }
-        return if ('"' in raw) out.toString() else out.toString().trim()
-    }
-}
-
 val copyAppSources = tasks.register<CopyAppSources>("copyAppSources") {
     sources = androidMain.resolve("java/org/calamares/miga")
     list = layout.projectDirectory.file("app-sources.txt")
@@ -204,12 +119,9 @@ val copyIcons = tasks.register<CopyIcons>("copyIcons") {
     output = layout.buildDirectory.dir("icons")
 }
 
-/** Texts and icons for the app bundle: Xcode copies build/bundle/content (see iosApp). */
-val convertResources = tasks.register<ConvertResources>("convertResources") {
-    resources = androidMain.resolve("res")
-    code = layout.buildDirectory.dir("app-resources")
-    bundle = layout.buildDirectory.dir("bundle/content/app")
-}
+// Writes the texts and icons for the app bundle too: Xcode copies build/bundle/content (see iosApp).
+apply(from = "../../gradle/texts.gradle.kts")
+val convertTexts = tasks.named("convertTexts")
 
 kotlin {
     compilerOptions { freeCompilerArgs.add("-Xexpect-actual-classes") }
@@ -227,7 +139,7 @@ kotlin {
             kotlin.srcDir(rootDir.resolve("../shared/src/commonMain/kotlin"))
             kotlin.srcDir(copyAppSources)
             kotlin.srcDir(copyIcons)
-            kotlin.srcDir(convertResources.flatMap { it.code })
+            kotlin.srcDir(convertTexts.map { layout.buildDirectory.dir("texts/common").get() })
             dependencies {
                 implementation("org.jetbrains.compose.ui:ui:1.13.0")
                 implementation("org.jetbrains.compose.foundation:foundation:1.13.0")

@@ -1,8 +1,9 @@
 package org.calamares.miga.data.sync
 
-import org.calamares.miga.BuildConfig
+import org.calamares.miga.AppLocale
 import org.calamares.miga.L10n
 import org.calamares.miga.R
+import org.calamares.miga.android.BuildConfig
 import org.calamares.miga.data.model.SyncConnection
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
@@ -536,7 +537,7 @@ object SyncClient {
             httpConnection.requestMethod = method
             httpConnection.setRequestProperty("Authorization", "Bearer ${connection.accessToken}")
             // Error messages and server texts come back in the app's language.
-            httpConnection.setRequestProperty("Accept-Language", L10n.locale().language)
+            httpConnection.setRequestProperty("Accept-Language", AppLocale.locale().language)
             // The web admin shows which Miga each member runs (miga-server 1.4.0) and on which phone (1.12.0).
             httpConnection.setRequestProperty(APP_VERSION_HEADER, BuildConfig.VERSION_NAME)
             if (deviceModel.isNotEmpty()) httpConnection.setRequestProperty(DEVICE_HEADER, deviceModel)
@@ -562,7 +563,7 @@ object SyncClient {
             httpConnection.requestMethod = method
             httpConnection.setRequestProperty("Authorization", "Bearer ${connection.accessToken}")
             // Error messages and server texts come back in the app's language.
-            httpConnection.setRequestProperty("Accept-Language", L10n.locale().language)
+            httpConnection.setRequestProperty("Accept-Language", AppLocale.locale().language)
             // The web admin shows which Miga each member runs (miga-server 1.4.0) and on which phone (1.12.0).
             httpConnection.setRequestProperty(APP_VERSION_HEADER, BuildConfig.VERSION_NAME)
             if (deviceModel.isNotEmpty()) httpConnection.setRequestProperty(DEVICE_HEADER, deviceModel)

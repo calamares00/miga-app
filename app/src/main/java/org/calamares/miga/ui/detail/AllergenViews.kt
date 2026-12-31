@@ -1,5 +1,7 @@
 package org.calamares.miga.ui.detail
 
+import org.calamares.miga.AppLocale
+import org.calamares.miga.ui.common.iconPainter
 import org.calamares.miga.ui.components.sheetContentHeight
 import androidx.compose.foundation.layout.heightIn
 import org.calamares.miga.ui.components.keepScrollInSheet
@@ -36,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -81,7 +82,7 @@ internal fun AllergenBadge(allergen: Allergen, level: AllergenLevel, size: Int =
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                painterResource(allergen.iconRes),
+                iconPainter(allergen.iconRes),
                 contentDescription = null,
                 tint = color ?: MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size((size * 0.58f).dp).alpha(if (color == null) 0.35f else 1f)
@@ -128,7 +129,7 @@ internal fun AllergenLine(allergens: RecipeAllergens, onClick: () -> Unit) {
     val note = glutenNote(allergens)
     val glutenLevel = allergens.level(Allergen.GLUTEN)
     val description = if (present.isEmpty()) L10n.str(R.string.allergens_none)
-    else present.joinToString(", ") { "${it.label}: ${levelLabel(allergens.level(it)).lowercase(L10n.locale())}" }
+    else present.joinToString(", ") { "${it.label}: ${levelLabel(allergens.level(it)).lowercase(AppLocale.locale())}" }
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
@@ -263,7 +264,7 @@ private fun CoeliacCard(allergens: RecipeAllergens) {
     Surface(shape = RoundedCornerShape(16.dp), color = color.copy(alpha = 0.10f), modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(Allergen.GLUTEN.iconRes), contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
+                Icon(iconPainter(Allergen.GLUTEN.iconRes), contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(
                     L10n.str(
@@ -316,7 +317,7 @@ internal fun MyAllergenLine(allergens: RecipeAllergens, mine: Set<Allergen>?, co
     val present = mine.orEmpty().filter { allergens.level(it) != AllergenLevel.FREE }
         .sortedBy { if (allergens.level(it) == AllergenLevel.CONTAINS) 0 else 1 }
     val contains = present.filter { allergens.level(it) == AllergenLevel.CONTAINS }
-    val names = { list: List<Allergen> -> list.joinToString(", ") { it.label.lowercase(L10n.locale()) } }
+    val names = { list: List<Allergen> -> list.joinToString(", ") { it.label.lowercase(AppLocale.locale()) } }
     val (title, titleColor) = when {
         mine == null -> null to Color.Unspecified
         mine.isEmpty() -> L10n.str(R.string.allergens_mine_unset) to MaterialTheme.colorScheme.onSurfaceVariant

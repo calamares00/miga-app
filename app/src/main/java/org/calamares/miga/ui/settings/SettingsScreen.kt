@@ -1,6 +1,8 @@
 package org.calamares.miga.ui.settings
 
 import androidx.compose.foundation.selection.toggleable
+import org.calamares.miga.AppLocale
+import org.calamares.miga.android.BuildConfig
 import org.calamares.miga.data.backup.BackupContents
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.selectable
@@ -120,7 +122,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import org.calamares.miga.BuildConfig
 import org.calamares.miga.data.export.LibraryImportParseResult
 import org.calamares.miga.data.export.RecipeExportDto
 import org.calamares.miga.data.export.RecipeImportResult
@@ -185,7 +186,7 @@ fun SettingsSectionScreen(
             if (status == TextToSpeech.SUCCESS) {
                 availableVoices = engine?.voices
                     ?.filter { it.locale.language == "es" || it.locale.language == "en" }
-                    ?.sortedWith(compareBy({ it.locale.language != L10n.locale().language }, { it.locale.toString() }, { it.isNetworkConnectionRequired }, { it.name }))
+                    ?.sortedWith(compareBy({ it.locale.language != AppLocale.locale().language }, { it.locale.toString() }, { it.isNetworkConnectionRequired }, { it.name }))
                     .orEmpty()
             }
         }
@@ -520,10 +521,10 @@ fun SettingsSectionScreen(
                     onClick = {
                         val engine = tts ?: return@OutlinedButton
                         val chosen = availableVoices.firstOrNull { it.name == ttsVoiceName }
-                        if (chosen != null) engine.setVoice(chosen) else engine.setLanguage(L10n.locale())
+                        if (chosen != null) engine.setVoice(chosen) else engine.setLanguage(AppLocale.locale())
                         // The sample sentence uses the chosen voice's language, or the app language
                         // when none is chosen.
-                        val language = (chosen?.locale ?: L10n.locale()).language
+                        val language = (chosen?.locale ?: AppLocale.locale()).language
                         val sample = if (language == "es") "Añade dos cucharadas de aceite de oliva." else "Add two tablespoons of olive oil."
                         engine.speak(sample, TextToSpeech.QUEUE_FLUSH, null, "voice_preview")
                     },
@@ -846,7 +847,7 @@ private fun simpleVoiceLabels(voices: List<Voice>): Map<String, String> {
     val labels = mutableMapOf<String, String>()
     voices.groupBy { it.locale.toString() }.forEach { (_, group) ->
         group.forEachIndexed { index, voice ->
-            val name = voice.locale.getDisplayName(L10n.locale()).replaceFirstChar { it.uppercase() }
+            val name = voice.locale.getDisplayName(AppLocale.locale()).replaceFirstChar { it.uppercase() }
             val online = if (voice.isNetworkConnectionRequired) " · ${L10n.str(R.string.voice_online)}" else ""
             labels[voice.name] = "$name · ${L10n.str(R.string.voice_n, index + 1)}$online"
         }

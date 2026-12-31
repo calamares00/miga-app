@@ -2,6 +2,7 @@ package org.calamares.miga.data.carbs
 
 import org.calamares.miga.L10n
 import org.calamares.miga.R
+import org.calamares.miga.TextId
 import org.calamares.miga.data.model.Ingredient
 import org.calamares.miga.data.model.Recipe
 import org.calamares.miga.data.model.searchKey
@@ -12,7 +13,7 @@ import org.calamares.miga.data.model.searchKey
  * has 10 g of its main nutrient; [carbs], [protein], [fat] and [kcal] are the average portion the
  * method uses for every food of the group. Constant names may be stored.
  */
-enum class FoodGroup(private val labelRes: Int, val carbs: Double, val protein: Double, val fat: Double, val kcal: Double) {
+enum class FoodGroup(private val labelRes: TextId, val carbs: Double, val protein: Double, val fat: Double, val kcal: Double) {
     MILK(R.string.group_milk, 10.0, 6.0, 6.0, 120.0),
     PROTEIN(R.string.group_protein, 0.0, 10.0, 5.0, 85.0),
     VEGETABLES(R.string.group_vegetables, 10.0, 0.0, 0.0, 40.0),

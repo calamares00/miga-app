@@ -27,7 +27,7 @@
     </queries>
 
     <application
-        android:name=".MigaApp"
+        android:name="org.calamares.miga.MigaApp"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:enableOnBackInvokedCallback="true"
@@ -42,7 +42,7 @@
         tools:targetApi="tiramisu">
 
         <activity
-            android:name=".MainActivity"
+            android:name="org.calamares.miga.MainActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.Miga.Starting">
@@ -94,7 +94,7 @@
 
         <!-- Quick add over the home screen, from the widgets' + button. -->
         <activity
-            android:name=".widget.QuickAddActivity"
+            android:name="org.calamares.miga.widget.QuickAddActivity"
             android:exported="false"
             android:excludeFromRecents="true"
             android:taskAffinity=""
@@ -104,7 +104,7 @@
 
         <!-- List widget settings: launcher "widget settings" (APPWIDGET_CONFIGURE needs exported). -->
         <activity
-            android:name=".widget.WidgetSettingsActivity"
+            android:name="org.calamares.miga.widget.WidgetSettingsActivity"
             android:exported="true"
             android:excludeFromRecents="true"
             android:taskAffinity=""
@@ -115,7 +115,7 @@
         </activity>
 
         <receiver
-            android:name=".widget.ShoppingListWidgetReceiver"
+            android:name="org.calamares.miga.widget.ShoppingListWidgetReceiver"
             android:exported="false"
             android:label="@string/widget_list_label">
             <intent-filter>
@@ -127,7 +127,7 @@
         </receiver>
 
         <receiver
-            android:name=".widget.ShoppingWidgetProvider"
+            android:name="org.calamares.miga.widget.ShoppingWidgetProvider"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -138,11 +138,11 @@
         </receiver>
 
         <receiver
-            android:name=".data.cook.CookTimerReceiver"
+            android:name="org.calamares.miga.data.cook.CookTimerReceiver"
             android:exported="false" />
 
         <service
-            android:name=".data.ai.AiWorkService"
+            android:name="org.calamares.miga.data.ai.AiWorkService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 

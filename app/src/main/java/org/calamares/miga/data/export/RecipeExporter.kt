@@ -1,5 +1,6 @@
 package org.calamares.miga.data.export
 
+import org.calamares.miga.TextId
 import org.calamares.miga.data.share.ShareSignature
 import androidx.core.net.toUri
 import org.calamares.miga.data.model.formatDuration
@@ -788,7 +789,7 @@ object RecipeExporter {
     }
 
     /** Error text for a failed import; files over the size limits get a clear message. */
-    private fun importErrorMessage(e: Throwable, fallback: Int): String = when (e) {
+    private fun importErrorMessage(e: Throwable, fallback: TextId): String = when (e) {
         is TooLargeException -> L10n.str(R.string.file_too_large_to_import_x, e.limitMegabytes)
         is OutOfMemoryError -> L10n.str(R.string.file_too_large_to_import)
         else -> e.message ?: e::class.simpleName ?: L10n.str(fallback)

@@ -52,7 +52,6 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,6 +64,7 @@ import org.calamares.miga.data.model.RecipeFilter
 import org.calamares.miga.data.model.RecipeOrigin
 import org.calamares.miga.data.model.displayCategoryName
 import org.calamares.miga.data.model.formatDuration
+import org.calamares.miga.ui.common.iconPainter
 
 /** Maximum total times offered in the filters, in minutes. */
 private val TIME_LIMITS = listOf(15, 30, 60)
@@ -326,7 +326,7 @@ private fun AllergenFilters(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    painterResource(Allergen.GLUTEN.iconRes),
+                    iconPainter(Allergen.GLUTEN.iconRes),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(28.dp)
@@ -418,7 +418,7 @@ fun AllergenToggle(allergen: Allergen, selected: Boolean, onToggle: () -> Unit, 
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                painterResource(allergen.iconRes),
+                iconPainter(allergen.iconRes),
                 contentDescription = null,
                 tint = if (selected) scheme.onErrorContainer else scheme.onSurfaceVariant,
                 modifier = Modifier.size(24.dp)

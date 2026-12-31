@@ -1,6 +1,7 @@
 package org.calamares.miga.data.update
 
 import org.calamares.miga.R
+import org.calamares.miga.TextId
 import org.calamares.miga.data.remote.AppUpdateClient
 import kotlin.random.Random
 
@@ -28,7 +29,7 @@ object TesterThanks {
     const val LEAVE_BETA_URL = "https://play.google.com/apps/testing/org.calamares.miga"
 
     /** Each message as its title and text; one is picked at random every time. */
-    val MESSAGES: List<Pair<Int, Int>> = listOf(
+    val MESSAGES: List<Pair<TextId, TextId>> = listOf(
         R.string.tester_thanks_title_oven to R.string.tester_thanks_body_oven,
         R.string.tester_thanks_title_taster to R.string.tester_thanks_body_taster,
         R.string.tester_thanks_title_sofrito to R.string.tester_thanks_body_sofrito,

@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import org.calamares.miga.L10n
 import org.calamares.miga.MainActivity
 import org.calamares.miga.R
+import org.calamares.miga.android.R as AndroidR
 import org.calamares.miga.bestEffort
 
 /**
@@ -42,7 +43,7 @@ private const val DONE_NOTIFICATION_ID = 7302
  * One piece of AI work shown in the notification. [title] null means it adds nothing to show (a
  * single request inside a larger, titled task).
  */
-class AiTask internal constructor(val title: String?, internal val icon: Int = R.drawable.ic_notification_ai) {
+class AiTask internal constructor(val title: String?, internal val icon: Int = AndroidR.drawable.ic_notification_ai) {
     @Volatile internal var current: Int = 0
     @Volatile internal var total: Int = 0
     @Volatile internal var status: String? = null
@@ -120,7 +121,7 @@ object AiKeepAlive {
      * shown in the notification; [AiTask.progress] adds a progress bar. Other long work that must
      * survive leaving the app (a PDF export) uses it too, with its own status bar [icon].
      */
-    suspend fun <T> hold(title: String? = null, icon: Int = R.drawable.ic_notification_ai, block: suspend AiTask.() -> T): T {
+    suspend fun <T> hold(title: String? = null, icon: Int = AndroidR.drawable.ic_notification_ai, block: suspend AiTask.() -> T): T {
         val task = AiTask(title, icon)
         acquire(task)
         try {
@@ -134,7 +135,7 @@ object AiKeepAlive {
      * Posts [message] as a regular notification when the app is in the background, so the user
      * learns that a task they left running has finished. Does nothing while the app is visible.
      */
-    fun announceIfInBackground(message: String, icon: Int = R.drawable.ic_notification_ai) {
+    fun announceIfInBackground(message: String, icon: Int = AndroidR.drawable.ic_notification_ai) {
         if (inBackground) announce(message, icon)
     }
 
@@ -144,7 +145,7 @@ object AiKeepAlive {
      * where the result is shown (see AiJobs).
      */
     @SuppressLint("MissingPermission")
-    fun announce(message: String, icon: Int = R.drawable.ic_notification_ai, openRoute: String? = null) {
+    fun announce(message: String, icon: Int = AndroidR.drawable.ic_notification_ai, openRoute: String? = null) {
         val context = appContext ?: return
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
         createChannels(context)
@@ -219,7 +220,7 @@ object AiKeepAlive {
         // The latest status of any running task, nested ones included.
         val status = synchronized(lock) { tasks.lastOrNull { it.status != null }?.status }
         val builder = NotificationCompat.Builder(context, WORK_CHANNEL_ID)
-            .setSmallIcon(task?.icon ?: R.drawable.ic_notification_ai)
+            .setSmallIcon(task?.icon ?: AndroidR.drawable.ic_notification_ai)
             .setContentTitle(title)
             .setContentText(status ?: L10n.str(R.string.app_name))
             .setContentIntent(openAppIntent(context))

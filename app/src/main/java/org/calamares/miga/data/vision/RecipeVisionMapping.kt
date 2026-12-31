@@ -1,9 +1,9 @@
 package org.calamares.miga.data.vision
 
+import org.calamares.miga.AppLocale
 import org.calamares.miga.data.model.cleanedFaq
 import org.calamares.miga.data.model.cleanedTips
 import org.calamares.miga.data.model.splitOptionalMarker
-import org.calamares.miga.L10n
 import org.calamares.miga.data.ai.KnownLabels
 import org.calamares.miga.data.model.BuiltInCategory
 import org.calamares.miga.data.model.CatalogMatching
@@ -55,7 +55,7 @@ fun RecipeVisionResultDto.toRecipeDraft(bookId: Long): RecipeDraft {
             StepGroup(name = group.name, instructions = group.instructions.map { it.trim() }.filter { it.isNotBlank() })
         }.ifEmpty { listOf(StepGroup(name = null, instructions = emptyList())) },
         tagNames = (tags + categoryParts.drop(1)).distinct(),
-        utensilNames = KitchenEquipment.clean(utensils, if (L10n.locale().language == "es") "es" else "en"),
+        utensilNames = KitchenEquipment.clean(utensils, if (AppLocale.locale().language == "es") "es" else "en"),
         origin = origin?.trim()?.ifEmpty { null },
         originCountry = RecipeOrigin.normalizeCountry(originCountry) ?: origin?.let(RecipeOrigin::guessCountry),
         tips = recipeTips.cleanedTips(),

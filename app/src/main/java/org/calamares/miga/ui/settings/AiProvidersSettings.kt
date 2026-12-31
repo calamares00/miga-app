@@ -1,6 +1,8 @@
 package org.calamares.miga.ui.settings
 
 import androidx.core.net.toUri
+import org.calamares.miga.AppLocale
+import org.calamares.miga.TextId
 import org.calamares.miga.bestEffort
 import org.calamares.miga.ui.components.SecretField
 import android.content.ClipData
@@ -171,7 +173,7 @@ fun AiProvidersSettings(viewModel: SettingsViewModel) {
 }
 
 /** Texts of a provider's settings: key label and hint, model example and a note below, if any. */
-private class ProviderTexts(val keyLabel: Int, val keyHint: Int, val modelExample: Int, val note: Int?)
+private class ProviderTexts(val keyLabel: TextId, val keyHint: TextId, val modelExample: TextId, val note: TextId?)
 
 private fun textsOf(provider: AiProvider): ProviderTexts = when (provider) {
     AiProvider.GEMINI -> ProviderTexts(R.string.api_key_gemini, R.string.get_one_free_aistudio_google, R.string.e_g_gemini_3_6, null)
@@ -283,7 +285,7 @@ private fun ProviderTestBlock(candidate: AiCandidate, ready: Boolean, checkImage
             if (!tested.ok) {
                 ErrorMessage(tested.error.orEmpty())
             } else {
-                val seconds = "%.1f".format(L10n.locale(), tested.millis / 1000.0)
+                val seconds = "%.1f".format(AppLocale.locale(), tested.millis / 1000.0)
                 Text(
                     L10n.str(R.string.ai_test_ok_x_x, candidate.model, seconds),
                     style = MaterialTheme.typography.bodyMedium,

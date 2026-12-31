@@ -1,8 +1,9 @@
 package org.calamares.miga.data.remote
 
+import org.calamares.miga.AppLocale
 import org.calamares.miga.L10n
 import org.calamares.miga.R
-import org.calamares.miga.BuildConfig
+import org.calamares.miga.android.BuildConfig
 import org.calamares.miga.data.model.ProductInfo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
@@ -120,7 +121,7 @@ object OpenFoodFactsClient {
      * a URL.
      */
     /** Language used for product names and ingredients: the app language when it is Spanish, English otherwise. */
-    private fun productLanguage(): String = if (L10n.locale().language == "es") "es" else "en"
+    private fun productLanguage(): String = if (AppLocale.locale().language == "es") "es" else "en"
 
     internal fun isValidBarcode(barcode: String): Boolean = barcode.length in 8..14 && barcode.all { it in '0'..'9' }
 

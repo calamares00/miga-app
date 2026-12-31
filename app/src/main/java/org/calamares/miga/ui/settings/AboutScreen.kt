@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.settings
 
+import org.calamares.miga.android.BuildConfig
 import org.calamares.miga.bestEffort
 import org.calamares.miga.ui.components.AdaptiveScaffold
 import org.calamares.miga.L10n
@@ -24,7 +25,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
-import org.calamares.miga.BuildConfig
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

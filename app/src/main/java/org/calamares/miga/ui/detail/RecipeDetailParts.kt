@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.detail
 
+import org.calamares.miga.AppLocale
 import org.calamares.miga.data.tips.TipCategory
 import org.calamares.miga.data.tips.CookingTip
 import org.calamares.miga.data.model.RecipeFaq
@@ -300,7 +301,7 @@ internal fun FactsStrip(facts: List<Fact>) {
  */
 /** "Puede llevar gluten y apio según el producto: mira la etiqueta" / "Lleva huevo". */
 internal fun warningText(warning: IngredientWarning): String {
-    val names = warning.allergens.map { it.label.lowercase(L10n.locale()) }
+    val names = warning.allergens.map { it.label.lowercase(AppLocale.locale()) }
     val list = if (names.size > 1) names.dropLast(1).joinToString(", ") + L10n.str(R.string.list_and) + names.last() else names.single()
     return if (warning.level == AllergenLevel.CONTAINS) L10n.str(R.string.ingredient_contains_x, list)
     else L10n.str(R.string.ingredient_may_contain_x, list)
@@ -442,7 +443,7 @@ internal fun SourceLine(source: String) {
 
 /** "Published 19 Mar 2018 · Added 20 Dec 2026 · Edited…", only with the dates known; null without any. */
 internal fun recipeDatesText(recipe: Recipe): String? {
-    val format = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(L10n.locale())
+    val format = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(AppLocale.locale())
     fun day(millis: Long, zone: ZoneId) = format.format(Instant.ofEpochMilli(millis).atZone(zone))
     val here = ZoneId.systemDefault()
     return listOfNotNull(

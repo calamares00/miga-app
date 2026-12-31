@@ -38,6 +38,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import org.calamares.miga.AppLocale
 import org.calamares.miga.L10n
 import org.calamares.miga.R
 import org.calamares.miga.data.carbs.FoodGroup
@@ -53,7 +54,7 @@ import kotlin.math.roundToInt
 /** "4 harinas · 2 proteicos · 1 verdura": the groups with something in them, in plan order. */
 internal fun portionsText(portions: GroupPortions): String =
     FoodGroup.entries.filter { portions[it] >= 0.25 }
-        .joinToString(" · ") { "${readableQuantity(Math.round(portions[it] * 2) / 2.0)} ${it.label.lowercase(L10n.locale())}" }
+        .joinToString(" · ") { "${readableQuantity(Math.round(portions[it] * 2) / 2.0)} ${it.label.lowercase(AppLocale.locale())}" }
 
 /** What to add to complete a group, in kitchen measures (Clínic method). */
 internal fun complementText(group: FoodGroup, portions: Double): String {
@@ -156,13 +157,13 @@ internal fun PlanSheetContent(perServing: GroupPortions, plan: PortionPlan, reci
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(L10n.str(R.string.plan_not_suitable_x, meal.label), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text(
-                        L10n.str(R.string.plan_not_suitable_why_x, fit.mainGroup?.label?.lowercase(L10n.locale()).orEmpty()),
+                        L10n.str(R.string.plan_not_suitable_why_x, fit.mainGroup?.label?.lowercase(AppLocale.locale()).orEmpty()),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
                         if (suitable.isEmpty()) L10n.str(R.string.plan_suits_none)
-                        else L10n.str(R.string.plan_suits_x, suitable.joinToString(", ") { it.label.lowercase(L10n.locale()) }),
+                        else L10n.str(R.string.plan_suits_x, suitable.joinToString(", ") { it.label.lowercase(AppLocale.locale()) }),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -237,7 +238,7 @@ internal fun PlanSheetContent(perServing: GroupPortions, plan: PortionPlan, reci
 private fun GroupRow(group: FoodGroup, portions: Double, detail: String) {
     Row(verticalAlignment = Alignment.Top) {
         Text(
-            "${readableQuantity(portions)} ${group.label.lowercase(L10n.locale())}",
+            "${readableQuantity(portions)} ${group.label.lowercase(AppLocale.locale())}",
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.width(120.dp)

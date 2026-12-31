@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.navigation
 
+import org.calamares.miga.android.BuildConfig
 import org.calamares.miga.bestEffort
 import org.calamares.miga.ui.favorites.LinkImportHost
 import kotlinx.coroutines.launch
@@ -7,7 +8,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import org.calamares.miga.BuildConfig
 import org.calamares.miga.data.update.ChangelogAnnouncement
 import org.calamares.miga.data.update.WhatsNew
 import androidx.compose.foundation.layout.Column

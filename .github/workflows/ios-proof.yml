@@ -8,6 +8,7 @@ on:
     paths:
       - "ios/**"
       - "shared/**"
+      - "gradle/texts.gradle.kts"
       - ".github/workflows/ios-proof.yml"
   workflow_dispatch: {}
 
@@ -43,7 +44,7 @@ jobs:
 
       - name: Texts, icons and recipe packs
         run: |
-          ./gradlew -p ios :shared:convertResources
+          ./gradlew -p ios :shared:convertTexts
           ios/fetch-packs.sh
 
       - name: Compile and link Kotlin

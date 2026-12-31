@@ -1,6 +1,6 @@
 package org.calamares.miga.data.ai
 
-import org.calamares.miga.L10n
+import org.calamares.miga.AppLocale
 import org.calamares.miga.data.model.RecipeCategories
 
 /** JSON format of every prompt that produces a full recipe; decoded into RecipeVisionResultDto. */
@@ -82,7 +82,7 @@ for this recipe goes in its "recipeTips" instead. Leave "tips" out when there ar
 
 
 /** Language the AI must write in: the app's, "es" or "en". */
-internal fun appLanguageCode(): String = if (L10n.locale().language == "es") "es" else "en"
+internal fun appLanguageCode(): String = if (AppLocale.locale().language == "es") "es" else "en"
 
 internal fun appLanguageName(code: String = appLanguageCode()): String = if (code == "es") "Spanish" else "English"
 

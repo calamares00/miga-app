@@ -1,5 +1,7 @@
 package org.calamares.miga.ui.welcome
 
+import org.calamares.miga.AppLocale
+import org.calamares.miga.TextId
 import org.calamares.miga.bestEffort
 import org.calamares.miga.ui.components.AppVersionTag
 import android.annotation.SuppressLint
@@ -267,7 +269,7 @@ private fun PageHeader(page: TourPage) {
         Icon(page.icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(46.dp))
     }
     Text(
-        page.kicker.uppercase(L10n.locale()),
+        page.kicker.uppercase(AppLocale.locale()),
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(top = 24.dp)
@@ -325,7 +327,7 @@ private fun Dots(count: Int, current: Int) {
 }
 
 /** A permission Miga may ask for, with what it is for. All of them are optional. */
-private enum class TourPermission(val icon: ImageVector, val title: Int, val purpose: Int, val permission: String?) {
+private enum class TourPermission(val icon: ImageVector, val title: TextId, val purpose: TextId, val permission: String?) {
     // Only asked on Android 13+, where the permission exists (see isGranted).
     @SuppressLint("InlinedApi")
     NOTIFICATIONS(Icons.Filled.Notifications, R.string.permission_notifications, R.string.permission_notifications_purpose, Manifest.permission.POST_NOTIFICATIONS),

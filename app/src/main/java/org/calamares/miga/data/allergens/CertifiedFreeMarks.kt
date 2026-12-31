@@ -2,13 +2,14 @@ package org.calamares.miga.data.allergens
 
 import org.calamares.miga.L10n
 import org.calamares.miga.R
+import org.calamares.miga.TextId
 
 /**
  * "Gluten-free" and "lactose-free" marks the editor adds to an ingredient's name when the cook
  * buys a certified product ("chorizo sin gluten"). The name carries it, so it shows wherever the
  * recipe goes (shopping list, PDF, shared books) and AllergenAnalysis reads it.
  */
-enum class CertifiedFreeMarks(val allergen: Allergen, private val labelRes: Int, private val phraseRes: Int) {
+enum class CertifiedFreeMarks(val allergen: Allergen, private val labelRes: TextId, private val phraseRes: TextId) {
     GLUTEN_FREE(Allergen.GLUTEN, R.string.ingredient_mark_gluten_free, R.string.ingredient_gluten_free_phrase),
     LACTOSE_FREE(Allergen.LACTOSE, R.string.ingredient_mark_lactose_free, R.string.ingredient_lactose_free_phrase);
 

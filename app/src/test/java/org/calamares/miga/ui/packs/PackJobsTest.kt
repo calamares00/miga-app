@@ -7,7 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import org.calamares.miga.L10n
+import org.calamares.miga.AppLocale
 import org.calamares.miga.data.local.AppDatabase
 import org.calamares.miga.data.local.entity.RecipeBookEntity
 import org.calamares.miga.data.repository.RecipeRepository
@@ -26,7 +26,7 @@ class PackJobsTest {
     @Test
     fun `an uninstall batch finishes on its own and reports the result`() = runBlocking {
         val app: Application = ApplicationProvider.getApplicationContext()
-        L10n.init(app)
+        AppLocale.init(app)
         val db = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java).allowMainThreadQueries().build()
         val repository = RecipeRepository(db)
         listOf("arroces", "panaderia").forEach {

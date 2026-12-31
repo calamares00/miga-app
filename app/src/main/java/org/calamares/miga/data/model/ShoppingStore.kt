@@ -1,6 +1,6 @@
 package org.calamares.miga.data.model
 
-import org.calamares.miga.L10n
+import org.calamares.miga.AppLocale
 import java.text.Normalizer
 
 /**
@@ -21,7 +21,7 @@ object ShoppingAisleOrder {
      * Typical supermarket route: fresh food first, frozen food, drinks and cleaning products last.
      */
     val TYPICAL_ORDER: List<String>
-        get() = if (L10n.locale().language == "es") TYPICAL_ORDER_ES else TYPICAL_ORDER_EN
+        get() = if (AppLocale.locale().language == "es") TYPICAL_ORDER_ES else TYPICAL_ORDER_EN
 
     private val TYPICAL_ORDER_ES = listOf(
         "Frutas", "Verduras", "Carnes", "Pescados", "Mariscos", "Huevos", "Lácteos", "Fermentados",

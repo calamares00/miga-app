@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.online
 
+import org.calamares.miga.AppLocale
 import org.calamares.miga.data.sync.OnlineBookPrefs
 
 import androidx.compose.material3.AlertDialog
@@ -403,7 +404,7 @@ private fun FilterRow(state: OnlineBookUiState, viewModel: OnlineBookViewModel) 
                 label = L10n.str(R.string.allergens_menu),
                 selectedCount = query.without.size,
                 options = Allergen.entries.map { allergen ->
-                    Option(allergen.name, L10n.str(R.string.online_without_x, allergen.label.lowercase(L10n.locale())), facets?.freeOf.countOf(allergen.name))
+                    Option(allergen.name, L10n.str(R.string.online_without_x, allergen.label.lowercase(AppLocale.locale())), facets?.freeOf.countOf(allergen.name))
                 },
                 selected = query.without,
                 onToggle = { value -> viewModel.setQuery(query.copy(without = query.without.toggle(value))) }

@@ -7,6 +7,9 @@ plugins {
     alias(libs.plugins.android.kmp.library)
 }
 
+apply(from = "../gradle/texts.gradle.kts")
+val convertTexts = tasks.named("convertTexts")
+
 kotlin {
     android {
         namespace = "org.calamares.miga.shared"
@@ -19,6 +22,7 @@ kotlin {
         compilerOptions {
             jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
         }
+        androidResources.enable = true
         withHostTest {}
     }
 
@@ -30,8 +34,17 @@ kotlin {
     }
 
     sourceSets {
-        commonMain.dependencies {
-            implementation(libs.kotlinx.coroutines.core)
+        commonMain {
+            kotlin.srcDir(convertTexts.map { layout.buildDirectory.dir("texts/common").get() })
+            dependencies {
+                implementation(libs.kotlinx.coroutines.core)
+            }
+        }
+        androidMain {
+            kotlin.srcDir(convertTexts.map { layout.buildDirectory.dir("texts/android").get() })
+            dependencies {
+                implementation(libs.androidx.annotation)
+            }
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

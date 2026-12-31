@@ -4,6 +4,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.filled.Inventory2
+import org.calamares.miga.AppLocale
 import org.calamares.miga.ui.components.EmptyState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
@@ -408,7 +409,7 @@ private fun ContentEntryRow(
                 if (item.isDefault) DefaultBadge(modifier = Modifier.padding(start = 8.dp))
             }
             if (item.kind == ContentKind.CATEGORY) {
-                RecipeCategories.description(item.name, L10n.locale().language)?.let { description ->
+                RecipeCategories.description(item.name, AppLocale.locale().language)?.let { description ->
                     Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }

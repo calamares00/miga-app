@@ -1,6 +1,7 @@
 package org.calamares.miga.ui.packs
 
 import android.content.Context
+import org.calamares.miga.AppLocale
 import org.calamares.miga.L10n
 import org.calamares.miga.R
 import org.calamares.miga.data.export.PackImportResult
@@ -37,7 +38,7 @@ object PackInstaller {
         if (installed.isEmpty()) return emptyList()
         val result = PacksCatalogClient.fetchCatalog(settingsRepository.observePacksCatalogRepo().first())
         val packs = (result as? CatalogFetchResult.Success)?.packs ?: return null
-        return packs.visibleFor(L10n.locale().language, installed.keys)
+        return packs.visibleFor(AppLocale.locale().language, installed.keys)
             .filter { entry -> installed[entry.id]?.let { entry.latestVersion > it } == true }
     }
 

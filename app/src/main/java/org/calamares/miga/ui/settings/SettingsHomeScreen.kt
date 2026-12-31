@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.settings
 
+import org.calamares.miga.android.BuildConfig
 import org.calamares.miga.data.health.AllergenDisplay
 import androidx.compose.ui.graphics.Color
 import org.calamares.miga.ui.components.AdaptiveScaffold
@@ -46,7 +47,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import org.calamares.miga.BuildConfig
 import org.calamares.miga.data.voice.DictationLanguages
 
 private data class HomeItem(

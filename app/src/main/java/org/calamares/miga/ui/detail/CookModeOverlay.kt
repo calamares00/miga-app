@@ -17,6 +17,7 @@ import android.content.Intent
 import android.os.Build
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableLongStateOf
+import org.calamares.miga.AppLocale
 import org.calamares.miga.bestEffort
 import org.calamares.miga.data.cook.CookTimers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -241,7 +242,7 @@ fun CookModeOverlay(recipe: Recipe, ttsVoiceName: String?, onClose: () -> Unit, 
         var engine: TextToSpeech? = null
         engine = TextToSpeech(context) { status ->
             if (status == TextToSpeech.SUCCESS) {
-                engine?.setLanguage(L10n.locale())
+                engine?.setLanguage(AppLocale.locale())
                 if (!ttsVoiceName.isNullOrBlank()) {
                     engine?.voices?.firstOrNull { it.name == ttsVoiceName }?.let { voice -> engine?.setVoice(voice) }
                 }

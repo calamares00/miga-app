@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import org.calamares.miga.BuildConfig
+import org.calamares.miga.android.BuildConfig
 import org.calamares.miga.data.remote.AppInstallSource
 import org.calamares.miga.data.remote.AppUpdateClient
 import org.calamares.miga.ui.components.openWebLink

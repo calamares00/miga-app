@@ -1,5 +1,6 @@
 package org.calamares.miga.data.model
 
+import org.calamares.miga.AppLocale
 import org.calamares.miga.R
 import org.calamares.miga.L10n
 import kotlin.math.abs
@@ -18,7 +19,7 @@ fun formatIngredientText(
     quantity: Double?,
     unit: String?,
     scale: Double = 1.0,
-    language: String = L10n.locale().language,
+    language: String = AppLocale.locale().language,
     /** "½" and "1,2" instead of "0.5" and "1.2", for reading in the app (not for exported text). */
     forReading: Boolean = false
 ): String {
@@ -45,7 +46,7 @@ private const val FRACTION_TOLERANCE = 0.007
  * thirds and eighths ("⅓", "⅛") unless [unit] is metric. Other decimals use the language's
  * separator ("1,2" in Spanish).
  */
-fun readableQuantity(value: Double, language: String = L10n.locale().language, unit: String? = null): String {
+fun readableQuantity(value: Double, language: String = AppLocale.locale().language, unit: String? = null): String {
     val hundredths = Math.round(value * 100)
     QUARTERS.firstOrNull { (part, _) -> Math.round(part * 100) == hundredths % 100 }
         ?.let { (_, fraction) -> return withFraction(hundredths / 100, fraction) }

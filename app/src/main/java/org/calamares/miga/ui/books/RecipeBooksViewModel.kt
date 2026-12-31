@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.books
 
+import org.calamares.miga.android.BuildConfig
 import org.calamares.miga.data.remote.AppUpdateClient
 import org.calamares.miga.data.remote.AppInstallSource
 import org.calamares.miga.data.update.TesterThanks
@@ -27,7 +28,6 @@ import org.calamares.miga.data.share.BookFileIntents
 import org.calamares.miga.data.share.IncomingBookFile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import org.calamares.miga.BuildConfig
 import org.calamares.miga.R
 import org.calamares.miga.L10n
 import org.calamares.miga.ui.packs.PackInstaller
