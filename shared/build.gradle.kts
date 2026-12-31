@@ -5,6 +5,7 @@
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kmp.library)
+    alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
@@ -37,6 +38,7 @@ kotlin {
         iosArm64()
         iosSimulatorArm64()
         // Apple's own SQLite comes without the extensions Room asks for.
+        sourceSets.iosMain.dependencies { implementation(libs.shared.compose.resources) }
         sourceSets.iosTest.dependencies { implementation(libs.sqlite.bundled) }
     }
 
@@ -49,12 +51,21 @@ kotlin {
                 api(libs.kotlinx.datetime)
                 api(libs.room.runtime)
                 api(libs.datastore.preferences.core)
+                implementation(libs.shared.compose.ui)
+                implementation(libs.shared.compose.foundation)
+                implementation(libs.shared.compose.material3)
+                implementation(libs.shared.compose.icons)
+                implementation(libs.shared.lifecycle.compose)
+                implementation(libs.shared.lifecycle.viewmodel)
+                implementation(libs.shared.coil.compose)
+                implementation(libs.shared.coil.network)
             }
         }
         androidMain {
             kotlin.srcDir(convertTexts.map { layout.buildDirectory.dir("texts/android").get() })
             dependencies {
                 implementation(libs.androidx.annotation)
+                implementation(libs.activity.compose)
             }
         }
         commonTest.dependencies {

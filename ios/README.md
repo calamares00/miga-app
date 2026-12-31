@@ -4,13 +4,10 @@ Shows whether the Android app's code runs on iPhone. It opens in the simulator w
 the recipes of a book and the recipe page, on the real database. It is not published anywhere, and
 it is a separate Gradle build, so the Android builds never touch it.
 
-- `../shared/`: the code both apps already share. Everything ends up there; until then, the rest
-  comes from:
-- `shared/`: Kotlin Multiplatform with Compose. `app-sources.txt` lists the files of `../app` that
-  are compiled as they are, copied at build time, so there is no second copy to keep in step.
-  - `kotlin/app`: what is written for iPhone (texts, database, the frame around the screens).
-  - `kotlin/compat`: the few JVM and Android classes that code imports, over Apple's. A shortcut of
-    the proof: a real port moves the code to multiplatform libraries instead.
+- `../shared/`: the code both apps share, screens included. Everything ends up there; this build
+  compiles it from the same files.
+- `shared/`: what is written only for iPhone: the texts, the database and the frame around the
+  screens that are not shared yet.
 - `iosApp/`: the Xcode project, and a UI test that walks through the app.
 - `fetch-packs.sh`: puts four of Miga's recipe packs in the app.
 

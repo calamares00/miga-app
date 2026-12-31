@@ -12,6 +12,12 @@ navigationCompose = "2.10.2"
 room = "2.8.5"
 sqlite = "2.6.2"
 coil = "3.7.0"
+# Compose for both systems: on Android it brings the androidx libraries, in the version of composeBom.
+composeMultiplatform = "1.13.0"
+composeMultiplatformIcons = "1.7.3"
+# Coil 3.7.0 is built with Kotlin 2.5, which 2.4 cannot link on iPhone. The Android app uses the version above.
+coilShared = "3.6.3"
+lifecycleMultiplatform = "2.11.0"
 glance = "1.2.0"
 kotlinxCoroutines = "1.10.2"
 kotlinxSerializationJson = "1.13.0"
@@ -55,6 +61,15 @@ room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
 room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
 glance-appwidget = { group = "androidx.glance", name = "glance-appwidget", version.ref = "glance" }
 glance-material3 = { group = "androidx.glance", name = "glance-material3", version.ref = "glance" }
+shared-compose-ui = { group = "org.jetbrains.compose.ui", name = "ui", version.ref = "composeMultiplatform" }
+shared-compose-foundation = { group = "org.jetbrains.compose.foundation", name = "foundation", version.ref = "composeMultiplatform" }
+shared-compose-material3 = { group = "org.jetbrains.compose.material3", name = "material3", version.ref = "composeMultiplatform" }
+shared-compose-icons = { group = "org.jetbrains.compose.material", name = "material-icons-extended", version.ref = "composeMultiplatformIcons" }
+shared-lifecycle-compose = { group = "org.jetbrains.androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycleMultiplatform" }
+shared-lifecycle-viewmodel = { group = "org.jetbrains.androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "lifecycleMultiplatform" }
+shared-compose-resources = { group = "org.jetbrains.compose.components", name = "components-resources", version.ref = "composeMultiplatform" }
+shared-coil-network = { group = "io.coil-kt.coil3", name = "coil-network-core", version.ref = "coilShared" }
+shared-coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coilShared" }
 coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
 coil-network-okhttp = { group = "io.coil-kt.coil3", name = "coil-network-okhttp", version.ref = "coil" }
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }

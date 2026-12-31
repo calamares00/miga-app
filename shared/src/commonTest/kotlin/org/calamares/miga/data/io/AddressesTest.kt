@@ -9,6 +9,8 @@ class AddressesTest {
         assertEquals("pan%20con%20tomate", urlEncode("pan con tomate"))
         assertEquals("a%2Fb%3Fc%26d%3D1%2B1", urlEncode("a/b?c&d=1+1"))
         assertEquals("%C3%B1oquis-_.*", urlEncode("ñoquis-_.*"))
+        assertEquals("ñoquis, 100% a/b", urlDecode(urlEncode("ñoquis, 100% a/b")))
+        assertEquals("100% pan", urlDecode("100% pan"))
     }
 
     @Test

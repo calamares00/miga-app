@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.welcome
 
+import org.calamares.miga.ui.common.openWebLink
 import org.calamares.miga.AppLocale
 import org.calamares.miga.TextId
 import org.calamares.miga.bestEffort
@@ -89,7 +90,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.launch
 import org.calamares.miga.data.cook.CookTimers
-import org.calamares.miga.ui.components.openWebLink
 
 /** One page of the tour: what Miga does in one area, in three key points, and where to read more. */
 private data class TourPage(
@@ -226,7 +226,7 @@ fun WelcomeScreen(
                     TourPage.Kind.FINISH -> Unit
                 }
                 page.webPage?.let { path ->
-                    TextButton(onClick = { openWebLink(context, L10n.str(R.string.web_site) + path) }, modifier = Modifier.padding(top = 8.dp)) {
+                    TextButton(onClick = { openWebLink(L10n.str(R.string.web_site) + path) }, modifier = Modifier.padding(top = 8.dp)) {
                         Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(L10n.str(R.string.tour_more_on_web))

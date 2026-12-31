@@ -27,7 +27,7 @@ import org.calamares.miga.data.backup.AutoBackupWorker
 
 private val Context.settingsDataStore by preferencesDataStore(name = "settings")
 
-open class MigaApp : Application() {
+open class MigaApp : Application(), AppServices {
 
     private val applicationScope = CoroutineScope(SupervisorJob() + AppDispatchers.io)
 
@@ -44,13 +44,13 @@ open class MigaApp : Application() {
      * Every locally queued sync change triggers an immediate background upload, on top of the sync
      * on app start and the periodic SyncWorker, so changes reach other devices quickly.
      */
-    val repository: RecipeRepository by lazy {
+    override val repository: RecipeRepository by lazy {
         RecipeRepository(
             database,
             ShoppingContext(settingsRepository.observeShoppingListUid(), settingsRepository.observeShoppingAuthor())
         ) { connectionId -> triggerBackgroundSync(connectionId) }
     }
-    val settingsRepository: SettingsRepository by lazy { SettingsRepository(settingsDataStore) }
+    override val settingsRepository: SettingsRepository by lazy { SettingsRepository(settingsDataStore) }
 
     private val syncEngine: SyncEngine by lazy { SyncEngine(repository) }
 
@@ -58,6 +58,7 @@ open class MigaApp : Application() {
         super.attachBaseContext(base)
         AppLocale.init(base)
         AppContext.app = this
+        appServices = this
         AppInfo.version = BuildConfig.VERSION_NAME
         AppInfo.fromPlayStore = BuildConfig.FLAVOR == "play"
     }

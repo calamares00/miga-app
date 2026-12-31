@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.favorites
 
+import org.calamares.miga.ui.common.openWebLink
 import android.content.ClipboardManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -90,7 +91,6 @@ import org.calamares.miga.data.follow.FavoritePost
 import org.calamares.miga.data.follow.SocialLink
 import org.calamares.miga.data.follow.SocialNetwork
 import org.calamares.miga.ui.components.AdaptiveScaffold
-import org.calamares.miga.ui.components.openWebLink
 
 /**
  * The Favourites tab, laid out like the books tab: the title, its actions and the section chips
@@ -136,7 +136,7 @@ fun FavoritesTab(
     val actions = PostCallbacks(
         onImport = { post -> importing = post.url },
         onOpenRecipe = onRecipeClick,
-        onOpen = { post -> openWebLink(context, post.url) },
+        onOpen = { post -> openWebLink(post.url) },
         onToggleSaved = viewModel::toggleSaved
     )
 

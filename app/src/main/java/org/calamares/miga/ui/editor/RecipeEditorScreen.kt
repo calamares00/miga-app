@@ -1,10 +1,10 @@
 package org.calamares.miga.ui.editor
 
+import org.calamares.miga.ui.common.copyText
 import org.calamares.miga.ui.favorites.LinkImports
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
 import androidx.core.net.toUri
-import org.calamares.miga.ui.components.rememberCopyToClipboard
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.Checkbox
@@ -125,7 +125,6 @@ fun RecipeEditorScreen(
     var pendingEditUri by remember { mutableStateOf<Uri?>(null) }
     var editingPhoto by remember { mutableStateOf<PhotoUi?>(null) }
     val photoSheetState = rememberBottomSheetState(SheetValue.Hidden)
-    val copyToClipboard = rememberCopyToClipboard()
     var showDiscardDialog by remember { mutableStateOf(false) }
     val attemptExit = { if (viewModel.hasUnsavedChanges()) showDiscardDialog = true else onCancel() }
 
@@ -512,7 +511,7 @@ fun RecipeEditorScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { copyToClipboard(reason) }) { Text(L10n.str(R.string.copy)) }
+                TextButton(onClick = { copyText(reason) }) { Text(L10n.str(R.string.copy)) }
             },
             dismissButton = {
                 TextButton(onClick = { showVisionErrorDialog = false }) { Text(L10n.str(R.string.close)) }

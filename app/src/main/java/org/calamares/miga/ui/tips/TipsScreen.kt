@@ -412,35 +412,6 @@ fun TipOfTheDayCard(tip: CookingTip, onOpen: () -> Unit, onHide: () -> Unit, mod
 }
 
 /**
- * The way to a recipe's tips. [own] tells the ones the recipe brings (a pin, highlighted) from
- * Miga's general ones that fit it (a light bulb, plain).
- */
-@Composable
-fun RecipeTipsRow(count: Int, own: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val content = if (own) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-    Surface(
-        color = if (own) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(16.dp),
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier.clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(if (own) OWN_TIP_EMOJI else GENERAL_TIP_EMOJI, style = MaterialTheme.typography.titleMedium)
-            Spacer(modifier = Modifier.width(12.dp))
-            Text(
-                L10n.plural(if (own) R.plurals.recipe_own_tips_x else R.plurals.recipe_general_tips_x, count),
-                style = MaterialTheme.typography.titleSmall,
-                color = content,
-                modifier = Modifier.weight(1f)
-            )
-            Icon(Icons.Filled.ExpandMore, contentDescription = null, tint = content, modifier = Modifier.rotate(-90f))
-        }
-    }
-}
-
-/**
  * The tips of a recipe, open, with a way to the full list. Meant for a bottom sheet. Its [own]
  * tips come first, with the recipe's [source], and then Miga's [general] ones.
  */
@@ -497,8 +468,6 @@ private fun RecipeTipCard(tip: CookingTip, own: Boolean, saved: Set<String>, onS
     )
 }
 
-private const val OWN_TIP_EMOJI = "📌"
-private const val GENERAL_TIP_EMOJI = "💡"
 
 /** A tip as plain text, without the marks of its bold or italics. */
 internal fun tipShareText(tip: CookingTip): String = "💡 ${tip.title}\n\n${RichText.toPlainText(tip.body)}\n\n— Miga"

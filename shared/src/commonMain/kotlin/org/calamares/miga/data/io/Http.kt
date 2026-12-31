@@ -75,6 +75,10 @@ fun urlEncode(value: String): String = buildString {
     }
 }
 
+/** The text [urlEncode] was given. A "%" that is not followed by two digits stays as it is. */
+fun urlDecode(value: String): String =
+    Regex("(?:%[0-9A-Fa-f]{2})+").replace(value) { it.value.replace("%", "").hexToByteArray().decodeToString() }
+
 /**
  * The address [ref] stands for inside the page or file at [base]: itself when absolute, or the one
  * reached from it ("zips/pack.zip", "/covers/a.jpg", "../a.zip", "//cdn.example.org/a.jpg").

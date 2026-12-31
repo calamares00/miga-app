@@ -1,13 +1,12 @@
 package org.calamares.miga.data.update
 
+import org.calamares.miga.ui.common.openWebLink
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
 import org.calamares.miga.android.BuildConfig
 import org.calamares.miga.data.remote.AppInstallSource
 import org.calamares.miga.data.remote.AppUpdateClient
-import org.calamares.miga.ui.components.openWebLink
 
 /**
  * New versions from the latest stable GitHub Release (never a prerelease), without any Google
@@ -26,8 +25,5 @@ object UpdateSource {
 
     /** What "Update" does: opens the Release page, where the APKs are. */
     @Composable
-    fun rememberUpdateAction(): (AvailableUpdate) -> Unit {
-        val context = LocalContext.current
-        return remember(context) { { update -> update.pageUrl?.let { openWebLink(context, it) } } }
-    }
+    fun rememberUpdateAction(): (AvailableUpdate) -> Unit = remember { { update -> update.pageUrl?.let(::openWebLink) } }
 }
