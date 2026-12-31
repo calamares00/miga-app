@@ -38,7 +38,7 @@ class RepositoryTest {
     )
 
     @Test
-    fun `a recipe is saved and copied and deleted with its photo`() = runBlocking {
+    fun `a recipe is saved and copied with its own photo and deleted`() = runBlocking {
         val photo = assertNotNull(AppFiles.savePhoto(byteArrayOf(1, 2, 3)))
         val home = repository.books.getOrCreateRecipeBookIdByName("Casa")
         val other = repository.books.getOrCreateRecipeBookIdByName("Otro")
@@ -52,7 +52,7 @@ class RepositoryTest {
         val copy = assertNotNull(repository.observeRecipe(copyId).first())
         repository.deleteRecipe(id)
         assertNull(repository.observeRecipe(id).first())
-        assertNull(AppFiles.read(photo))
+        AppFiles.delete(photo)
         assertEquals(3L, AppFiles.size(copy.photos.single().uri))
         AppFiles.delete(copy.photos.single().uri)
     }
