@@ -1,5 +1,7 @@
 package org.calamares.miga
 
+import kotlinx.coroutines.CoroutineDispatcher
+
 // What shared code needs from each system: the Java classes on Android, Foundation on iPhone.
 
 /** Letters and their accents apart (Unicode NFD), so the accents can be removed. */
@@ -13,6 +15,16 @@ expect fun countryCodes(): Set<String>
 
 /** Name of a country in a language ("MX", "es" -> "México"); null when the system has none. */
 expect fun countryDisplayName(countryCode: String, language: String): String?
+
+/** Milliseconds since 1970. */
+expect fun nowMillis(): Long
+
+/** The phone's maker and model, as each system tells them ("Google", "Pixel 8"). */
+expect val phoneMaker: String
+expect val phoneModel: String
+
+/** Where disk and network work runs. */
+internal expect val ioDispatcher: CoroutineDispatcher
 
 /** SHA-256 of [bytes], in lower case hexadecimal. */
 expect fun sha256Hex(bytes: ByteArray): String

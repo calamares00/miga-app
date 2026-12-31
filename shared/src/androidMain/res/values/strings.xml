@@ -603,7 +603,6 @@
     <string name="lactose_free">"Lactose free"</string>
     <string name="cant_dictate_without_microphone_permission">"Dictation needs microphone permission"</string>
     <string name="unprocessed_minimally_processed">"Unprocessed or minimally processed"</string>
-    <string name="no_response_server">"No response from the server"</string>
     <string name="no_results">"No results"</string>
     <string name="no_known_risk">"no known risk"</string>
     <string name="sync">"Sync"</string>

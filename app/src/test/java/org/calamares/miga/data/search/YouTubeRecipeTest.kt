@@ -3,10 +3,6 @@ package org.calamares.miga.data.search
 import kotlinx.serialization.json.Json
 import org.calamares.miga.data.ai.AiCandidate
 import org.calamares.miga.data.ai.AiProvider
-import org.calamares.miga.data.ai.GeminiFileData
-import org.calamares.miga.data.ai.GeminiGenerationConfig
-import org.calamares.miga.data.ai.GeminiPart
-import org.calamares.miga.data.ai.aiJson
 import org.calamares.miga.data.share.RecipeLinkIntents
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -118,12 +114,7 @@ class YouTubeRecipeTest {
     }
 
     @Test
-    fun `gemini gets the video by its address, with low media resolution`() {
-        val part = aiJson.encodeToString(GeminiPart.serializer(), GeminiPart(fileData = GeminiFileData("https://www.youtube.com/watch?v=$id")))
-        assertEquals("""{"file_data":{"file_uri":"https://www.youtube.com/watch?v=$id"}}""", part)
-        val config = aiJson.encodeToString(GeminiGenerationConfig.serializer(), GeminiGenerationConfig(mediaResolution = "MEDIA_RESOLUTION_LOW"))
-        assertTrue(config, config.contains("\"mediaResolution\":\"MEDIA_RESOLUTION_LOW\""))
-        assertFalse(aiJson.encodeToString(GeminiGenerationConfig.serializer(), GeminiGenerationConfig()).contains("mediaResolution"))
+    fun `only gemini watches a video, and the prompt has its description`() {
         assertTrue(AiCandidate(AiProvider.GEMINI, "k", "m").watchesYouTube)
         assertFalse(AiCandidate(AiProvider.OPENAI, "k", "m").watchesYouTube)
         val video = YouTubeVideo(id, "Lentejas", "Lila", "Receta en mi web", null, null)

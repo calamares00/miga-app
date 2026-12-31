@@ -7,6 +7,12 @@ import kotlinx.cinterop.usePinned
 import platform.CoreCrypto.CC_SHA256
 import platform.CoreCrypto.CC_SHA256_DIGEST_LENGTH
 import platform.Foundation.ISOCountryCodes
+import platform.Foundation.NSDate
+import platform.Foundation.timeIntervalSince1970
+import platform.UIKit.UIDevice
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import platform.Foundation.NSLocale
 import platform.Foundation.NSLocaleCountryCode
 import platform.Foundation.NSRecursiveLock
@@ -24,6 +30,13 @@ actual fun countryCodes(): Set<String> = NSLocale.ISOCountryCodes.map { it.toStr
 
 actual fun countryDisplayName(countryCode: String, language: String): String? =
     NSLocale(language).displayNameForKey(NSLocaleCountryCode, countryCode)?.ifBlank { null }
+
+actual fun nowMillis(): Long = (NSDate().timeIntervalSince1970 * 1000).toLong()
+
+actual val phoneMaker: String get() = "Apple"
+actual val phoneModel: String get() = UIDevice.currentDevice.model
+
+internal actual val ioDispatcher: CoroutineDispatcher get() = Dispatchers.IO
 
 @OptIn(ExperimentalForeignApi::class)
 actual fun sha256Hex(bytes: ByteArray): String {

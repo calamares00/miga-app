@@ -604,7 +604,6 @@
     <string name="lactose_free">"Sin lactosa"</string>
     <string name="cant_dictate_without_microphone_permission">"Para dictar, Miga necesita permiso de micrófono"</string>
     <string name="unprocessed_minimally_processed">"Sin procesar o mínimamente procesado"</string>
-    <string name="no_response_server">"Sin respuesta del servidor"</string>
     <string name="no_results">"Sin resultados"</string>
     <string name="no_known_risk">"sin riesgo conocido"</string>
     <string name="sync">"Sincronización"</string>

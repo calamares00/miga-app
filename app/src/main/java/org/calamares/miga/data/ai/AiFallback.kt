@@ -14,12 +14,6 @@ private const val MAX_RATE_LIMIT_WAIT_MILLIS = 90_000L
 private const val MAX_RATE_LIMIT_RETRIES = 2
 private const val RATE_LIMIT_MARGIN_MILLIS = 1000L
 
-/**
- * A provider that is ready to use: it has an API key and a model (a custom server needs its
- * [baseUrl] instead of a key).
- */
-data class AiCandidate(val provider: AiProvider, val apiKey: String, val model: String, val baseUrl: String? = null)
-
 /** Configured providers, in the priority order chosen in Settings, without the ones switched off. */
 suspend fun SettingsRepository.aiCandidates(): List<AiCandidate> {
     val disabled = observeDisabledProviders().first()
