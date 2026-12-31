@@ -10,6 +10,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.calamares.miga.data.vision.RecipeVisionResultDto
 import org.calamares.miga.data.io.WebAddress
+import org.calamares.miga.data.support.trimSymbolsEnd
+import org.calamares.miga.data.support.trimSymbolsStart
 import org.calamares.miga.decomposed
 
 /** The text of a social media post (an Instagram reel, say), its photo and who posted it. */
@@ -208,11 +210,7 @@ object SocialPostRecipe {
      */
     private fun plain(line: String): String {
         val cleaned = line.replace("\uFE0F", "").replace("\u20E3", " ").replace("\u200D", "")
-        return cleaned
-            // The lookahead, because on iPhone Kotlin forgets what follows a \p in a negated class.
-            .replace(Regex("""^(?:(?![(¡¿"«])[^\p{L}\p{N}])+"""), "")
-            .replace(Regex("""(?:(?![)."»!?…])[^\p{L}\p{N}])+$"""), "")
-            .trim()
+        return cleaned.trimSymbolsStart(keep = "(¡¿\"«").trimSymbolsEnd(keep = ").\"»!?…").trim()
     }
 
     private fun key(line: String) = line.lowercase().decomposed()
@@ -293,8 +291,7 @@ object SocialPostRecipe {
         val clauses = clean.split(Regex("""[,.;:!?¡¿—–|()]+""")).map { it.trim() }.filter { it.isNotEmpty() }
         if (clauses.size <= 1 && clean.split(' ').size <= 6) return clean
         // "lentejas con chorizo que siempre me pedís 😍" names "lentejas con chorizo".
-        fun cut(text: String) = text.split(Regex("""(?i)\s+(?:que|that|which)\s+""")).first()
-            .replace(Regex("""(?:(?!\))[^\p{L}\p{N}])+$"""), "").trim()
+        fun cut(text: String) = text.split(Regex("""(?i)\s+(?:que|that|which)\s+""")).first().trimSymbolsEnd(keep = ")").trim()
         val dish = clauses.map(::cut).filter { it.isNotEmpty() }.firstNotNullOfOrNull { clause ->
             val words = key(clause).split(' ').filter { it.isNotEmpty() }
             val recipeOf = Regex("""(?i)^(?:la\s+)?receta\s+(?:de|del)\s+(.+)$""").find(clause)?.groupValues?.get(1)

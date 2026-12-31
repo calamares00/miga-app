@@ -1,5 +1,6 @@
 package org.calamares.miga.data.content
 
+import org.calamares.miga.data.support.symbolsToSpaces
 import org.calamares.miga.decomposed
 import org.calamares.miga.data.model.ContentItem
 import org.calamares.miga.data.model.ContentKind
@@ -220,7 +221,7 @@ object ContentCleanup {
         val base = if (kind == ContentKind.EQUIPMENT) KitchenEquipment.canonical(name, language) else name
         return base.trim().lowercase().decomposed()
             .replace(Regex("""\p{Mn}+"""), "")
-            .replace(Regex("""[^\p{L}\p{N}]+"""), " ")
+            .symbolsToSpaces()
             .trim()
     }
 
