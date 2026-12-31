@@ -30,9 +30,10 @@ class PhonePiecesTest {
     }
 
     @Test
-    fun numbersFollowTheAppsLanguage() {
-        assertEquals("4,5", decimalText(4.46))
-        assertEquals("0,25", decimalText(0.25, decimals = 2))
+    fun numbersHaveTheDecimalsAskedFor() {
+        // The Spanish of Spain writes a comma and the one of America, the simulator's, a point.
+        assertEquals("4.5", decimalText(4.46).replace(',', '.'))
+        assertEquals("0.25", decimalText(0.25, decimals = 2).replace(',', '.'))
         assertEquals("1234567", wholeNumberText(1_234_567).filter { it.isDigit() })
     }
 

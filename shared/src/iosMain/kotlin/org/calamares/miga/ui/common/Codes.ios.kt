@@ -11,6 +11,7 @@ import org.calamares.miga.L10n
 import org.calamares.miga.R
 import org.jetbrains.skia.Image
 import platform.CoreGraphics.CGAffineTransformMakeScale
+import platform.CoreGraphics.CGRectMake
 import platform.CoreImage.CIContext
 import platform.CoreImage.CIFilter
 import platform.CoreImage.createCGImage
@@ -39,7 +40,7 @@ actual fun qrImage(text: String, sizePx: Int): ImageBitmap? {
     val small = filter.outputImage ?: return null
     val scale = sizePx / small.extent.useContents { size.width }
     val large = small.imageByApplyingTransform(CGAffineTransformMakeScale(scale, scale))
-    val image = CIContext.context().createCGImage(large, large.extent) ?: return null
+    val image = CIContext.context().createCGImage(large, CGRectMake(0.0, 0.0, sizePx.toDouble(), sizePx.toDouble())) ?: return null
     val png = UIImagePNGRepresentation(UIImage.imageWithCGImage(image)) ?: return null
     return Image.makeFromEncoded(png.toByteArray()).toComposeImageBitmap()
 }
