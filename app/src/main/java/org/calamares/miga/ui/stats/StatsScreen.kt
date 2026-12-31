@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.AssistChip
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ChevronRight
+import org.calamares.miga.AppLocale
 import org.calamares.miga.ui.components.AdaptiveScaffold
 import org.calamares.miga.data.model.formatDuration
 import org.calamares.miga.data.model.MissingField
@@ -253,7 +254,7 @@ private fun LibraryContent(
         ) {
             stats.averageRating?.let { average ->
                 Text(
-                    L10n.plural(R.plurals.stats_average_rating_x_y, stats.ratedRecipes, String.format(L10n.locale(), "%.1f", average), stats.ratedRecipes),
+                    L10n.plural(R.plurals.stats_average_rating_x_y, stats.ratedRecipes, String.format(AppLocale.locale(), "%.1f", average), stats.ratedRecipes),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = 4.dp)

@@ -17,10 +17,10 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import org.calamares.miga.BuildConfig
 import org.calamares.miga.L10n
 import org.calamares.miga.MigaApp
 import org.calamares.miga.R
+import org.calamares.miga.android.BuildConfig
 import org.calamares.miga.data.remote.AppUpdateClient
 import org.calamares.miga.data.update.AppChannel
 

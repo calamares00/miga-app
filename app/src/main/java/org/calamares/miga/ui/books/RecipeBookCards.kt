@@ -22,6 +22,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material3.FilterChip
+import org.calamares.miga.AppLocale
 import org.calamares.miga.L10n
 import org.calamares.miga.R
 import androidx.compose.material3.Button
@@ -78,7 +79,7 @@ import org.calamares.miga.data.model.RecipeListViewMode
 /** "Shared by Ana · 8 Nov" for a shared book or recipe; null when nobody signed it. */
 internal fun sharedByLine(sharedBy: String?, sharedAt: Long?): String? {
     val name = sharedBy?.takeIf { it.isNotBlank() } ?: return null
-    val date = sharedAt?.let { java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, L10n.locale()).format(java.util.Date(it)) }
+    val date = sharedAt?.let { java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, AppLocale.locale()).format(java.util.Date(it)) }
     return listOfNotNull(L10n.str(R.string.shared_by_x, name), date).joinToString(" · ")
 }
 

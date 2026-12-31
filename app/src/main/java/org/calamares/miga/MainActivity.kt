@@ -1,6 +1,7 @@
 package org.calamares.miga
 
 import androidx.compose.ui.graphics.Color
+import org.calamares.miga.android.R as AndroidR
 import org.calamares.miga.ui.SnowFall
 import org.calamares.miga.ui.ChristmasSeason
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -129,7 +130,7 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun attachBaseContext(newBase: Context) {
-        super.attachBaseContext(L10n.wrap(newBase))
+        super.attachBaseContext(AppLocale.wrap(newBase))
     }
 
     /**
@@ -144,8 +145,8 @@ class MainActivity : FragmentActivity() {
         installSplashScreen().setKeepOnScreenCondition { !startScreenReady }
         super.onCreate(savedInstanceState)
         // App language changed in the system settings (Android 13+) with the app running.
-        if (L10n.changedOutside(this)) {
-            L10n.restart(this)
+        if (AppLocale.changedOutside(this)) {
+            AppLocale.restart(this)
             return
         }
         enableEdgeToEdge()
@@ -279,18 +280,18 @@ private fun StartScreen() {
                 .align(Alignment.Center)
                 .size(160.dp)
                 .clip(CircleShape)
-                .background(colorResource(if (christmas) R.color.splash_xmas_icon_background else R.color.launcher_icon_background)),
+                .background(colorResource(if (christmas) AndroidR.color.splash_xmas_icon_background else AndroidR.color.launcher_icon_background)),
             contentAlignment = Alignment.Center
         ) {
             if (christmas) {
                 Image(
-                    painter = painterResource(R.drawable.ic_launcher_background_xmas),
+                    painter = painterResource(AndroidR.drawable.ic_launcher_background_xmas),
                     contentDescription = null,
                     modifier = Modifier.requiredSize(240.dp)
                 )
             }
             Image(
-                painter = painterResource(if (christmas) R.drawable.ic_launcher_foreground_xmas else R.drawable.ic_launcher_foreground),
+                painter = painterResource(if (christmas) AndroidR.drawable.ic_launcher_foreground_xmas else AndroidR.drawable.ic_launcher_foreground),
                 contentDescription = null,
                 modifier = Modifier.requiredSize(240.dp)
             )

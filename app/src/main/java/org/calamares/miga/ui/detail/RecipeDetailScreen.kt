@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.detail
 
+import org.calamares.miga.ui.common.iconPainter
 import org.calamares.miga.ui.components.ReadOnlyNotice
 
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -10,7 +11,6 @@ import androidx.compose.material.icons.filled.Lock
 
 import org.calamares.miga.data.carbs.FoodGroups
 import org.calamares.miga.data.health.PortionPlan
-import androidx.compose.ui.res.painterResource
 import org.calamares.miga.data.health.HealthPrefs
 import org.calamares.miga.data.health.AllergenDisplay
 import org.calamares.miga.ui.components.keepScrollInSheet
@@ -391,7 +391,7 @@ fun RecipeDetailScreen(
                         )
                         DropdownMenuItem(
                             text = { Text(L10n.str(R.string.allergens_menu)) },
-                            leadingIcon = { Icon(painterResource(R.drawable.ic_allergen_gluten), null) },
+                            leadingIcon = { Icon(iconPainter(R.drawable.ic_allergen_gluten), null) },
                             onClick = { showMenu = false; showAllergensFromMenu = true }
                         )
                         if (!currentBookIsPack) {

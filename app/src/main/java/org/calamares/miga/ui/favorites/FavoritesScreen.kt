@@ -85,6 +85,7 @@ import coil3.network.httpHeaders
 import coil3.request.ImageRequest
 import org.calamares.miga.L10n
 import org.calamares.miga.R
+import org.calamares.miga.TextId
 import org.calamares.miga.data.follow.FavoritePost
 import org.calamares.miga.data.follow.SocialLink
 import org.calamares.miga.data.follow.SocialNetwork
@@ -493,7 +494,7 @@ private fun AddSheet(viewModel: FavoritesViewModel, onDismiss: () -> Unit, onImp
     }
 }
 
-internal fun linkKind(link: SocialLink): Int = when (link) {
+internal fun linkKind(link: SocialLink): TextId = when (link) {
     is SocialLink.YouTubeChannel -> R.string.favorites_kind_channel
     is SocialLink.YouTubeVideo -> R.string.favorites_kind_video
     is SocialLink.InstagramProfile -> R.string.favorites_kind_profile

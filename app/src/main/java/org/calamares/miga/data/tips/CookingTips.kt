@@ -1,17 +1,18 @@
 package org.calamares.miga.data.tips
 
 import android.content.Context
-import androidx.annotation.StringRes
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import org.calamares.miga.AppLocale
 import org.calamares.miga.L10n
 import org.calamares.miga.R
+import org.calamares.miga.TextId
 import org.calamares.miga.data.model.Recipe
 import org.calamares.miga.data.model.searchKey
 import java.time.LocalDate
 
 /** Groups of cooking tips, in the order the tips screen shows them. */
-enum class TipCategory(@StringRes private val labelRes: Int, val emoji: String) {
+enum class TipCategory(private val labelRes: TextId, val emoji: String) {
     TECHNIQUES(R.string.tip_category_techniques, "🔪"),
     PRESERVING(R.string.tip_category_preserving, "❄️"),
     LEFTOVERS(R.string.tip_category_leftovers, "♻️"),
@@ -77,7 +78,7 @@ object CookingTips {
             )
         }
 
-    private fun appLanguage(): String = if (L10n.locale().language == "es") "es" else "en"
+    private fun appLanguage(): String = if (AppLocale.locale().language == "es") "es" else "en"
 }
 
 /**

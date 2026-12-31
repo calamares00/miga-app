@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.calamares.miga.AppLanguage
+import org.calamares.miga.AppLocale
 import org.calamares.miga.L10n
 import org.calamares.miga.R
 import coil3.compose.AsyncImage
@@ -396,7 +397,7 @@ private fun ColorSwatch(theme: ColorTheme, selected: Boolean, onClick: () -> Uni
 @Composable
 private fun LanguagePicker() {
     val context = LocalContext.current
-    val current = remember { L10n.language(context) }
+    val current = remember { AppLocale.language(context) }
     var pending by remember { mutableStateOf<AppLanguage?>(null) }
     val options = AppLanguage.entries
     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -423,7 +424,7 @@ private fun LanguagePicker() {
             confirmButton = {
                 TextButton(onClick = {
                     val activity = context.findActivity()
-                    if (activity != null) L10n.setLanguage(activity, language) else pending = null
+                    if (activity != null) AppLocale.setLanguage(activity, language) else pending = null
                 }) { Text(L10n.str(R.string.language_restart_confirm)) }
             },
             dismissButton = { TextButton(onClick = { pending = null }) { Text(L10n.str(R.string.cancel)) } }

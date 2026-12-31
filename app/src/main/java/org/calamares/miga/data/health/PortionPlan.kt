@@ -4,11 +4,12 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.calamares.miga.L10n
 import org.calamares.miga.R
+import org.calamares.miga.TextId
 import org.calamares.miga.data.carbs.FoodGroup
 import org.calamares.miga.data.carbs.GroupPortions
 
 /** The meals of a portion plan, in the order of the day. Constant names are stored. */
-enum class Meal(private val labelRes: Int) {
+enum class Meal(private val labelRes: TextId) {
     BREAKFAST(R.string.meal_breakfast),
     MID_MORNING(R.string.meal_mid_morning),
     LUNCH(R.string.meal_lunch),

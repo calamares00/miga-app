@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import org.calamares.miga.L10n
 import org.calamares.miga.R
+import org.calamares.miga.android.R as AndroidR
 
 /**
  * A cooking timer: [name] says what it is for ("Step 3", "Rice"...), [stepIndex] the cook mode
@@ -99,7 +100,7 @@ object CookTimers {
             PendingIntent.getActivity(context, id, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         }
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification_timer)
+            .setSmallIcon(AndroidR.drawable.ic_notification_timer)
             .setContentTitle(L10n.str(R.string.cook_timer_done_x, name.ifBlank { L10n.str(R.string.cook_timer) }))
             .setContentText(L10n.str(R.string.cook_timer_done_body))
             .setCategory(NotificationCompat.CATEGORY_ALARM)

@@ -33,7 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import org.calamares.miga.BuildConfig
+import org.calamares.miga.android.BuildConfig
 import org.calamares.miga.data.support.AiContentReport
 import org.calamares.miga.data.support.AiReportReason
 

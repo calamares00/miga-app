@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.settings
 
+import org.calamares.miga.android.BuildConfig
 import org.calamares.miga.data.backup.BackupContents
 import org.calamares.miga.data.backup.LibraryBackup
 import kotlinx.coroutines.flow.map
@@ -12,7 +13,6 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import org.calamares.miga.BuildConfig
 import org.calamares.miga.data.export.LibraryImportParseResult
 import org.calamares.miga.data.export.LibraryImportResult
 import org.calamares.miga.data.export.RecipeExportDto

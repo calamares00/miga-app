@@ -31,6 +31,7 @@ import org.calamares.miga.L10n
 import org.calamares.miga.MainActivity
 import org.calamares.miga.MigaApp
 import org.calamares.miga.R
+import org.calamares.miga.android.R as AndroidR
 import org.calamares.miga.bestEffort
 import org.calamares.miga.data.ai.AiJobs
 import org.calamares.miga.data.local.SettingsRepository
@@ -126,7 +127,7 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification_backup)
+            .setSmallIcon(AndroidR.drawable.ic_notification_backup)
             .setContentTitle(L10n.str(R.string.auto_backup_failed))
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))

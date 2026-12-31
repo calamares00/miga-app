@@ -3,7 +3,7 @@ package org.calamares.miga.ui.packs
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import org.calamares.miga.L10n
+import org.calamares.miga.AppLocale
 import org.calamares.miga.data.local.SettingsRepository
 import org.calamares.miga.data.remote.CatalogFetchResult
 import org.calamares.miga.data.remote.DEFAULT_PACKS_CATALOG
@@ -76,7 +76,7 @@ class PacksCatalogViewModel(
                     .toMap()
                 CatalogUiState.Loaded(
                     load.packs
-                        .visibleFor(L10n.locale().language, installedVersionByPackId.keys)
+                        .visibleFor(AppLocale.locale().language, installedVersionByPackId.keys)
                         .map { entry -> PackListItem(entry, installedVersionByPackId[entry.id]) }
                 )
             }

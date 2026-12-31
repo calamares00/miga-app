@@ -51,12 +51,12 @@ open class MigaApp : Application() {
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
-        L10n.init(base)
+        AppLocale.init(base)
     }
 
     override fun onCreate() {
         super.onCreate()
-        L10n.init(this)
+        AppLocale.init(this)
         // Installed first so that a crash during the rest of the startup is also captured.
         CrashReporter.install(this)
         AiKeepAlive.init(this)
@@ -64,7 +64,7 @@ open class MigaApp : Application() {
         applicationScope.launch {
             settingsRepository.encryptStoredApiKeys()
             repository.sync.ensurePhotoUids()
-            val appLanguage = if (L10n.locale().language == "es") "es" else "en"
+            val appLanguage = if (AppLocale.locale().language == "es") "es" else "en"
             var seedLanguage = settingsRepository.seedLanguage(appLanguage)
             // The default catalogue follows the app language: created in one language, it is
             // translated when the user switches (only the names nobody has changed).

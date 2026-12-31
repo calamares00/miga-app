@@ -1,5 +1,6 @@
 package org.calamares.miga.data.repository
 
+import org.calamares.miga.AppLocale
 import org.calamares.miga.data.support.AppDispatchers
 import org.calamares.miga.data.follow.FollowRepository
 import kotlinx.coroutines.SupervisorJob
@@ -15,7 +16,6 @@ import org.calamares.miga.data.model.ContentItem
 import org.calamares.miga.data.model.ContentKind
 import org.calamares.miga.data.model.RecipeCategories
 import androidx.room.withTransaction
-import org.calamares.miga.L10n
 import org.calamares.miga.data.local.AppDatabase
 import org.calamares.miga.data.local.entity.RecipeNoteEntity
 import org.calamares.miga.data.model.RecipeNote
@@ -962,6 +962,6 @@ class RecipeRepository(
         return utensilDao.insert(UtensilEntity(name = canonical))
     }
 
-    internal fun appLanguage(): String = if (L10n.locale().language == "es") "es" else "en"
+    internal fun appLanguage(): String = if (AppLocale.locale().language == "es") "es" else "en"
 }
 

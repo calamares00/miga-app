@@ -23,7 +23,7 @@ Kotlin compiles on any system; linking, the simulator and the tests need a Mac (
 
 ```
 ./gradlew -p ios :shared:compileKotlinIosSimulatorArm64   # any system
-./gradlew -p ios :shared:convertResources && ios/fetch-packs.sh
+./gradlew -p ios :shared:convertTexts && ios/fetch-packs.sh
 open ios/iosApp/Miga.xcodeproj                            # Mac
 ```
 

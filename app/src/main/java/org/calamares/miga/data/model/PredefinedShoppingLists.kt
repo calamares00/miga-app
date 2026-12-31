@@ -1,6 +1,6 @@
 package org.calamares.miga.data.model
 
-import org.calamares.miga.L10n
+import org.calamares.miga.AppLocale
 
 /**
  * Ready-made shopping lists that can be added with one tap. They ship with the app; their
@@ -14,7 +14,7 @@ object PredefinedShoppingLists {
 
     /** The lists in the app language. */
     val ALL: List<ShoppingTemplate>
-        get() = if (L10n.locale().language == "es") SPANISH else ENGLISH
+        get() = if (AppLocale.locale().language == "es") SPANISH else ENGLISH
 
     private val ENGLISH: List<ShoppingTemplate> = listOf(
         list(-1, "🧺 Pantry basics", "Rice, Pasta, Olive oil, Salt, Sugar, Flour, Lentils, Chickpeas, Tomato sauce, Tinned tuna, Coffee, Biscuits"),

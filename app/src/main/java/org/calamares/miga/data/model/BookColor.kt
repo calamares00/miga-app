@@ -2,13 +2,14 @@ package org.calamares.miga.data.model
 
 import org.calamares.miga.L10n
 import org.calamares.miga.R
+import org.calamares.miga.TextId
 
 /**
  * Colours for a book's cover when it has no photo. The first seven, in this order, are the ones
  * picked from the book's name when the user chooses none (see [forName]): books keep the colour
  * they always had. Names are stored and synced; do not rename them.
  */
-enum class BookColor(val argb: Long, private val labelRes: Int) {
+enum class BookColor(val argb: Long, private val labelRes: TextId) {
     TERRACOTTA(0xFFC1633D, R.string.terracotta),
     BLUE(0xFF3E8EB5, R.string.blue),
     GREEN(0xFF5C9E4B, R.string.green),

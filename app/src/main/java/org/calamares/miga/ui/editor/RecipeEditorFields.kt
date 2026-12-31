@@ -5,6 +5,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import org.calamares.miga.AppLocale
 import org.calamares.miga.data.model.ContentKind
 import org.calamares.miga.data.model.RecipeCategories
 import org.calamares.miga.data.content.ContentCleanup
@@ -176,7 +177,7 @@ internal fun OriginField(
 @Composable
 internal fun CategoryField(value: String, suggestions: List<String>, onValueChange: (String) -> Unit, modifier: Modifier = Modifier) {
     var expanded by remember { mutableStateOf(false) }
-    val language = L10n.locale().language
+    val language = AppLocale.locale().language
     // "postre" when "Postres" exists, or "Tartas" when "Repostería" does: offered instead of
     // creating a near duplicate.
     val similar = remember(value, suggestions) {
@@ -267,7 +268,7 @@ internal fun ChipMultiSelect(
             .take(MAX_SUGGESTIONS)
     }
     // "bol grnade" when "Bol grande" exists: offered instead of creating a near duplicate.
-    val similar = if (fragment.isEmpty()) null else ContentCleanup.similarExisting(kind, fragment, allOptions, L10n.locale().language)
+    val similar = if (fragment.isEmpty()) null else ContentCleanup.similarExisting(kind, fragment, allOptions, AppLocale.locale().language)
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

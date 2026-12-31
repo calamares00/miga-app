@@ -63,7 +63,7 @@ private fun fixed(value: Double, decimals: Int): String {
     formatter.maximumFractionDigits = decimals.toULong()
     formatter.minimumIntegerDigits = 1u
     formatter.usesGroupingSeparator = false
-    formatter.locale = org.calamares.miga.L10n.locale().ns
+    formatter.locale = org.calamares.miga.AppLocale.locale().ns
     return formatter.stringFromNumber(platform.Foundation.NSNumber(double = value)) ?: value.toString()
 }
 

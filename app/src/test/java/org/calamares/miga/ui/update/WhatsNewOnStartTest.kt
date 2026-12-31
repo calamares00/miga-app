@@ -9,8 +9,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import org.calamares.miga.BuildConfig
 import org.calamares.miga.MigaApp
+import org.calamares.miga.android.BuildConfig
 import org.calamares.miga.data.update.WhatsNew
 import org.calamares.miga.ui.list.TestMigaApp
 import org.calamares.miga.ui.navigation.MigaNavHost

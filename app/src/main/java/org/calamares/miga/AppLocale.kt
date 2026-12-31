@@ -11,8 +11,6 @@ import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.Build
 import android.os.LocaleList
-import androidx.annotation.PluralsRes
-import androidx.annotation.StringRes
 import java.util.Locale
 import kotlin.system.exitProcess
 
@@ -28,19 +26,18 @@ enum class AppLanguage(val tag: String?) {
 }
 
 /**
- * Access to the app texts in the chosen language.
+ * The language of the app on Android, and the texts L10n reads in it.
  *
- * Every visible text lives in strings.xml (English in values/, Spanish in values-es/) and is read
- * through [str], which works anywhere: composables, ViewModels or network clients. The language is
- * stored in SharedPreferences so it can be read synchronously at startup. Changing it restarts the
- * process so that texts already computed in enums and objects are rebuilt in the new language.
+ * It is stored in SharedPreferences so it can be read synchronously at startup. Changing it
+ * restarts the process so that texts already computed in enums and objects are rebuilt in the new
+ * language.
  *
  * On Android 13+ the same choice is the app language of the system settings (see
  * res/xml/locales_config.xml): it is sent there when chosen here and read back from there.
  */
 // Holds only the application context, which lives as long as the process: no activity leaks.
 @SuppressLint("StaticFieldLeak")
-object L10n {
+object AppLocale {
     private const val PREFS = "miga_locale"
     private const val KEY_LANGUAGE = "app_language"
     private const val KEY_SYSTEM_SYNCED = "system_synced"
@@ -59,6 +56,7 @@ object L10n {
         startedWith = language(context)
         forcedLocale = language(context).tag?.let { Locale.forLanguageTag(it) }
         forcedResources = forcedLocale?.let { localized(context, it).resources }
+        L10n.source = AndroidTexts(::resources)
     }
 
     fun language(context: Context): AppLanguage =
@@ -127,24 +125,6 @@ object L10n {
      * language instead of the one chosen.
      */
     fun locale(): Locale = forcedLocale ?: Locale.getDefault()
-
-    fun str(@StringRes id: Int, vararg args: Any?): String {
-        // Plain JVM tests have no Android context: return a stable text built from the id so
-        // results can still be compared.
-        if (!::app.isInitialized) return "#$id" + args.joinToString(prefix = if (args.isEmpty()) "" else ":", separator = ",")
-        val res = resources()
-        return if (args.isEmpty()) res.getString(id) else res.getString(id, *args)
-    }
-
-    /**
-     * The form of plural text [id] for [count] in the app language ("1 receta", "3 recetas").
-     * [args] fill its placeholders; by default the count itself.
-     */
-    fun plural(@PluralsRes id: Int, count: Int, vararg args: Any?): String {
-        val values = if (args.isEmpty()) arrayOf<Any?>(count) else args
-        if (!::app.isInitialized) return "#$id:" + values.joinToString(",")
-        return resources().getQuantityString(id, count, *values)
-    }
 
     private fun resources(): Resources = forcedResources ?: app.resources
 

@@ -1,5 +1,7 @@
 package org.calamares.miga.data.export
 
+import org.calamares.miga.AppLocale
+import org.calamares.miga.android.R as AndroidR
 import org.calamares.miga.data.remote.ShareUploadResult
 import org.calamares.miga.data.remote.ShareLinkClient
 import android.content.Context
@@ -219,7 +221,7 @@ object FileExports {
         val format = ExportFormat.MIGA_FILE
         _state.value = FileExportState.Running(title, format)
         val notificationTitle = L10n.str(R.string.share_link_preparing_x, title)
-        val icon = R.drawable.ic_notification_export
+        val icon = AndroidR.drawable.ic_notification_export
         job = scope.launch {
             try {
                 val result = AiKeepAlive.hold(notificationTitle, icon = icon) {
@@ -319,8 +321,8 @@ object FileExports {
             ExportFormat.MIGA_FILE, ExportFormat.IMAGE -> L10n.str(R.string.miga_file_exporting_x, title)
         }
         val icon = when (format) {
-            ExportFormat.PDF -> R.drawable.ic_notification_pdf
-            ExportFormat.MIGA_FILE, ExportFormat.IMAGE -> R.drawable.ic_notification_export
+            ExportFormat.PDF -> AndroidR.drawable.ic_notification_pdf
+            ExportFormat.MIGA_FILE, ExportFormat.IMAGE -> AndroidR.drawable.ic_notification_export
         }
         job = scope.launch {
             try {
@@ -366,7 +368,7 @@ object FileExports {
 
     /** Sends [link] as text (WhatsApp, Telegram, mail…), with when it expires. */
     fun shareLink(context: Context, link: FileExportState.LinkReady) {
-        val date = java.text.DateFormat.getDateInstance(java.text.DateFormat.LONG, L10n.locale()).format(java.util.Date(link.expiresAt))
+        val date = java.text.DateFormat.getDateInstance(java.text.DateFormat.LONG, AppLocale.locale()).format(java.util.Date(link.expiresAt))
         val message = when (link.kind) {
             SharedKind.BOOK -> R.string.share_link_message_x_x_x
             SharedKind.BOOKS -> R.string.share_books_link_message_x_x_x

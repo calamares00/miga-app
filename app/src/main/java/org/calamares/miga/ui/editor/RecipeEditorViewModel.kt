@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.editor
 
+import org.calamares.miga.AppLocale
 import org.calamares.miga.data.model.cleanedFaq
 import org.calamares.miga.data.model.cleanedTips
 import org.calamares.miga.data.model.RecipeFaq
@@ -796,7 +797,7 @@ class RecipeEditorViewModel(
         if (quantity <= 1.0 || ingredient.unit != null) return ingredient
         val catalogue = availableIngredientNames.value
         if (catalogue.none { it.equals(ingredient.name, ignoreCase = true) }) return ingredient
-        val language = if (L10n.locale().language == "es") "es" else "en"
+        val language = if (AppLocale.locale().language == "es") "es" else "en"
         return ingredient.copy(name = ContentNames.plural(ingredient.name, language))
     }
 

@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.Cloud
 
 import androidx.compose.material.icons.filled.CloudDownload
 
+import org.calamares.miga.android.BuildConfig
 import org.calamares.miga.bestEffort
 import org.calamares.miga.ui.components.openWebLink
 import androidx.compose.material.icons.filled.Celebration
@@ -94,7 +95,6 @@ import android.widget.Toast
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import org.calamares.miga.data.update.UpdateSource
-import org.calamares.miga.BuildConfig
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api

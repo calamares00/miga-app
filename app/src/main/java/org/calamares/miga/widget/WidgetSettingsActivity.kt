@@ -77,6 +77,7 @@ import kotlinx.coroutines.launch
 import org.calamares.miga.L10n
 import org.calamares.miga.MigaApp
 import org.calamares.miga.R
+import org.calamares.miga.android.R as AndroidR
 import org.calamares.miga.data.model.ColorTheme
 import org.calamares.miga.data.model.ShoppingGrouping
 import org.calamares.miga.data.model.ShoppingListGroup
@@ -337,9 +338,9 @@ private fun WidgetPreview(style: WidgetStyle, scheme: ColorScheme, lines: List<W
                     color = scheme.onSurfaceVariant
                 )
             }
-            PreviewButton(R.drawable.ic_widget_settings, scheme.surfaceVariant.copy(alpha = buttonAlpha), scheme.onSurfaceVariant)
+            PreviewButton(AndroidR.drawable.ic_widget_settings, scheme.surfaceVariant.copy(alpha = buttonAlpha), scheme.onSurfaceVariant)
             Spacer(Modifier.width(8.dp))
-            PreviewButton(R.drawable.ic_widget_add, scheme.primaryContainer.copy(alpha = buttonAlpha), scheme.onPrimaryContainer)
+            PreviewButton(AndroidR.drawable.ic_widget_add, scheme.primaryContainer.copy(alpha = buttonAlpha), scheme.onPrimaryContainer)
         }
         if (lines.isEmpty()) {
             Text("🛒  " + L10n.str(R.string.widget_list_empty), fontSize = (14 * scale).sp, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))

@@ -3,6 +3,7 @@ package org.calamares.miga.ui.settings
 import androidx.core.net.toUri
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material.icons.filled.SearchOff
+import org.calamares.miga.android.BuildConfig
 import org.calamares.miga.bestEffort
 import org.calamares.miga.ui.components.EmptyState
 import org.calamares.miga.ui.components.AdaptiveScaffold
@@ -60,7 +61,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import org.calamares.miga.BuildConfig
 import org.calamares.miga.L10n
 import org.calamares.miga.R
 import org.calamares.miga.data.model.MarkdownDocument

@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.first
 import org.calamares.miga.L10n
 import org.calamares.miga.MigaApp
 import org.calamares.miga.R
+import org.calamares.miga.android.R as AndroidR
 
 /**
  * Small home screen widget: one tap opens the quick add sheet over the home screen. In the app's
@@ -76,7 +77,7 @@ class QuickAddWidget : GlanceAppWidget() {
                         contentAlignment = Alignment.Center
                     ) {
                         Image(
-                            provider = ImageProvider(R.drawable.ic_widget_add),
+                            provider = ImageProvider(AndroidR.drawable.ic_widget_add),
                             contentDescription = null,
                             colorFilter = ColorFilter.tint(GlanceTheme.colors.onPrimaryContainer),
                             modifier = GlanceModifier.size(20.dp)

@@ -4,7 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
-import org.calamares.miga.BuildConfig
+import org.calamares.miga.android.BuildConfig
 import org.calamares.miga.data.model.SyncConnection
 import org.calamares.miga.ui.list.TestMigaApp
 import org.junit.After

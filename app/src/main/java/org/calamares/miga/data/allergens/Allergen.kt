@@ -1,14 +1,16 @@
 package org.calamares.miga.data.allergens
 
+import org.calamares.miga.IconId
 import org.calamares.miga.L10n
 import org.calamares.miga.R
+import org.calamares.miga.TextId
 
 /**
  * The 14 allergens EU law requires to be declared (Regulation (EU) No 1169/2011, Annex II), in
  * that order, plus lactose, an intolerance worked out from milk. Constant names may be stored, so
  * they must not be renamed.
  */
-enum class Allergen(private val labelRes: Int, val iconRes: Int) {
+enum class Allergen(private val labelRes: TextId, val iconRes: IconId) {
     GLUTEN(R.string.allergen_gluten, R.drawable.ic_allergen_gluten),
     CRUSTACEANS(R.string.allergen_crustaceans, R.drawable.ic_allergen_crustaceans),
     EGGS(R.string.allergen_eggs, R.drawable.ic_allergen_eggs),

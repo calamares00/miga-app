@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import org.calamares.miga.AppLocale
 import org.calamares.miga.L10n
 import org.calamares.miga.R
 import org.calamares.miga.data.allergens.Allergen
@@ -112,7 +113,7 @@ fun ActiveFilterChips(
  */
 fun withoutLabel(allergen: Allergen): String =
     if (allergen == Allergen.GLUTEN) L10n.str(R.string.filter_without_gluten)
-    else L10n.str(R.string.filter_without_x, allergen.label.lowercase(L10n.locale()))
+    else L10n.str(R.string.filter_without_x, allergen.label.lowercase(AppLocale.locale()))
 
 /** "12 recipes" and the sort order, which opens a menu: above every list of recipes. */
 @Composable

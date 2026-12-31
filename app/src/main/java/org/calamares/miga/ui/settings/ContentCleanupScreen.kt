@@ -66,6 +66,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.calamares.miga.AppLocale
 import org.calamares.miga.L10n
 import org.calamares.miga.R
 import org.calamares.miga.data.ai.runAi
@@ -120,7 +121,7 @@ class ContentCleanupViewModel(
     val state: StateFlow<CleanupUiState> = _state
 
     private var content: Map<ContentKind, List<ContentItem>> = emptyMap()
-    private val language: String get() = L10n.locale().language
+    private val language: String get() = AppLocale.locale().language
 
     init {
         scan()
@@ -579,7 +580,7 @@ private fun SplitProposalRow(proposal: CleanupProposal, ticked: Boolean, onToggl
         }
     }
     choosing?.let { assignment ->
-        val language = L10n.locale().language
+        val language = AppLocale.locale().language
         AlertDialog(
             onDismissRequest = { choosing = null },
             title = { Text(L10n.str(R.string.cleanup_split_choose, assignment.recipeName), style = MaterialTheme.typography.titleMedium) },

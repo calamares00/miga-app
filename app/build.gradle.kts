@@ -8,7 +8,8 @@ plugins {
 }
 
 android {
-    namespace = "org.calamares.miga"
+    // Not the package of the code: org.calamares.miga.R is the shared one (gradle/texts.gradle.kts).
+    namespace = "org.calamares.miga.android"
     // Compiled against Android 16 QPR2 (API 37.2), which the current AndroidX libraries need;
     // targetSdk stays at 36, so the app's runtime behaviour does not change.
     compileSdk {

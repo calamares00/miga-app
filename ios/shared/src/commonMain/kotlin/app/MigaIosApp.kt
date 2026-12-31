@@ -49,10 +49,14 @@ import org.calamares.miga.ui.detail.HealthState
 import org.calamares.miga.ui.detail.NutritionState
 import org.calamares.miga.ui.detail.RecipeDetailContent
 import org.calamares.miga.ui.theme.MigaTheme
+import platform.UIKit.UIViewController
 
 /** Entry point from Swift (see iosApp/MigaApp.swift). */
 @Suppress("FunctionName", "unused")
-fun MainViewController() = ComposeUIViewController { MigaIosApp() }
+fun MainViewController(): UIViewController {
+    L10n.source = AppLocale
+    return ComposeUIViewController { MigaIosApp() }
+}
 
 /**
  * Books, recipes of a book and a recipe. The cards, the theme and the recipe page are the Android

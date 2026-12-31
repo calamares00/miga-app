@@ -1,8 +1,8 @@
 package org.calamares.miga.data.share
 
-import org.calamares.miga.BuildConfig
 import org.calamares.miga.R
 import org.calamares.miga.L10n
+import org.calamares.miga.android.BuildConfig
 
 /**
  * The line added at the end of a recipe or list shared as text: who made it and where to get Miga.

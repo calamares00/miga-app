@@ -1,6 +1,6 @@
 package org.calamares.miga.data.voice
 
-import org.calamares.miga.L10n
+import org.calamares.miga.AppLocale
 
 /** Languages offered for voice dictation: BCP-47 tag and the language's own name. */
 object DictationLanguages {
@@ -12,7 +12,7 @@ object DictationLanguages {
      */
     val DEFAULT: String
         get() {
-            val locale = L10n.locale()
+            val locale = AppLocale.locale()
             return when {
                 locale.language == "es" -> "es-ES"
                 locale.country == "US" -> "en-US"
