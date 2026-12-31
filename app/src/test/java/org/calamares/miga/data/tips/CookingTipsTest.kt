@@ -16,7 +16,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import java.time.LocalDate
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 
 /** The bundled tips file, and how tips are matched to recipes, searched and picked for each day. */
 @RunWith(AndroidJUnit4::class)
@@ -24,8 +26,8 @@ import java.time.LocalDate
 class CookingTipsTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val spanish = CookingTips.all(context, "es")
-    private val english = CookingTips.all(context, "en")
+    private val spanish = CookingTips.all("es")
+    private val english = CookingTips.all("en")
 
     private fun recipe(
         name: String,
@@ -106,10 +108,10 @@ class CookingTipsTest {
 
     @Test
     fun `the tip of the day goes through every tip before repeating`() {
-        val start = LocalDate.of(2026, 11, 14)
-        val days = spanish.indices.map { tipOfTheDay(spanish, start.plusDays(it.toLong()))!!.id }
+        val start = LocalDate(2026, 11, 14)
+        val days = spanish.indices.map { tipOfTheDay(spanish, start.plus(it.toLong(), DateTimeUnit.DAY))!!.id }
         assertEquals(spanish.size, days.toSet().size)
-        assertEquals(days.first(), tipOfTheDay(spanish, start.plusDays(spanish.size.toLong()))!!.id)
+        assertEquals(days.first(), tipOfTheDay(spanish, start.plus(spanish.size.toLong(), DateTimeUnit.DAY))!!.id)
         // The same day picks the same tip in both languages.
         assertEquals(tipOfTheDay(spanish, start)!!.id, tipOfTheDay(english, start)!!.id)
     }

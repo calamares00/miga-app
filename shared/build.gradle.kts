@@ -48,6 +48,7 @@ kotlin {
                 implementation(libs.kotlinx.serialization.json)
                 api(libs.kotlinx.datetime)
                 api(libs.room.runtime)
+                api(libs.datastore.preferences.core)
             }
         }
         androidMain {

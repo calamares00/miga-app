@@ -108,7 +108,7 @@ class MainActivity : FragmentActivity() {
             if (!RecipeLinkIntents.handle(intent)) ShoppingIntents.handle(intent)
             AppShortcuts.handle(intent)
             BookFileIntents.handle(this, intent)
-            AiJobs.handle(intent)
+            AiJobs.open(intent.getStringExtra(AiJobs.EXTRA_OPEN_ROUTE))
         }
     }
 
@@ -156,7 +156,7 @@ class MainActivity : FragmentActivity() {
                 if (!RecipeLinkIntents.handle(intent)) ShoppingIntents.handle(intent)
                 AppShortcuts.handle(intent)
                 BookFileIntents.handle(this, intent)
-                AiJobs.handle(intent)
+                AiJobs.open(intent?.getStringExtra(AiJobs.EXTRA_OPEN_ROUTE))
             }
         }
         val settingsRepository = (application as MigaApp).settingsRepository

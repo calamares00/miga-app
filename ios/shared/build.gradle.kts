@@ -143,6 +143,7 @@ kotlin {
                 implementation("org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.11.0")
                 implementation("androidx.annotation:annotation:1.10.0")
                 implementation(libs.room.runtime)
+                implementation(libs.datastore.preferences.core)
                 implementation("androidx.sqlite:sqlite-bundled:2.6.2")
                 // Not the version catalogue's 3.7.0: built with Kotlin 2.5, which 2.4 cannot link on iPhone.
                 implementation("io.coil-kt.coil3:coil-compose:3.6.3")

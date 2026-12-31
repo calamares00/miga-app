@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.packs
 
+import org.calamares.miga.data.ai.WorkIcon
 import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -10,7 +11,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import org.calamares.miga.L10n
 import org.calamares.miga.R
-import org.calamares.miga.android.R as AndroidR
 import org.calamares.miga.data.ai.AiKeepAlive
 import org.calamares.miga.data.export.PackImportResult
 import org.calamares.miga.data.local.SettingsRepository
@@ -58,7 +58,7 @@ object PackJobs {
         scope.launch {
             val failed = mutableListOf<String>()
             try {
-                AiKeepAlive.hold(L10n.str(R.string.installing_packs), AndroidR.drawable.ic_notification_export) {
+                AiKeepAlive.hold(L10n.str(R.string.installing_packs), WorkIcon.EXPORT) {
                     entries.forEachIndexed { index, entry ->
                         _progress.value = BatchProgress(index, entries.size, uninstalling = false)
                         progress(index, entries.size)
@@ -85,7 +85,7 @@ object PackJobs {
         if (packIds.isEmpty() || !start(BatchProgress(0, packIds.size, uninstalling = true))) return
         scope.launch {
             try {
-                AiKeepAlive.hold(L10n.str(R.string.uninstalling_packs), AndroidR.drawable.ic_notification_export) {
+                AiKeepAlive.hold(L10n.str(R.string.uninstalling_packs), WorkIcon.EXPORT) {
                     packIds.forEachIndexed { index, packId ->
                         _progress.value = BatchProgress(index, packIds.size, uninstalling = true)
                         progress(index, packIds.size)
@@ -111,7 +111,7 @@ object PackJobs {
     ): Deferred<PackImportResult> {
         val appContext = context.applicationContext
         return scope.async {
-            val result = AiKeepAlive.hold(L10n.str(R.string.installing_packs), AndroidR.drawable.ic_notification_export) {
+            val result = AiKeepAlive.hold(L10n.str(R.string.installing_packs), WorkIcon.EXPORT) {
                 status(entry.name)
                 PackInstaller.install(appContext, repository, settingsRepository, entry)
             }
@@ -120,7 +120,7 @@ object PackJobs {
                     is PackImportResult.Success -> L10n.str(R.string.x_packs_installed, 1)
                     is PackImportResult.Error -> L10n.str(R.string.couldnt_install_packs_x, entry.name)
                 },
-                AndroidR.drawable.ic_notification_export
+                WorkIcon.EXPORT
             )
             result
         }
@@ -134,6 +134,6 @@ object PackJobs {
 
     private fun finish(message: String) {
         _message.value = message
-        AiKeepAlive.announceIfInBackground(message, AndroidR.drawable.ic_notification_export)
+        AiKeepAlive.announceIfInBackground(message, WorkIcon.EXPORT)
     }
 }

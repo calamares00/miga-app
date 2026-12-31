@@ -327,7 +327,7 @@ class RecipeEditorViewModel(
         launchAiTask(L10n.str(R.string.ai_task_importing_web)) { progress ->
             _visionState.value = VisionState.Loading
             // Favourites imports first and opens the editor only with something found (see LinkImports).
-            applyImport(appContext, found ?: UrlRecipeImport(appContext, settingsRepository, known, progress).run(url), progress)
+            applyImport(appContext, found ?: UrlRecipeImport(settingsRepository, known, progress).run(url), progress)
         }
     }
 

@@ -175,7 +175,7 @@ fun RecipeDetailScreen(
     }
     // The recipe's own tips, when it has them, and the bundled ones that fit it.
     val ownTips = remember(recipe) { recipe?.let(::ownCookingTips).orEmpty() }
-    val generalTips = remember(recipe) { recipe?.let { tipsForRecipe(it, CookingTips.all(context)) }.orEmpty() }
+    val generalTips = remember(recipe) { recipe?.let { tipsForRecipe(it, CookingTips.all()) }.orEmpty() }
     val scrollState = rememberScrollState()
     val density = LocalDensity.current
     /**
