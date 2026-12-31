@@ -1,5 +1,6 @@
 import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
+import java.util.zip.ZipFile
 
 plugins {
     kotlin("multiplatform")
@@ -166,6 +167,43 @@ val copyAppSources = tasks.register<CopyAppSources>("copyAppSources") {
     output = layout.buildDirectory.dir("app-sources")
 }
 
+/**
+ * The Material icons the app uses, from the sources of material-icons-extended. The library itself
+ * has thousands, and Kotlin compiles all of them for iPhone: over 25 minutes on GitHub's Macs.
+ */
+abstract class CopyIcons : DefaultTask() {
+    @get:InputFiles @get:PathSensitive(PathSensitivity.NONE)
+    abstract val library: ConfigurableFileCollection
+
+    @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sources: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val to = output.get().asFile.apply { deleteRecursively(); mkdirs() }
+        val icon = Regex("(?m)^import (androidx\\.compose\\.material\\.icons\\.\\S+\\.\\w+)$")
+        val used = sources.asFileTree.filter { it.extension == "kt" }.flatMap { icon.findAll(it.readText()).map { found -> found.groupValues[1] } }.toSet()
+        ZipFile(library.singleFile).use { zip ->
+            // Those not in this library are in material-icons-core.
+            used.mapNotNull { zip.getEntry("commonMain/${it.replace('.', '/')}.kt") }.forEach { entry ->
+                val file = to.resolve(entry.name.removePrefix("commonMain/")).apply { parentFile.mkdirs() }
+                zip.getInputStream(entry).use { from -> file.outputStream().use(from::copyTo) }
+            }
+        }
+    }
+}
+
+val iconSources = configurations.create("iconSources") { isTransitive = false }
+
+val copyIcons = tasks.register<CopyIcons>("copyIcons") {
+    library.from(iconSources)
+    sources.from(copyAppSources, layout.projectDirectory.dir("src"))
+    output = layout.buildDirectory.dir("icons")
+}
+
 /** Texts and icons for the app bundle: Xcode copies build/bundle/miga (see iosApp). */
 val convertResources = tasks.register<ConvertResources>("convertResources") {
     resources = androidMain.resolve("res")
@@ -187,14 +225,15 @@ kotlin {
     sourceSets {
         commonMain {
             kotlin.srcDir(copyAppSources)
+            kotlin.srcDir(copyIcons)
             kotlin.srcDir(convertResources.flatMap { it.code })
             dependencies {
                 implementation("org.jetbrains.compose.ui:ui:1.13.0")
                 implementation("org.jetbrains.compose.foundation:foundation:1.13.0")
                 implementation("org.jetbrains.compose.material3:material3:1.13.0")
                 implementation("org.jetbrains.compose.components:components-resources:1.13.0")
-                // The last version published: the icons no longer change.
-                implementation("org.jetbrains.compose.material:material-icons-extended:1.7.3")
+                // The last version published. The rest of the icons come from copyIcons.
+                implementation("org.jetbrains.compose.material:material-icons-core:1.7.3")
                 implementation("org.jetbrains.androidx.navigation:navigation-compose:2.10.0")
                 implementation("org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.11.0")
                 implementation("androidx.annotation:annotation:1.10.0")
@@ -213,5 +252,6 @@ room {
 }
 
 dependencies {
+    iconSources("org.jetbrains.compose.material:material-icons-extended:1.7.3:sources@jar")
     listOf("kspIosArm64", "kspIosSimulatorArm64").forEach { add(it, libs.room.compiler) }
 }

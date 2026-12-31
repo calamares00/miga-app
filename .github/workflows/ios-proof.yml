@@ -42,6 +42,17 @@ jobs:
           ./gradlew -p ios :shared:convertResources
           ios/fetch-packs.sh
 
+      - name: Compile and link Kotlin
+        timeout-minutes: 30
+        run: ./gradlew -p ios :shared:linkDebugFrameworkIosSimulatorArm64 --console=plain
+
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project ios/iosApp/Miga.xcodeproj -scheme Miga \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/derived" CODE_SIGNING_ALLOWED=NO \
+            | tee "$RUNNER_TEMP/build.log" | grep -E "error|warning: |BUILD|TEST BUILD|^e: |FAILED" || { tail -80 "$RUNNER_TEMP/build.log"; exit 1; }
+
       - name: Start a simulator
         run: |
           set -euo pipefail
@@ -53,13 +64,6 @@ jobs:
           print(best[-1]["udid"])')
           echo "SIMULATOR=$id" >> "$GITHUB_ENV"
           xcrun simctl boot "$id"
-
-      - name: Build
-        run: |
-          set -o pipefail
-          xcodebuild build-for-testing -project ios/iosApp/Miga.xcodeproj -scheme Miga \
-            -destination "id=$SIMULATOR" -derivedDataPath "$RUNNER_TEMP/derived" CODE_SIGNING_ALLOWED=NO \
-            | tee "$RUNNER_TEMP/build.log" | grep -E "error|warning: |BUILD|TEST BUILD|^e: |FAILED" || { tail -80 "$RUNNER_TEMP/build.log"; exit 1; }
 
       - name: Walk through the app
         run: |
