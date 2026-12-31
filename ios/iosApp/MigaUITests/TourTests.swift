@@ -38,6 +38,7 @@ final class TourTests: XCTestCase {
     func testFavouriteSurvivesARestart() {
         let book = element("Cocina del mundo: México")
         XCTAssertTrue(book.waitForExistence(timeout: 60))
+        pause(3) // As in the tour: a tap right after starting can get lost on a busy Mac.
         book.tap()
         let hearts = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Favorita"))
         XCTAssertTrue(hearts.firstMatch.waitForExistence(timeout: 20), "No favourite button")
@@ -47,6 +48,7 @@ final class TourTests: XCTestCase {
         app.terminate()
         app.launch()
         XCTAssertTrue(book.waitForExistence(timeout: 60))
+        pause(3)
         book.tap()
         XCTAssertTrue(hearts.firstMatch.waitForExistence(timeout: 20))
         pause(2)
