@@ -1,9 +1,9 @@
 package org.calamares.miga.data.model
 
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import org.calamares.miga.data.model.ShoppingMerge.Decision
 import org.calamares.miga.data.model.ShoppingMerge.Row
-import org.junit.Assert.assertEquals
-import org.junit.Test
 
 class ShoppingMergeTest {
 

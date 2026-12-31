@@ -1,0 +1,106 @@
+name: iPhone proof
+
+# Opens the iPhone proof (ios/) in a simulator and keeps screenshots and a video. Publishes nothing.
+on:
+  push:
+    branches-ignore:
+      - main
+    paths:
+      - "ios/**"
+      - "shared/**"
+      - ".github/workflows/ios-proof.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-proof-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    name: Simulator
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Tests of the shared code
+        run: ./gradlew -Pmiga.ios=true :shared:iosSimulatorArm64Test --console=plain
+
+      - name: Texts, icons and recipe packs
+        run: |
+          ./gradlew -p ios :shared:convertResources
+          ios/fetch-packs.sh
+
+      - name: Compile and link Kotlin
+        timeout-minutes: 30
+        run: ./gradlew -p ios :shared:linkDebugFrameworkIosSimulatorArm64 --console=plain
+
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project ios/iosApp/Miga.xcodeproj -scheme Miga \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/derived" CODE_SIGNING_ALLOWED=NO \
+            | tee "$RUNNER_TEMP/build.log" | grep -E "error|warning: |BUILD|TEST BUILD|^e: |FAILED" || { tail -80 "$RUNNER_TEMP/build.log"; exit 1; }
+
+      - name: Start a simulator
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          id=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          found = [d for runtime, devices in json.load(sys.stdin)["devices"].items() if "iOS" in runtime for d in devices]
+          best = [d for d in found if d["name"] == "iPhone 17"] or [d for d in found if d["name"].startswith("iPhone")]
+          print(best[-1]["udid"])')
+          echo "SIMULATOR=$id" >> "$GITHUB_ENV"
+          xcrun simctl boot "$id"
+
+      - name: First start
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          xcrun simctl bootstatus "$SIMULATOR"
+          xcrun simctl install "$SIMULATOR" "$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator/Miga.app"
+          # Kotlin prints here the exception that closes the app, which the crash report leaves out.
+          xcrun simctl launch --console "$SIMULATOR" org.calamares.miga -AppleLanguages "(es)" -AppleLocale es_ES > "$RUNNER_TEMP/out/console.txt" 2>&1 &
+          sleep 40
+          xcrun simctl io "$SIMULATOR" screenshot "$RUNNER_TEMP/out/first-start.png"
+          tail -60 "$RUNNER_TEMP/out/console.txt"
+          xcrun simctl terminate "$SIMULATOR" org.calamares.miga || { echo "The app closed by itself"; exit 1; }
+
+      - name: Walk through the app
+        run: |
+          set -o pipefail
+          xcrun simctl status_bar "$SIMULATOR" override --time "9:41" --batteryState charged --batteryLevel 100 || true
+          xcrun simctl io "$SIMULATOR" recordVideo --codec h264 "$RUNNER_TEMP/out/tour.mp4" &
+          video=$!
+          status=0
+          xcodebuild test-without-building -project ios/iosApp/Miga.xcodeproj -scheme Miga \
+            -destination "id=$SIMULATOR" -derivedDataPath "$RUNNER_TEMP/derived" \
+            -resultBundlePath "$RUNNER_TEMP/result.xcresult" | tail -60 || status=$?
+          kill -INT "$video"; wait "$video" || true
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/result.xcresult" --output-path "$RUNNER_TEMP/out/screens" || true
+          cp "$HOME"/Library/Logs/DiagnosticReports/Miga* "$RUNNER_TEMP/out/" 2>/dev/null || true
+          exit "$status"
+
+      - name: Keep the screenshots and the video
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-proof
+          path: ${{ runner.temp }}/out
+          if-no-files-found: ignore
+          retention-days: 14

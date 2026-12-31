@@ -80,7 +80,7 @@ jobs:
           echo "Changed files:"; echo "$files" | sed 's/^/  /'
 
           app=false; workflow=false
-          if echo "$files" | grep -qE '^(app/|gradle/|build\.gradle\.kts$|settings\.gradle\.kts$|gradle\.properties$|gradlew)'; then app=true; fi
+          if echo "$files" | grep -qE '^(app/|shared/|gradle/|build\.gradle\.kts$|settings\.gradle\.kts$|gradle\.properties$|gradlew)'; then app=true; fi
           if echo "$files" | grep -qE '^\.github/'; then workflow=true; fi
 
           now=$(code_of HEAD)
@@ -169,7 +169,7 @@ jobs:
           restore-keys: robolectric-
 
       - name: Unit tests
-        run: ./gradlew :app:testPlayDebugUnitTest :app:compileFdroidDebugUnitTestKotlin --stacktrace
+        run: ./gradlew :shared:testAndroidHostTest :app:testPlayDebugUnitTest :app:compileFdroidDebugUnitTestKotlin --stacktrace
 
       # Every database version needs its Room schema (app/schemas) committed, or migrations to
       # later versions cannot be tested. The build exports it; a new or changed one fails here and
@@ -202,9 +202,36 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: miga-unit-test-report-${{ steps.ref.outputs.safe_ref }}-${{ steps.ref.outputs.short_sha }}
-          path: app/build/reports/tests/testPlayDebugUnitTest
+          path: |
+            app/build/reports/tests/testPlayDebugUnitTest
+            shared/build/reports/tests
           if-no-files-found: ignore
           retention-days: 14
+
+  # The shared code has to compile for iPhone too, or it is not shared: Android alone would accept
+  # a Java class in it. Needs no Mac (running it does, see ios-proof.yml). It publishes nothing,
+  # so publish does not wait for it.
+  shared-ios:
+    name: Shared code for iPhone
+    needs: changes
+    if: github.event_name != 'pull_request' && needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Compile
+        run: |
+          chmod +x gradlew
+          ./gradlew -Pmiga.ios=true :shared:compileKotlinIosArm64 :shared:compileTestKotlinIosSimulatorArm64 --stacktrace
 
   # Compiles (and, depending on the branch, packages) the app. The mode decides what is built:
   # release: direct push to main (usually after merging a PR) -> full signed build.

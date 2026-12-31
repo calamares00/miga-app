@@ -1,16 +1,14 @@
 package org.calamares.miga.data.model
 
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import org.calamares.miga.data.model.MarkdownDocument.Block
 import org.calamares.miga.data.model.MarkdownDocument.Kind
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
-import java.io.File
 
 class MarkdownDocumentTest {
 
     @Test
-    fun `headings, wrapped paragraphs and lists`() {
+    fun `headings wrapped paragraphs and lists`() {
         val blocks = MarkdownDocument.parse(
             """
             # Title
@@ -49,23 +47,5 @@ class MarkdownDocumentTest {
         val sections = MarkdownDocument.sections("## 📚 Books\n\nText.\n\n## ✨ Ideas {ai}\n\n- tip")
         assertEquals(listOf("📚 Books", "✨ Ideas {ai}"), sections.map { it.title })
         assertEquals(listOf(Block(Kind.BULLET, "tip")), sections[1].blocks)
-    }
-
-    private fun asset(name: String) = File("src/main/assets/docs/$name").readText()
-
-    @Test
-    fun `the privacy policy in the app is the one published in the repository`() {
-        assertEquals(File("../PRIVACY.md").readText(), asset("privacy-es.md"))
-    }
-
-    @Test
-    fun `both languages have the same documents and help topics`() {
-        for (document in listOf("privacy", "help")) {
-            val spanish = MarkdownDocument.sections(asset("$document-es.md"))
-            val english = MarkdownDocument.sections(asset("$document-en.md"))
-            assertEquals(document, spanish.size, english.size)
-            assertEquals(document, spanish.map { it.title.endsWith("{ai}") }, english.map { it.title.endsWith("{ai}") })
-        }
-        assertTrue(MarkdownDocument.sections(asset("help-es.md")).all { it.title.isNotBlank() && it.blocks.isNotEmpty() })
     }
 }

@@ -160,6 +160,8 @@ room {
 }
 
 dependencies {
+    implementation(project(":shared"))
+
     "playImplementation"(libs.play.app.update.ktx)
     "playImplementation"(libs.play.review.ktx)
     implementation(libs.core.ktx)
