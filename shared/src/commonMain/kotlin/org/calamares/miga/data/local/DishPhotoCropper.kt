@@ -1,9 +1,5 @@
 package org.calamares.miga.data.local
 
-import androidx.core.graphics.scale
-import android.content.Context
-import android.graphics.Bitmap
-import android.net.Uri
 import org.calamares.miga.data.vision.DishPhotoDto
 import kotlin.math.abs
 import kotlin.math.max
@@ -24,7 +20,7 @@ private const val INSET_FRACTION = 0.015f
 /** Margin added around the AI box before looking for the photo, as a fraction of the image. */
 private const val EXPAND_FRACTION = 0.05f
 /** Side, in analysis pixels, of the cells classified as photo or page. */
-internal const val ANALYSIS_CELL = 4
+const val ANALYSIS_CELL = 4
 /** Page pixels are neutral (low chroma) and light, within a tolerance of the page luminance. */
 private const val PAPER_MAX_CHROMA = 32
 private const val PAPER_MIN_LUMINANCE = 110
@@ -41,7 +37,7 @@ private const val CANDIDATE_MARGIN_OF_BOX = 0.35f
 private const val CANDIDATE_MIN_MARGIN = 0.06f
 
 /** Normalised (0..1) box on image number [image]. */
-internal data class NormalizedBox(
+data class NormalizedBox(
     val image: Int,
     val top: Float,
     val left: Float,
@@ -62,18 +58,18 @@ internal data class NormalizedBox(
 object DishPhotoCropper {
 
     /** Returns the uris ("file://...") of the saved photos, in the order given by the AI. */
-    fun extract(context: Context, sources: List<Uri>, dishPhotos: List<DishPhotoDto>): List<String> =
-        extractBoxes(context, sources, validDishBoxes(dishPhotos, sources.size))
+    fun extract(sources: List<String>, dishPhotos: List<DishPhotoDto>): List<String> =
+        extractBoxes(sources, validDishBoxes(dishPhotos, sources.size))
 
     /**
      * The area around each of [boxes], with a margin, as a small JPEG to show to the AI so it can
      * confirm that it is a photo of the dish and frame it exactly (see DishPhotoFinder). A box
      * whose image cannot be read has no entry.
      */
-    internal fun candidateCrops(context: Context, sources: List<Uri>, boxes: List<NormalizedBox>): List<CandidateCrop> {
+    fun candidateCrops(sources: List<String>, boxes: List<NormalizedBox>): List<CandidateCrop> {
         val crops = mutableMapOf<NormalizedBox, CandidateCrop>()
         boxes.groupBy { it.image }.forEach { (imageIndex, imageBoxes) ->
-            val source = PhotoStorage.loadUprightSampled(context, sources[imageIndex], CANDIDATE_SOURCE_DIMENSION) ?: return@forEach
+            val source = PhotoStorage.openNear(sources[imageIndex], CANDIDATE_SOURCE_DIMENSION) ?: return@forEach
             imageBoxes.forEach { box ->
                 val region = candidateRegion(box)
                 runCatching {
@@ -81,7 +77,7 @@ object DishPhotoCropper {
                     val y = (region.top * source.height).roundToInt().coerceIn(0, source.height - 1)
                     val w = (region.width * source.width).roundToInt().coerceIn(1, source.width - x)
                     val h = (region.height * source.height).roundToInt().coerceIn(1, source.height - y)
-                    PhotoStorage.jpegBytes(Bitmap.createBitmap(source, x, y, w, h), CANDIDATE_DIMENSION)
+                    PhotoStorage.jpegToSend(source.cropped(x, y, w, h), CANDIDATE_DIMENSION)
                 }.getOrNull()?.let { jpeg -> crops[box] = CandidateCrop(box, region, jpeg) }
             }
         }
@@ -89,24 +85,24 @@ object DishPhotoCropper {
     }
 
     /** Crops [boxes] out of [sources], cleans them and returns the uris of the saved photos, in order. */
-    internal fun extractBoxes(context: Context, sources: List<Uri>, boxes: List<NormalizedBox>): List<String> {
+    fun extractBoxes(sources: List<String>, boxes: List<NormalizedBox>): List<String> {
         if (boxes.isEmpty()) return emptyList()
         // One source image is decoded at a time and dropped before the next, since every decoded
         // image can take tens of megabytes.
         val saved = mutableMapOf<NormalizedBox, String>()
         boxes.groupBy { it.image }.forEach { (imageIndex, imageBoxes) ->
-            val source = PhotoStorage.loadUprightSampled(context, sources[imageIndex], MAX_SOURCE_DIMENSION) ?: return@forEach
+            val source = PhotoStorage.openNear(sources[imageIndex], MAX_SOURCE_DIMENSION) ?: return@forEach
             imageBoxes.forEach { box ->
                 runCatching { cleanCrop(source, box) }.getOrNull()
-                    ?.let { cleaned -> PhotoStorage.rotateBitmap(cleaned, box.rotation.toFloat()) }
-                    ?.let { upright -> runCatching { PhotoStorage.saveNormalized(context, upright) }.getOrNull() }
+                    ?.let { cleaned -> cleaned.turned(box.rotation) }
+                    ?.let { upright -> PhotoStorage.save(upright) }
                     ?.let { uri -> saved[box] = uri }
             }
         }
         return boxes.mapNotNull { saved[it] }
     }
 
-    private fun cleanCrop(source: Bitmap, box: NormalizedBox): Bitmap? {
+    private fun cleanCrop(source: PhotoBitmap, box: NormalizedBox): PhotoBitmap? {
         val w = source.width
         val h = source.height
         // The analysed region is the AI box plus a margin: its edges are often a little off, either
@@ -117,14 +113,13 @@ object DishPhotoCropper {
         val ry = (box.top * h - marginY).roundToInt().coerceIn(0, h - 1)
         val rw = ((box.right * w + marginX).roundToInt() - rx).coerceIn(1, w - rx)
         val rh = ((box.bottom * h + marginY).roundToInt() - ry).coerceIn(1, h - ry)
-        val region = Bitmap.createBitmap(source, rx, ry, rw, rh)
+        val region = source.cropped(rx, ry, rw, rh)
 
         val scale = min(1f, ANALYSIS_DIMENSION.toFloat() / max(rw, rh))
         val aw = (rw * scale).roundToInt().coerceAtLeast(1)
         val ah = (rh * scale).roundToInt().coerceAtLeast(1)
-        val small = if (scale < 1f) region.scale(aw, ah) else region
-        val pixels = IntArray(aw * ah)
-        small.getPixels(pixels, 0, aw, 0, 0, aw, ah)
+        val small = if (scale < 1f) region.scaled(aw, ah) else region
+        val pixels = small.pixels()
 
         val hintLeft = ((box.left * w - rx) * scale).roundToInt().coerceIn(0, aw - 1)
         val hintTop = ((box.top * h - ry) * scale).roundToInt().coerceIn(0, ah - 1)
@@ -144,21 +139,20 @@ object DishPhotoCropper {
         val y = (ry + photo.top / scale).roundToInt().coerceIn(0, h - 1)
         val cw = ((rx + photo.right / scale).roundToInt() - x).coerceIn(1, w - x)
         val ch = ((ry + photo.bottom / scale).roundToInt() - y).coerceIn(1, h - y)
-        val crop = Bitmap.createBitmap(source, x, y, cw, ch)
+        val crop = source.cropped(x, y, cw, ch)
         return trimAndFrame(crop)
     }
 
     /** Removes uniform borders left on [crop] and center-crops it when it is too elongated. */
-    private fun trimAndFrame(crop: Bitmap): Bitmap? {
+    private fun trimAndFrame(crop: PhotoBitmap): PhotoBitmap? {
         val cw = crop.width
         val ch = crop.height
         // Uniform borders (white margin, frame, flat shadow) are detected on a thumbnail.
         val scale = min(1f, ANALYSIS_DIMENSION.toFloat() / max(cw, ch))
         val aw = (cw * scale).roundToInt().coerceAtLeast(1)
         val ah = (ch * scale).roundToInt().coerceAtLeast(1)
-        val small = if (scale < 1f) crop.scale(aw, ah) else crop
-        val pixels = IntArray(aw * ah)
-        small.getPixels(pixels, 0, aw, 0, 0, aw, ah)
+        val small = if (scale < 1f) crop.scaled(aw, ah) else crop
+        val pixels = small.pixels()
         val luminance = IntArray(pixels.size) { i -> luminanceOf(pixels[i]) }
         val trim = uniformEdgeTrim(luminance, aw, ah)
         var tx = (trim[1] / scale).roundToInt()
@@ -177,18 +171,18 @@ object DishPhotoCropper {
             ty += (th - newH) / 2; th = newH
         }
         if (tw < MIN_RESULT_SIDE || th < MIN_RESULT_SIDE) return null
-        return Bitmap.createBitmap(crop, tx.coerceIn(0, cw - 1), ty.coerceIn(0, ch - 1), tw.coerceAtMost(cw - tx), th.coerceAtMost(ch - ty))
+        return crop.cropped(tx.coerceIn(0, cw - 1), ty.coerceIn(0, ch - 1), tw.coerceAtMost(cw - tx), th.coerceAtMost(ch - ty))
     }
 }
 
 /** A candidate dish photo cut out with a margin: [box] as located, [region] the area actually sent as [jpeg]. */
-internal class CandidateCrop(val box: NormalizedBox, val region: NormalizedBox, val jpeg: ByteArray)
+class CandidateCrop(val box: NormalizedBox, val region: NormalizedBox, val jpeg: ByteArray)
 
 /**
  * [box] grown by a margin on every side (clamped to the image), so a box that is a little off
  * still shows the whole photo and what surrounds it.
  */
-internal fun candidateRegion(box: NormalizedBox): NormalizedBox {
+fun candidateRegion(box: NormalizedBox): NormalizedBox {
     val dx = max(box.width * CANDIDATE_MARGIN_OF_BOX, CANDIDATE_MIN_MARGIN)
     val dy = max(box.height * CANDIDATE_MARGIN_OF_BOX, CANDIDATE_MIN_MARGIN)
     return NormalizedBox(
@@ -205,7 +199,7 @@ internal fun candidateRegion(box: NormalizedBox): NormalizedBox {
  * A box given inside [region] (as `[ymin, xmin, ymax, xmax]` from 0 to 1000 of that region) in
  * coordinates of the whole image; null when it is not a usable box.
  */
-internal fun boxWithinRegion(region: NormalizedBox, inner: List<Int>, rotation: Int): NormalizedBox? {
+fun boxWithinRegion(region: NormalizedBox, inner: List<Int>, rotation: Int): NormalizedBox? {
     if (inner.size != 4) return null
     val (y1, x1, y2, x2) = inner.map { it.coerceIn(0, 1000) / 1000f }
     val top = region.top + min(y1, y2) * region.height
@@ -217,7 +211,7 @@ internal fun boxWithinRegion(region: NormalizedBox, inner: List<Int>, rotation: 
 }
 
 /** Rectangle in pixels; [right] and [bottom] are exclusive. */
-internal data class PixelRect(val left: Int, val top: Int, val right: Int, val bottom: Int) {
+data class PixelRect(val left: Int, val top: Int, val right: Int, val bottom: Int) {
     val width get() = right - left
     val height get() = bottom - top
     val area get() = width * height
@@ -250,7 +244,7 @@ internal data class PixelRect(val left: Int, val top: Int, val right: Int, val b
  * returned. Returns null when there is no page around the hint (the whole image is a photo) or no
  * group overlaps the hint enough, so the caller falls back to the AI box.
  */
-internal fun refinePhotoRect(argb: IntArray, w: Int, h: Int, hint: PixelRect, cell: Int = ANALYSIS_CELL): PixelRect? {
+fun refinePhotoRect(argb: IntArray, w: Int, h: Int, hint: PixelRect, cell: Int = ANALYSIS_CELL): PixelRect? {
     val paperLuminance = estimatePaperLuminance(argb, w, h, hint) ?: return null
     val cols = (w + cell - 1) / cell
     val rows = (h + cell - 1) / cell
@@ -312,7 +306,7 @@ internal fun refinePhotoRect(argb: IntArray, w: Int, h: Int, hint: PixelRect, ce
  * A refined rectangle is trusted when it is mostly inside the AI box and not a sliver of it;
  * otherwise the AI box is used as is.
  */
-internal fun isPlausibleRefinement(refined: PixelRect, hint: PixelRect): Boolean =
+fun isPlausibleRefinement(refined: PixelRect, hint: PixelRect): Boolean =
     refined.width >= hint.width / 4 && refined.height >= hint.height / 4 &&
         refined.area * 100 >= hint.area * 15 &&
         refined.intersectionArea(hint) * 10 >= refined.area * 6
@@ -379,7 +373,7 @@ private fun fillHoles(cells: BooleanArray, cols: Int, rows: Int) {
 }
 
 /** Largest axis-aligned rectangle made only of true cells, in cell units; null when none. */
-internal fun largestRectangle(cells: BooleanArray, cols: Int, rows: Int): PixelRect? {
+fun largestRectangle(cells: BooleanArray, cols: Int, rows: Int): PixelRect? {
     val heights = IntArray(cols)
     var best: PixelRect? = null
     var bestArea = 0
@@ -423,7 +417,7 @@ private fun chromaOf(c: Int): Int {
  * Validates and normalises the boxes returned by the AI: drops invalid indexes or coordinates, tiny
  * boxes and duplicates (heavy overlap on the same image), and keeps at most [MAX_DISH_PHOTOS].
  */
-internal fun validDishBoxes(dishPhotos: List<DishPhotoDto>, imageCount: Int): List<NormalizedBox> {
+fun validDishBoxes(dishPhotos: List<DishPhotoDto>, imageCount: Int): List<NormalizedBox> {
     val candidates = dishPhotos.mapNotNull { dto ->
         if (dto.image !in 0 until imageCount || dto.box.size != 4) return@mapNotNull null
         val (ymin, xmin, ymax, xmax) = dto.box.map { it.coerceIn(0, 1000) / 1000f }
@@ -440,12 +434,12 @@ internal fun validDishBoxes(dishPhotos: List<DishPhotoDto>, imageCount: Int): Li
 }
 
 /** Rounds [degrees] to the nearest quarter turn in 0..270; anything else the AI sends becomes 0. */
-internal fun normalizeRotation(degrees: Int): Int {
+fun normalizeRotation(degrees: Int): Int {
     if (degrees < -360 || degrees > 720) return 0
-    return Math.floorMod(Math.round(degrees / 90f) * 90, 360)
+    return ((degrees / 90f).roundToInt() * 90).mod(360)
 }
 
-internal fun intersectionOverUnion(a: NormalizedBox, b: NormalizedBox): Float {
+fun intersectionOverUnion(a: NormalizedBox, b: NormalizedBox): Float {
     val iw = (min(a.right, b.right) - max(a.left, b.left)).coerceAtLeast(0f)
     val ih = (min(a.bottom, b.bottom) - max(a.top, b.top)).coerceAtLeast(0f)
     val intersection = iw * ih
@@ -458,7 +452,7 @@ internal fun intersectionOverUnion(a: NormalizedBox, b: NormalizedBox): Float {
  * background) on each edge of a [w]x[h] image given as 0..255 luminances, up to [maxFraction] per
  * side. Returns `[top, left, bottom, right]`.
  */
-internal fun uniformEdgeTrim(luminance: IntArray, w: Int, h: Int, maxFraction: Float = 0.15f, maxStdDev: Double = 12.0): IntArray {
+fun uniformEdgeTrim(luminance: IntArray, w: Int, h: Int, maxFraction: Float = 0.15f, maxStdDev: Double = 12.0): IntArray {
     fun stdDev(values: IntArray): Double {
         if (values.isEmpty()) return 0.0
         val mean = values.average()

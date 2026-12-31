@@ -1,7 +1,5 @@
 package org.calamares.miga.ui.bulkimport
 
-import androidx.core.net.toUri
-import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -86,41 +84,41 @@ class BulkImportViewModel(
     private var known = KnownLabels.NONE
 
     /** Sorts the photos into recipes and imports them one at a time. Call it once, from the screen. */
-    fun start(context: Context) {
+    fun start() {
         if (started) return
         started = true
-        sortAndImport(context.applicationContext)
+        sortAndImport()
     }
 
     /** Tries again to sort the photos into recipes after that failed. */
-    fun retryGrouping(context: Context) {
-        if (_phase.value is BulkImportPhase.GroupingFailed) sortAndImport(context.applicationContext)
+    fun retryGrouping() {
+        if (_phase.value is BulkImportPhase.GroupingFailed) sortAndImport()
     }
 
     /** Skips the sorting after it failed: every photo is imported as a recipe of its own. */
-    fun importOnePerPhoto(context: Context) {
+    fun importOnePerPhoto() {
         if (_phase.value !is BulkImportPhase.GroupingFailed) return
-        viewModelScope.launch { importGroups(context.applicationContext, photoUris.indices.map { listOf(it) }) }
+        viewModelScope.launch { importGroups(photoUris.indices.map { listOf(it) }) }
     }
 
-    private fun sortAndImport(context: Context) {
+    private fun sortAndImport() {
         viewModelScope.launch {
             _phase.value = BulkImportPhase.Grouping
             if (settingsRepository.aiCandidates().isEmpty()) {
                 _phase.value = BulkImportPhase.GroupingFailed(L10n.str(R.string.ai_no_provider))
                 return@launch
             }
-            when (val grouping = groupPhotos(context)) {
+            when (val grouping = groupPhotos()) {
                 is ImageGroupingResult.Error -> _phase.value = BulkImportPhase.GroupingFailed(grouping.reason)
                 is ImageGroupingResult.Success ->
                     if (grouping.groups.size == 1) _singleRecipe.value = grouping.groups.single().map { photoUris[it] }
-                    else importGroups(context, grouping.groups)
+                    else importGroups(grouping.groups)
             }
         }
     }
 
     /** Asks the AI which photos belong to the same recipe; a single photo needs no question. */
-    private suspend fun groupPhotos(context: Context): ImageGroupingResult {
+    private suspend fun groupPhotos(): ImageGroupingResult {
         if (photoUris.size == 1) return ImageGroupingResult.Success(listOf(listOf(0)))
         return AiKeepAlive.hold(L10n.str(R.string.ai_task_bulk_import)) {
             val progress = AiProgressReporter { current ->
@@ -132,7 +130,7 @@ class BulkImportViewModel(
                 // A photo that cannot be read is left out of the question and becomes a recipe of
                 // its own, where its row says so.
                 val readable = photoUris.indices.mapNotNull { index ->
-                    PhotoStorage.readResizedJpegBytes(context, photoUris[index].toUri(), GROUPING_DIMENSION)?.let { index to AiImage(it, "image/jpeg") }
+                    PhotoStorage.jpegToSend(photoUris[index], GROUPING_DIMENSION)?.let { index to AiImage(it, "image/jpeg") }
                 }
                 if (readable.isEmpty()) return@hold ImageGroupingResult.Error(L10n.str(R.string.couldnt_read_photos))
                 progress.step(L10n.str(R.string.ai_step_sorting_photos))
@@ -157,7 +155,7 @@ class BulkImportViewModel(
         }
     }
 
-    private suspend fun importGroups(context: Context, groups: List<List<Int>>) {
+    private suspend fun importGroups(groups: List<List<Int>>) {
         _rows.value = groups.map { group -> BulkImportRow(group.map { photoUris[it] }, BulkImportRowState.Pending) }
         _phase.value = BulkImportPhase.Importing
         known = KnownLabels(
@@ -169,7 +167,7 @@ class BulkImportViewModel(
         AiKeepAlive.hold(L10n.str(R.string.ai_task_bulk_import)) {
             groups.indices.forEach { index ->
                 progress(index + 1, groups.size)
-                processOne(context, index)
+                processOne(index)
             }
         }
         val imported = _rows.value.count { it.state is BulkImportRowState.Success }
@@ -177,33 +175,32 @@ class BulkImportViewModel(
     }
 
     /** Retries a single failed recipe without touching the other rows. */
-    fun retry(context: Context, index: Int) {
-        val appContext = context.applicationContext
+    fun retry(index: Int) {
         viewModelScope.launch {
-            AiKeepAlive.hold(L10n.str(R.string.ai_task_bulk_import)) { processOne(appContext, index) }
+            AiKeepAlive.hold(L10n.str(R.string.ai_task_bulk_import)) { processOne(index) }
         }
     }
 
-    private suspend fun processOne(context: Context, index: Int) = AiKeepAlive.hold {
+    private suspend fun processOne(index: Int) = AiKeepAlive.hold {
         val progress = AiProgressReporter { current ->
             _aiProgress.value = current
             status(current.detail ?: current.step)
         }
         try {
-            processOne(context, index, progress)
+            processOne(index, progress)
         } finally {
             _aiProgress.value = null
         }
     }
 
-    private suspend fun processOne(context: Context, index: Int, progress: AiProgressReporter) {
+    private suspend fun processOne(index: Int, progress: AiProgressReporter) {
         val row = _rows.value.getOrNull(index) ?: return
         updateRow(index) { it.copy(state = BulkImportRowState.Processing) }
         progress.step(L10n.plural(R.plurals.ai_step_preparing_photos_n, row.photoUris.size))
         // Pages that cannot be read are skipped; the uri of each image sent is kept because the
         // AI's "dishPhotos" indices refer to the images sent.
-        val readable = row.photoUris.map { it.toUri() }.mapNotNull { uri ->
-            PhotoStorage.readResizedJpegBytes(context, uri)?.let { uri to AiImage(it, "image/jpeg") }
+        val readable = row.photoUris.mapNotNull { uri ->
+            PhotoStorage.jpegToSend(uri)?.let { uri to AiImage(it, "image/jpeg") }
         }
         if (readable.isEmpty()) {
             updateRow(index) { it.copy(state = BulkImportRowState.Failed(L10n.str(R.string.couldnt_read_photo))) }
@@ -226,7 +223,7 @@ class BulkImportViewModel(
                 val recipes = (if (result.together) listOf(result.recipes.mergedIntoOne()) else result.recipes).map { it.matchedTo(known) }
                 val created = mutableListOf<String>()
                 val saved = recipes.map { recipe ->
-                    val dishPhotoUris = settingsRepository.findDishPhotos(context, sources, recipe, progress)
+                    val dishPhotoUris = settingsRepository.findDishPhotos(sources, recipe, progress)
                     progress.step(L10n.str(R.string.ai_step_saving_recipe))
                     val draft = recipe.toRecipeDraft(bookId)
                         .copy(photos = dishPhotoUris.mapIndexed { i, photoUri -> RecipePhoto(photoUri, isCover = i == 0) })

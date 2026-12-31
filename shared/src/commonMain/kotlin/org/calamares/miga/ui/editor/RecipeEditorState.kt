@@ -5,8 +5,6 @@ import org.calamares.miga.data.model.RecipeTip
 import org.calamares.miga.data.model.StepGroup
 import org.calamares.miga.data.model.IngredientGroup
 import org.calamares.miga.data.vision.FoundTipDto
-import android.content.Context
-import android.net.Uri
 import org.calamares.miga.data.model.Difficulty
 import org.calamares.miga.data.vision.RecipeVisionResultDto
 
@@ -44,16 +42,15 @@ sealed interface VisionState {
 data class DetectedRecipes(
     val recipes: List<RecipeVisionResultDto>,
     val together: Boolean,
-    val sourceUris: List<Uri>,
-    val appContext: Context
+    val sourceUris: List<String>
 )
 
-internal data class IngredientRowSnapshot(val name: String, val quantity: String, val unit: String)
-internal data class IngredientGroupSnapshot(val name: String?, val ingredients: List<IngredientRowSnapshot>)
-internal data class StepGroupSnapshot(val name: String?, val steps: List<String>)
-internal data class PhotoSnapshot(val uri: String, val isCover: Boolean)
+data class IngredientRowSnapshot(val name: String, val quantity: String, val unit: String)
+data class IngredientGroupSnapshot(val name: String?, val ingredients: List<IngredientRowSnapshot>)
+data class StepGroupSnapshot(val name: String?, val steps: List<String>)
+data class PhotoSnapshot(val uri: String, val isCover: Boolean)
 
-internal data class EditorSnapshot(
+data class EditorSnapshot(
     val name: String,
     val categoryName: String?,
     val difficulty: Difficulty,

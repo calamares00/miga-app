@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.bulkimport
 
+import org.calamares.miga.ui.common.BackPress
 import org.calamares.miga.ui.components.AdaptiveScaffold
 import org.calamares.miga.ui.components.AiProgressView
 import org.calamares.miga.data.ai.AiProgress
@@ -7,7 +8,6 @@ import org.calamares.miga.ui.components.ErrorMessage
 import org.calamares.miga.L10n
 import org.calamares.miga.R
 import org.calamares.miga.ui.components.AiContentNotice
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,7 +44,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
@@ -58,7 +57,6 @@ fun BulkImportScreen(
     /** Every photo turned out to be the same recipe: it is reviewed in the editor instead. */
     onSingleRecipe: (List<String>) -> Unit
 ) {
-    val context = LocalContext.current
     val rows by viewModel.rows.collectAsStateWithLifecycle()
     val phase by viewModel.phase.collectAsStateWithLifecycle()
     val singleRecipe by viewModel.singleRecipe.collectAsStateWithLifecycle()
@@ -67,9 +65,9 @@ fun BulkImportScreen(
         rows.any { it.state is BulkImportRowState.Pending || it.state is BulkImportRowState.Processing }
     var showExitConfirm by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) { viewModel.start(context) }
+    LaunchedEffect(Unit) { viewModel.start() }
     LaunchedEffect(singleRecipe) { singleRecipe?.let(onSingleRecipe) }
-    BackHandler(enabled = isProcessing) { showExitConfirm = true }
+    BackPress(enabled = isProcessing) { showExitConfirm = true }
 
     AdaptiveScaffold(
         topBar = {
@@ -94,8 +92,8 @@ fun BulkImportScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(L10n.str(R.string.sorting_photos_failed), style = MaterialTheme.typography.titleMedium)
-                ErrorMessage(current.reason, onRetry = { viewModel.retryGrouping(context) })
-                OutlinedButton(onClick = { viewModel.importOnePerPhoto(context) }) { Text(L10n.str(R.string.one_recipe_per_photo)) }
+                ErrorMessage(current.reason, onRetry = { viewModel.retryGrouping() })
+                OutlinedButton(onClick = { viewModel.importOnePerPhoto() }) { Text(L10n.str(R.string.one_recipe_per_photo)) }
             }
             BulkImportPhase.Importing -> LazyColumn(modifier = Modifier.fillMaxSize().padding(padding)) {
             item {
@@ -110,7 +108,7 @@ fun BulkImportScreen(
                     row = row,
                     progress = progress,
                     onClick = { (row.state as? BulkImportRowState.Success)?.let { onOpenRecipe(it.recipeId) } },
-                    onRetry = { viewModel.retry(context, rows.indexOf(row)) }
+                    onRetry = { viewModel.retry(rows.indexOf(row)) }
                 )
             }
             }

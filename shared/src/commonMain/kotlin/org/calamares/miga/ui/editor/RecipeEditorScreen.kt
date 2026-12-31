@@ -1,10 +1,12 @@
 package org.calamares.miga.ui.editor
 
+import org.calamares.miga.ui.common.rememberPhotoPicker
+import org.calamares.miga.ui.common.BackPress
+import org.calamares.miga.ui.common.showNotice
 import org.calamares.miga.ui.common.copyText
 import org.calamares.miga.ui.favorites.LinkImports
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
-import androidx.core.net.toUri
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.Checkbox
@@ -23,7 +25,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import org.calamares.miga.ui.components.keepScrollInSheet
 import org.calamares.miga.data.model.ContentKind
-import org.calamares.miga.ui.components.rememberCameraCapture
+import org.calamares.miga.ui.common.rememberCamera
 import org.calamares.miga.ui.components.AdaptiveScaffold
 import org.calamares.miga.ui.components.AiProgressView
 import androidx.compose.foundation.layout.widthIn
@@ -40,11 +42,6 @@ import org.calamares.miga.data.support.ErrorDetail
 import org.calamares.miga.L10n
 import org.calamares.miga.R
 import org.calamares.miga.ui.components.AiContentNotice
-import android.net.Uri
-import android.widget.Toast
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -89,7 +86,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -110,7 +106,6 @@ fun RecipeEditorScreen(
     onSaved: (Long) -> Unit,
     onCancel: () -> Unit
 ) {
-    val context = LocalContext.current
     val availableCategories by viewModel.availableCategories.collectAsStateWithLifecycle()
     val availableTags by viewModel.availableTags.collectAsStateWithLifecycle()
     val availableUtensils by viewModel.availableUtensils.collectAsStateWithLifecycle()
@@ -122,31 +117,27 @@ fun RecipeEditorScreen(
     var visionErrorDismissed by remember { mutableStateOf(false) }
     var showVisionErrorDialog by remember { mutableStateOf(false) }
     var showPhotoSourceSheet by remember { mutableStateOf(false) }
-    var pendingEditUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingEditUri by remember { mutableStateOf<String?>(null) }
     var editingPhoto by remember { mutableStateOf<PhotoUi?>(null) }
     val photoSheetState = rememberBottomSheetState(SheetValue.Hidden)
     var showDiscardDialog by remember { mutableStateOf(false) }
     val attemptExit = { if (viewModel.hasUnsavedChanges()) showDiscardDialog = true else onCancel() }
 
-    BackHandler(onBack = attemptExit)
+    BackPress(onBack = attemptExit)
 
     LaunchedEffect(sourcePhotoUris) {
-        if (sourcePhotoUris.isNotEmpty()) viewModel.startVisionExtraction(context, sourcePhotoUris.map { it.toUri() })
+        if (sourcePhotoUris.isNotEmpty()) viewModel.startVisionExtraction(sourcePhotoUris)
     }
     LaunchedEffect(sourceDishName) {
         if (!sourceDishName.isNullOrBlank()) viewModel.startDishGeneration(sourceDishName, sourceDishDescription, sourceDishOrigin)
     }
     LaunchedEffect(sourceRecipeUrl) {
         // From Favourites the link is already read (LinkImports); after a restart it is read again.
-        if (!sourceRecipeUrl.isNullOrBlank()) viewModel.startUrlImport(context, sourceRecipeUrl, LinkImports.take(importId))
+        if (!sourceRecipeUrl.isNullOrBlank()) viewModel.startUrlImport(sourceRecipeUrl, LinkImports.take(importId))
     }
 
-    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) {
-            pendingEditUri = uri
-        }
-    }
-    val cameraCapture = rememberCameraCapture { path -> pendingEditUri = path.toUri() }
+    val photoPicker = rememberPhotoPicker { pendingEditUri = it }
+    val cameraCapture = rememberCamera { path -> pendingEditUri = path }
 
     val formScroll = rememberScrollState()
     val tabScope = rememberCoroutineScope()
@@ -419,7 +410,7 @@ fun RecipeEditorScreen(
             onOneEach = { selected ->
                 viewModel.importDetectedSeparately(selected) { count, created ->
                     val message = (listOf(L10n.plural(R.plurals.detected_saved_x, count)) + created).joinToString("\n")
-                    Toast.makeText(context, message, if (created.isEmpty()) Toast.LENGTH_SHORT else Toast.LENGTH_LONG).show()
+                    showNotice(message)
                     onCancel()
                 }
             },
@@ -457,7 +448,7 @@ fun RecipeEditorScreen(
             confirmButton = {
                 TextButton(enabled = chosen.isNotEmpty(), onClick = {
                     viewModel.saveExtraTips(chosen) { count ->
-                        Toast.makeText(context, L10n.str(R.string.extra_tips_saved, count), Toast.LENGTH_SHORT).show()
+                        showNotice(L10n.str(R.string.extra_tips_saved, count))
                     }
                 }) { Text(L10n.str(R.string.extra_tips_save)) }
             },
@@ -483,7 +474,7 @@ fun RecipeEditorScreen(
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.addFoundTip {
-                        Toast.makeText(context, L10n.str(R.string.tip_found_added), Toast.LENGTH_SHORT).show()
+                        showNotice(L10n.str(R.string.tip_found_added))
                         onCancel()
                     }
                 }) { Text(L10n.str(R.string.tip_found_add)) }
@@ -526,11 +517,11 @@ fun RecipeEditorScreen(
                     title = L10n.str(R.string.add_photo),
                     onCameraClick = {
                         showPhotoSourceSheet = false
-                        cameraCapture.launch()
+                        cameraCapture()
                     },
                     onGalleryClick = {
                         showPhotoSourceSheet = false
-                        photoPicker.launch("image/*")
+                        photoPicker()
                     }
                 )
             }
@@ -538,7 +529,7 @@ fun RecipeEditorScreen(
     }
 
     val editingExistingPhoto = editingPhoto
-    val editSourceUri = pendingEditUri ?: editingExistingPhoto?.let { it.uri.toUri() }
+    val editSourceUri = pendingEditUri ?: editingExistingPhoto?.uri
     if (editSourceUri != null) {
         PhotoEditorOverlay(
             sourceUri = editSourceUri,

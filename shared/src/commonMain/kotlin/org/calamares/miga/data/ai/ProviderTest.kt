@@ -1,9 +1,7 @@
 package org.calamares.miga.data.ai
 
-import androidx.core.graphics.createBitmap
-import android.graphics.Bitmap
-import android.graphics.Color
-import java.io.ByteArrayOutputStream
+import org.calamares.miga.data.local.photoOf
+import org.calamares.miga.nowMillis
 
 /**
  * Result of "Test connection" in Settings: whether the provider answered with this key and model,
@@ -28,7 +26,7 @@ object ProviderTest {
     /** Room for reasoning models, which spend tokens thinking before the answer. */
     private const val MAX_TOKENS = 512
 
-    suspend fun run(candidate: AiCandidate, checkImage: Boolean, now: () -> Long = System::currentTimeMillis): ProviderTestResult {
+    suspend fun run(candidate: AiCandidate, checkImage: Boolean, now: () -> Long = ::nowMillis): ProviderTestResult {
         val start = now()
         val text = candidate.complete(AiRequest("Reply with just the word OK.", MAX_TOKENS, expectJson = false))
         val millis = now() - start
@@ -44,12 +42,5 @@ object ProviderTest {
     }
 
     /** A small plain red picture: big enough for every API, nothing personal in it. */
-    private fun testImage(): ByteArray {
-        val bitmap = createBitmap(64, 64).apply { eraseColor(Color.RED) }
-        return ByteArrayOutputStream().use { out ->
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out)
-            bitmap.recycle()
-            out.toByteArray()
-        }
-    }
+    private fun testImage(): ByteArray = photoOf(IntArray(64 * 64) { 0xFFFF0000.toInt() }, 64, 64).jpeg(90)
 }

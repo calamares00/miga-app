@@ -65,7 +65,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.calamares.miga.data.voice.DictationResult
@@ -336,7 +335,6 @@ private fun QuickAddIngredient(onAdd: (String) -> Unit) {
 
 @Composable
 fun StepsEditor(viewModel: RecipeEditorViewModel) {
-    val context = LocalContext.current
     val speechAvailable = remember { SpeechDictation.isAvailable() }
     val dictationLanguage = org.calamares.miga.ui.components.rememberDictationLanguage()
     /**

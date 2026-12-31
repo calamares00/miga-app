@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -33,6 +34,26 @@ actual fun rememberFileSaver(onDone: (saved: Boolean) -> Unit): (uri: String, na
         source = uri
         launcher.launch(name to mimeType)
     }
+}
+
+@Composable
+actual fun rememberFilePicker(onPicked: (uri: String) -> Unit): () -> Unit {
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { onPicked(it.toString()) } }
+    return { launcher.launch(BACKUP_MIME_TYPES) }
+}
+
+@Composable
+actual fun rememberPhotoPicker(onPicked: (uri: String) -> Unit): () -> Unit {
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> uri?.let { onPicked(it.toString()) } }
+    return { launcher.launch("image/*") }
+}
+
+@Composable
+actual fun rememberPhotosPicker(max: Int, onPicked: (uris: List<String>) -> Unit): () -> Unit {
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(maxItems = max)) { uris ->
+        if (uris.isNotEmpty()) onPicked(uris.map { it.toString() })
+    }
+    return { launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
 }
 
 private fun copy(from: String, to: String): Boolean = runCatching {

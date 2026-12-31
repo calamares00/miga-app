@@ -1,12 +1,15 @@
-package org.calamares.miga.ui.components
+package org.calamares.miga.ui.common
 
+import android.content.Context
+import androidx.core.content.FileProvider
+import java.io.File
+import java.util.UUID
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.AlertDialog
@@ -24,16 +27,9 @@ import androidx.core.content.ContextCompat
 import org.calamares.miga.L10n
 import org.calamares.miga.R
 import org.calamares.miga.bestEffort
-import org.calamares.miga.data.local.PhotoStorage
-
-/** Opens the system camera app; see [rememberCameraCapture]. */
-class CameraCapture internal constructor(private val start: () -> Unit) {
-    fun launch() = start()
-}
 
 /**
- * Takes a photo with the system camera app into a new file of [PhotoStorage] and hands its path to
- * [onPhoto].
+ * With the system's camera app, which writes into a new file of the app.
  *
  * The barcode scanner library adds the CAMERA permission to the app, and Android refuses to start
  * the camera app (SecurityException) for an app that declares CAMERA without holding it: denied,
@@ -44,7 +40,7 @@ class CameraCapture internal constructor(private val start: () -> Unit) {
  * activity being recreated while the camera app is in front.
  */
 @Composable
-fun rememberCameraCapture(onPhoto: (filePath: String) -> Unit): CameraCapture {
+actual fun rememberCamera(onPhoto: (uri: String) -> Unit): () -> Unit {
     val context = LocalContext.current
     val currentOnPhoto by rememberUpdatedState(onPhoto)
     var pendingPath by rememberSaveable { mutableStateOf<String?>(null) }
@@ -55,7 +51,7 @@ fun rememberCameraCapture(onPhoto: (filePath: String) -> Unit): CameraCapture {
         if (success && path != null) currentOnPhoto(path)
     }
     val openCamera = {
-        val (contentUri, filePath) = PhotoStorage.createCaptureTarget(context)
+        val (contentUri, filePath) = newPhotoFile(context)
         pendingPath = filePath
         try {
             takePicture.launch(contentUri)
@@ -64,7 +60,7 @@ fun rememberCameraCapture(onPhoto: (filePath: String) -> Unit): CameraCapture {
             showPermissionDialog = true
         } catch (e: ActivityNotFoundException) {
             pendingPath = null
-            Toast.makeText(context, L10n.str(R.string.no_camera_app), Toast.LENGTH_LONG).show()
+            showNotice(L10n.str(R.string.no_camera_app))
         }
     }
     val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -86,9 +82,18 @@ fun rememberCameraCapture(onPhoto: (filePath: String) -> Unit): CameraCapture {
         )
     }
     return remember(takePicture, askPermission) {
-        CameraCapture {
+        {
             if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) openCamera()
             else askPermission.launch(Manifest.permission.CAMERA)
         }
     }
+}
+
+/**
+ * An empty file of the app for the camera to write into: its `content://` address (through
+ * FileProvider, needed by the camera) and the one of any other photo.
+ */
+private fun newPhotoFile(context: Context): Pair<Uri, String> {
+    val file = File(context.filesDir, "photos/${UUID.randomUUID()}.jpg").apply { parentFile?.mkdirs() }
+    return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file) to "file://${file.absolutePath}"
 }

@@ -5,7 +5,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import org.calamares.miga.AppLocale
 import org.calamares.miga.data.model.ContentKind
 import org.calamares.miga.data.model.RecipeCategories
 import org.calamares.miga.data.content.ContentCleanup
@@ -70,7 +69,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 
 @Composable
-internal fun PhotosRow(viewModel: RecipeEditorViewModel, onAddPhoto: () -> Unit, onEditPhoto: (PhotoUi) -> Unit) {
+fun PhotosRow(viewModel: RecipeEditorViewModel, onAddPhoto: () -> Unit, onEditPhoto: (PhotoUi) -> Unit) {
     Section(title = L10n.str(R.string.photos)) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(viewModel.photos, key = { it.uri }) { photo ->
@@ -131,7 +130,7 @@ internal fun PhotosRow(viewModel: RecipeEditorViewModel, onAddPhoto: () -> Unit,
  * of its country, guessed from the text or picked from the list by tapping the flag.
  */
 @Composable
-internal fun OriginField(
+fun OriginField(
     value: String,
     countryCode: String?,
     onValueChange: (String) -> Unit,
@@ -175,9 +174,9 @@ internal fun OriginField(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun CategoryField(value: String, suggestions: List<String>, onValueChange: (String) -> Unit, modifier: Modifier = Modifier) {
+fun CategoryField(value: String, suggestions: List<String>, onValueChange: (String) -> Unit, modifier: Modifier = Modifier) {
     var expanded by remember { mutableStateOf(false) }
-    val language = AppLocale.locale().language
+    val language = L10n.language
     // "postre" when "Postres" exists, or "Tartas" when "Repostería" does: offered instead of
     // creating a near duplicate.
     val similar = remember(value, suggestions) {
@@ -232,7 +231,7 @@ internal fun CategoryField(value: String, suggestions: List<String>, onValueChan
  */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
-internal fun ChipMultiSelect(
+fun ChipMultiSelect(
     selected: List<String>,
     available: List<String>,
     popular: List<String>,
@@ -268,7 +267,7 @@ internal fun ChipMultiSelect(
             .take(MAX_SUGGESTIONS)
     }
     // "bol grnade" when "Bol grande" exists: offered instead of creating a near duplicate.
-    val similar = if (fragment.isEmpty()) null else ContentCleanup.similarExisting(kind, fragment, allOptions, AppLocale.locale().language)
+    val similar = if (fragment.isEmpty()) null else ContentCleanup.similarExisting(kind, fragment, allOptions, L10n.language)
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -339,13 +338,13 @@ internal fun ChipMultiSelect(
     }
 }
 
-internal const val MAX_SUGGESTIONS = 8
+const val MAX_SUGGESTIONS = 8
 
 /** Parts of the form the tabs jump to: basics, ingredients, steps, more. */
-internal const val EDITOR_SECTIONS = 4
+const val EDITOR_SECTIONS = 4
 
 @Composable
-internal fun Section(title: String, content: @Composable () -> Unit) {
+fun Section(title: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium)
         content()
@@ -354,7 +353,7 @@ internal fun Section(title: String, content: @Composable () -> Unit) {
 
 /** Editor section styled like the Settings groups: rounded container and a title with an icon. */
 @Composable
-internal fun EditorCard(title: String?, icon: ImageVector?, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun EditorCard(title: String?, icon: ImageVector?, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -381,7 +380,7 @@ internal fun EditorCard(title: String?, icon: ImageVector?, modifier: Modifier =
  * (the AI is asked to reuse the existing ones, so these are the ones where none fitted).
  */
 @Composable
-internal fun NewLabelsNotice(labels: NewLabels) {
+fun NewLabelsNotice(labels: NewLabels) {
     Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.Top) {
             Icon(Icons.Filled.NewLabel, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
@@ -405,7 +404,7 @@ internal fun NewLabelsNotice(labels: NewLabels) {
 
 /** A recipe read from a web page and then improved by the assistant: what changed, and undo. */
 @Composable
-internal fun WebPolishNotice(changes: List<String>, onUndo: () -> Unit) {
+fun WebPolishNotice(changes: List<String>, onUndo: () -> Unit) {
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(L10n.str(R.string.web_polish_title), style = MaterialTheme.typography.titleSmall)

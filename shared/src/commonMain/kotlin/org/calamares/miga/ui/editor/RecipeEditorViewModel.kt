@@ -1,6 +1,5 @@
 package org.calamares.miga.ui.editor
 
-import org.calamares.miga.AppLocale
 import org.calamares.miga.data.model.cleanedFaq
 import org.calamares.miga.data.model.cleanedTips
 import org.calamares.miga.data.model.RecipeFaq
@@ -28,8 +27,6 @@ import org.calamares.miga.data.ai.AiProgressReporter
 import org.calamares.miga.data.ai.runAi
 import org.calamares.miga.L10n
 import org.calamares.miga.R
-import android.content.Context
-import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.compose.runtime.getValue
@@ -187,11 +184,10 @@ class RecipeEditorViewModel(
      * Recognises a recipe from one or more photos (pages of the same recipe) and pre-fills this
      * form with the combined result.
      */
-    fun startVisionExtraction(context: Context, photoUris: List<Uri>) {
+    fun startVisionExtraction(photoUris: List<String>) {
         if (isEditing || visionStarted || photoUris.isEmpty()) return
         visionStarted = true
-        val appContext = context.applicationContext
-        lastAiOperation = { startVisionExtraction(appContext, photoUris) }
+        lastAiOperation = { startVisionExtraction(photoUris) }
         launchAiTask(L10n.str(R.string.ai_task_reading_photo)) { progress ->
             _visionState.value = VisionState.Loading
             if (settingsRepository.aiCandidates().isEmpty()) {
@@ -203,7 +199,7 @@ class RecipeEditorViewModel(
             // AI's "dishPhotos" indices refer to the images sent, not to every image picked.
             progress.step(L10n.plural(R.plurals.ai_step_preparing_photos_n, photoUris.size))
             val readable = photoUris.mapNotNull { uri ->
-                PhotoStorage.readResizedJpegBytes(context, uri)?.let { uri to AiImage(it, "image/jpeg") }
+                PhotoStorage.jpegToSend(uri)?.let { uri to AiImage(it, "image/jpeg") }
             }
             val images = readable.map { it.second }
             if (images.isEmpty()) {
@@ -220,9 +216,9 @@ class RecipeEditorViewModel(
             } ?: RecipeExtractionResult.Error(L10n.str(R.string.ai_no_provider))
             when (result) {
                 is RecipeExtractionResult.Success -> if (result.recipes.size == 1) {
-                    fillFromPhotos(result.recipes.single(), appContext, readable.map { it.first }, progress)
+                    fillFromPhotos(result.recipes.single(), readable.map { it.first }, progress)
                 } else {
-                    _detectedRecipes.value = DetectedRecipes(result.recipes, result.together, readable.map { it.first }, appContext)
+                    _detectedRecipes.value = DetectedRecipes(result.recipes, result.together, readable.map { it.first })
                     _visionState.value = VisionState.Choosing
                 }
                 is RecipeExtractionResult.Error -> _visionState.value = VisionState.Error(result.reason)
@@ -231,11 +227,11 @@ class RecipeEditorViewModel(
     }
 
     /** Fills the form with [recipe] and adds the dish photos the AI located in [sourceUris]. */
-    private suspend fun fillFromPhotos(recipe: RecipeVisionResultDto, appContext: Context, sourceUris: List<Uri>, progress: AiProgressReporter?) {
+    private suspend fun fillFromPhotos(recipe: RecipeVisionResultDto, sourceUris: List<String>, progress: AiProgressReporter?) {
         applyVisionResult(recipe)
         // Dish photos located by the AI: confirmed, cropped, cleaned up and added to the recipe,
         // the one showing the whole dish first (the first photo added is the cover).
-        settingsRepository.findDishPhotos(appContext, sourceUris, recipe, progress).forEach { addPhoto(it) }
+        settingsRepository.findDishPhotos(sourceUris, recipe, progress).forEach { addPhoto(it) }
         _visionState.value = VisionState.Loaded
     }
 
@@ -245,7 +241,7 @@ class RecipeEditorViewModel(
         val recipes = selected.mapNotNull { detected.recipes.getOrNull(it) }.ifEmpty { return }
         _detectedRecipes.value = null
         _visionState.value = VisionState.Loading
-        viewModelScope.launch { fillFromPhotos(recipes.mergedIntoOne(), detected.appContext, detected.sourceUris, null) }
+        viewModelScope.launch { fillFromPhotos(recipes.mergedIntoOne(), detected.sourceUris, null) }
     }
 
     /**
@@ -262,7 +258,7 @@ class RecipeEditorViewModel(
             val created = mutableListOf<String>()
             AiKeepAlive.hold(L10n.str(R.string.ai_task_reading_photo)) {
                 recipes.forEach { recipe ->
-                    val dishPhotoUris = settingsRepository.findDishPhotos(detected.appContext, detected.sourceUris, recipe)
+                    val dishPhotoUris = settingsRepository.findDishPhotos(detected.sourceUris, recipe)
                     val draft = recipe.matchedTo(known).toRecipeDraft(bookId)
                         .copy(photos = dishPhotoUris.mapIndexed { i, uri -> RecipePhoto(uri, isCover = i == 0) })
                     val toCreate = newLabels(draft.categoryName, draft.utensilNames, known)
@@ -319,28 +315,27 @@ class RecipeEditorViewModel(
      * pages go to the cooking assistant as readable text ([RecipeUrlFetcher]), the same mechanism
      * as [startVisionExtraction] and [startDishGeneration].
      */
-    fun startUrlImport(context: Context, url: String, found: UrlImportOutcome? = null) {
+    fun startUrlImport(url: String, found: UrlImportOutcome? = null) {
         if (isEditing || visionStarted || url.isBlank()) return
         visionStarted = true
-        val appContext = context.applicationContext
-        lastAiOperation = { startUrlImport(appContext, url) }
+        lastAiOperation = { startUrlImport(url) }
         launchAiTask(L10n.str(R.string.ai_task_importing_web)) { progress ->
             _visionState.value = VisionState.Loading
             // Favourites imports first and opens the editor only with something found (see LinkImports).
-            applyImport(appContext, found ?: UrlRecipeImport(settingsRepository, known, progress).run(url), progress)
+            applyImport(found ?: UrlRecipeImport(settingsRepository, known, progress).run(url), progress)
         }
     }
 
     /** Fills the form with what importing a link found, or says why there is nothing. */
-    private suspend fun applyImport(appContext: Context, outcome: UrlImportOutcome, progress: AiProgressReporter) {
+    private suspend fun applyImport(outcome: UrlImportOutcome, progress: AiProgressReporter) {
         when (outcome) {
             is UrlImportOutcome.Found -> if (outcome.byAi) {
                 applyVisionResult(outcome.recipe)
-                outcome.photoUrl?.let { downloadPhoto(appContext, it, progress) }
+                outcome.photoUrl?.let { downloadPhoto(it, progress) }
                 offerExtraTips(outcome.extraTips, outcome.tipsSource)
                 _visionState.value = VisionState.Loaded
             } else {
-                applyReadRecipe(appContext, SchemaRecipe(outcome.recipe, outcome.photoUrl), progress)
+                applyReadRecipe(SchemaRecipe(outcome.recipe, outcome.photoUrl), progress)
             }
             is UrlImportOutcome.Tip -> offerTip(outcome.tip, outcome.source)
             is UrlImportOutcome.Error -> _visionState.value = VisionState.Error(outcome.reason)
@@ -352,9 +347,9 @@ class RecipeEditorViewModel(
      * downloads its photo and, with the assistant set up, improves the texts as with "Polish the
      * recipe"; the editor offers to undo it.
      */
-    private suspend fun applyReadRecipe(appContext: Context, read: SchemaRecipe, progress: AiProgressReporter) {
+    private suspend fun applyReadRecipe(read: SchemaRecipe, progress: AiProgressReporter) {
         applyVisionResult(read.recipe, byAi = false)
-        read.imageUrl?.let { downloadPhoto(appContext, it, progress) }
+        read.imageUrl?.let { downloadPhoto(it, progress) }
         if (settingsRepository.aiCandidates().isNotEmpty()) {
             val polish = progress.doing(::polishing) {
                 settingsRepository.runAi<RecipePolishResult>(
@@ -423,10 +418,10 @@ class RecipeEditorViewModel(
     private fun writingRecipe(provider: String) = L10n.str(R.string.ai_doing_writing_recipe, provider)
     private fun polishing(provider: String) = L10n.str(R.string.ai_doing_polishing, provider)
 
-    private suspend fun downloadPhoto(appContext: Context, imageUrl: String, progress: AiProgressReporter) {
+    private suspend fun downloadPhoto(imageUrl: String, progress: AiProgressReporter) {
         progress.step(L10n.str(R.string.ai_step_downloading_photo))
         val saved = RecipeUrlFetcher.fetchImage(imageUrl)?.let { bytes ->
-            withContext(AppDispatchers.io) { PhotoStorage.saveDownloaded(appContext, bytes) }
+            withContext(AppDispatchers.io) { PhotoStorage.saveDownloaded(bytes) }
         }
         saved?.let { addPhoto(it) }
     }
@@ -797,7 +792,7 @@ class RecipeEditorViewModel(
         if (quantity <= 1.0 || ingredient.unit != null) return ingredient
         val catalogue = availableIngredientNames.value
         if (catalogue.none { it.equals(ingredient.name, ignoreCase = true) }) return ingredient
-        val language = if (AppLocale.locale().language == "es") "es" else "en"
+        val language = if (L10n.language == "es") "es" else "en"
         return ingredient.copy(name = ContentNames.plural(ingredient.name, language))
     }
 

@@ -1,11 +1,11 @@
 package org.calamares.miga.ui.books
 
-import androidx.core.net.toUri
+import org.calamares.miga.ui.common.rememberPhotoPicker
+import org.calamares.miga.ui.common.BackPress
 import org.calamares.miga.bestEffort
 import org.calamares.miga.ui.components.keepScrollInSheet
 import org.calamares.miga.L10n
 import org.calamares.miga.R
-import android.net.Uri
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.rememberScrollState
@@ -23,9 +23,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import org.calamares.miga.data.model.BookDetails
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,7 +58,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import org.calamares.miga.ui.components.rememberCameraCapture
+import org.calamares.miga.ui.common.rememberCamera
 import org.calamares.miga.ui.components.AdaptiveScaffold
 import org.calamares.miga.ui.components.PhotoEditorOverlay
 import org.calamares.miga.ui.components.PhotoSourceSheet
@@ -78,7 +75,7 @@ fun RecipeBookEditorScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showPhotoSourceSheet by remember { mutableStateOf(false) }
-    var pendingEditUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingEditUri by remember { mutableStateOf<String?>(null) }
     var editingExistingCover by remember { mutableStateOf(false) }
     var showDiscardDialog by remember { mutableStateOf(false) }
     var showRecipePhotos by remember { mutableStateOf(false) }
@@ -90,13 +87,9 @@ fun RecipeBookEditorScreen(
     val attemptExit = { if (viewModel.hasUnsavedChanges()) showDiscardDialog = true else onCancel() }
     val photoSheetState = rememberBottomSheetState(SheetValue.Hidden)
 
-    BackHandler(onBack = attemptExit)
-    val coverPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) {
-            pendingEditUri = uri
-        }
-    }
-    val cameraCapture = rememberCameraCapture { path -> pendingEditUri = path.toUri() }
+    BackPress(onBack = attemptExit)
+    val coverPicker = rememberPhotoPicker { pendingEditUri = it }
+    val cameraCapture = rememberCamera { path -> pendingEditUri = path }
 
     var showLinkDialog by remember { mutableStateOf(false) }
     val availableSyncConnections by viewModel.availableSyncConnections.collectAsStateWithLifecycle()
@@ -176,12 +169,12 @@ fun RecipeBookEditorScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
                 ) {
                     AssistChip(
-                        onClick = { coverPicker.launch("image/*") },
+                        onClick = { coverPicker() },
                         label = { Text(L10n.str(R.string.book_cover_gallery)) },
                         leadingIcon = { Icon(Icons.Filled.PhotoLibrary, null, Modifier.size(18.dp)) }
                     )
                     AssistChip(
-                        onClick = { cameraCapture.launch() },
+                        onClick = { cameraCapture() },
                         label = { Text(L10n.str(R.string.book_cover_camera)) },
                         leadingIcon = { Icon(Icons.Filled.PhotoCamera, null, Modifier.size(18.dp)) }
                     )
@@ -341,7 +334,7 @@ fun RecipeBookEditorScreen(
         ModalBottomSheet(onDismissRequest = { showRecipePhotos = false }) {
             RecipePhotoPicker(viewModel.recipePhotos) { uri ->
                 showRecipePhotos = false
-                pendingEditUri = uri.toUri()
+                pendingEditUri = uri
             }
         }
     }
@@ -353,11 +346,11 @@ fun RecipeBookEditorScreen(
                     title = L10n.str(R.string.add_cover),
                     onCameraClick = {
                         showPhotoSourceSheet = false
-                        cameraCapture.launch()
+                        cameraCapture()
                     },
                     onGalleryClick = {
                         showPhotoSourceSheet = false
-                        coverPicker.launch("image/*")
+                        coverPicker()
                     }
                 )
             }
@@ -365,7 +358,7 @@ fun RecipeBookEditorScreen(
     }
 
     val editSourceUri = pendingEditUri
-        ?: (if (editingExistingCover) viewModel.coverPhotoUri?.let { it.toUri() } else null)
+        ?: (if (editingExistingCover) viewModel.coverPhotoUri else null)
     if (editSourceUri != null) {
         PhotoEditorOverlay(
             sourceUri = editSourceUri,

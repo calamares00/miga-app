@@ -1,8 +1,8 @@
 package org.calamares.miga.data.vision
 
-import androidx.core.graphics.createBitmap
-import androidx.core.graphics.scale
-import android.graphics.Bitmap
+import org.calamares.miga.data.local.PhotoBitmap
+import org.calamares.miga.data.local.PhotoStorage.within
+import org.calamares.miga.data.local.photoOf
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import org.calamares.miga.data.ai.AiCandidate
@@ -12,7 +12,6 @@ import org.calamares.miga.data.ai.AiText
 import org.calamares.miga.data.ai.complete
 import org.calamares.miga.data.ai.decodeAiJson
 import org.calamares.miga.data.support.AiErrors
-import java.io.ByteArrayOutputStream
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.coroutines.coroutineContext
@@ -71,13 +70,8 @@ sealed interface PhotoEnhanceResult {
 }
 
 /** Asks the model how [photo] should be corrected; see [PhotoAdjustments]. */
-suspend fun AiCandidate.suggestPhotoAdjustments(photo: Bitmap): PhotoEnhanceResult {
-    val jpeg = withContext(AppDispatchers.default) {
-        ByteArrayOutputStream().use { out ->
-            scaleToFit(photo, ENHANCE_PREVIEW_DIMENSION).compress(Bitmap.CompressFormat.JPEG, 80, out)
-            out.toByteArray()
-        }
-    }
+suspend fun AiCandidate.suggestPhotoAdjustments(photo: PhotoBitmap): PhotoEnhanceResult {
+    val jpeg = withContext(AppDispatchers.default) { photo.within(ENHANCE_PREVIEW_DIMENSION).jpeg(80) }
     val request = AiRequest(PHOTO_ENHANCE_PROMPT, ENHANCE_MAX_TOKENS, images = listOf(AiImage(jpeg, "image/jpeg")))
     return when (val answer = complete(request)) {
         is AiText.Error -> PhotoEnhanceResult.Error(answer.reason)
@@ -90,7 +84,7 @@ suspend fun AiCandidate.suggestPhotoAdjustments(photo: Bitmap): PhotoEnhanceResu
     }
 }
 
-internal val PHOTO_ENHANCE_PROMPT = """
+val PHOTO_ENHANCE_PROMPT = """
     You are a food photo editor. Look at this photo of a dish and decide the corrections that make
     it look natural, appetising and well lit, as a careful photographer would: fix a dim or
     overexposed shot, a yellow or blue cast from indoor light, flat colours and soft detail. Keep
@@ -118,12 +112,11 @@ internal val PHOTO_ENHANCE_PROMPT = """
  * highlights, contrast) through per-channel lookup tables, then saturation that spares colours
  * already intense, then an unsharp mask for detail.
  */
-fun applyAdjustments(source: Bitmap, adjustments: PhotoAdjustments): Bitmap {
+fun applyAdjustments(source: PhotoBitmap, adjustments: PhotoAdjustments): PhotoBitmap {
     val a = adjustments.clamped()
     val width = source.width
     val height = source.height
-    val pixels = IntArray(width * height)
-    source.getPixels(pixels, 0, width, 0, 0, width, height)
+    val pixels = source.pixels()
 
     // Warm: more red, less blue. Tint: magenta lowers green.
     val redGain = 1f + 0.12f * a.warmth
@@ -151,9 +144,7 @@ fun applyAdjustments(source: Bitmap, adjustments: PhotoAdjustments): Bitmap {
     }
     if (a.sharpness > 0f) sharpen(pixels, width, height, a.sharpness * 0.9f)
 
-    return createBitmap(width, height).apply {
-        setPixels(pixels, 0, width, 0, 0, width, height)
-    }
+    return photoOf(pixels, width, height)
 }
 
 /** Value 0-255 → corrected value, for one channel with its white balance [gain]. */
@@ -201,11 +192,4 @@ private fun sharpen(pixels: IntArray, width: Int, height: Int, amount: Float) {
             pixels[i] = (p and 0xFF000000.toInt()) or (nr shl 16) or (ng shl 8) or nb
         }
     }
-}
-
-private fun scaleToFit(bitmap: Bitmap, maxDimension: Int): Bitmap {
-    val maxSide = maxOf(bitmap.width, bitmap.height)
-    if (maxSide <= maxDimension) return bitmap
-    val scale = maxDimension.toFloat() / maxSide
-    return bitmap.scale((bitmap.width * scale).roundToInt().coerceAtLeast(1), (bitmap.height * scale).roundToInt().coerceAtLeast(1))
 }

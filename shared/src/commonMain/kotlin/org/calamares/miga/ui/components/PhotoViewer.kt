@@ -1,9 +1,7 @@
 package org.calamares.miga.ui.components
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
-import androidx.activity.compose.BackHandler
+import org.calamares.miga.ui.common.LightSystemBars
+import org.calamares.miga.ui.common.BackPress
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -34,7 +32,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -52,11 +49,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.core.view.WindowCompat
 import coil3.compose.AsyncImage
 import org.calamares.miga.L10n
 import org.calamares.miga.R
@@ -76,8 +70,8 @@ fun PhotoViewer(photos: List<String>, initialIndex: Int, contentDescription: Str
     val pagerState = rememberPagerState(initialPage = initialIndex.coerceIn(0, photos.lastIndex)) { photos.size }
     var zoomed by remember { mutableStateOf(false) }
     var controlsVisible by remember { mutableStateOf(true) }
-    LightSystemBarIcons()
-    BackHandler(onBack = onClose)
+    LightSystemBars()
+    BackPress(onBack = onClose)
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
         HorizontalPager(
@@ -140,24 +134,6 @@ fun PhotoViewer(photos: List<String>, initialIndex: Int, contentDescription: Str
                     }
                 }
             }
-        }
-    }
-}
-
-/** While shown, the status and navigation bar icons are light, to stay visible on black. */
-@Composable
-private fun LightSystemBarIcons() {
-    val activity = LocalContext.current.findActivity() ?: return
-    val view = LocalView.current
-    DisposableEffect(activity, view) {
-        val controller = WindowCompat.getInsetsController(activity.window, view)
-        val lightStatus = controller.isAppearanceLightStatusBars
-        val lightNavigation = controller.isAppearanceLightNavigationBars
-        controller.isAppearanceLightStatusBars = false
-        controller.isAppearanceLightNavigationBars = false
-        onDispose {
-            controller.isAppearanceLightStatusBars = lightStatus
-            controller.isAppearanceLightNavigationBars = lightNavigation
         }
     }
 }

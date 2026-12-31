@@ -1,5 +1,8 @@
 package org.calamares.miga.ui.list
 
+import org.calamares.miga.ui.common.rememberPhotosPicker
+import org.calamares.miga.ui.common.rememberFilePicker
+import org.calamares.miga.ui.common.BackPress
 import androidx.compose.foundation.layout.size
 
 import org.calamares.miga.ui.components.ReadOnlyNotice
@@ -18,7 +21,7 @@ import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import org.calamares.miga.ui.components.EmptyState
 import org.calamares.miga.ui.components.UndoDeletionSnackbar
-import org.calamares.miga.ui.components.rememberCameraCapture
+import org.calamares.miga.ui.common.rememberCamera
 import org.calamares.miga.ui.components.ShareSheet
 import org.calamares.miga.data.export.ShareAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -27,7 +30,6 @@ import org.calamares.miga.ui.components.AdaptiveScaffold
 import org.calamares.miga.ui.components.GRID_CONTENT_WIDTH
 import org.calamares.miga.ui.components.ResultsHeader
 import org.calamares.miga.ui.components.ActiveFilterChips
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -43,9 +45,6 @@ import androidx.compose.material.icons.filled.Edit
 import org.calamares.miga.data.model.displayCategoryName
 import org.calamares.miga.L10n
 import org.calamares.miga.R
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -104,11 +103,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.calamares.miga.data.model.RecipeListViewMode
-import org.calamares.miga.ui.common.BACKUP_MIME_TYPES
 import org.calamares.miga.ui.components.FilterSheetContent
 import org.calamares.miga.ui.components.ImportRecipesDialog
 import org.calamares.miga.ui.components.NewRecipeSourceSheet
@@ -163,8 +160,8 @@ fun RecipeListScreen(
         viewModel.clearFilters()
         searchOpen = false
     }
-    BackHandler(enabled = searchVisible && !selectionMode) { closeSearch() }
-    BackHandler(enabled = selectionMode) { viewModel.clearSelection() }
+    BackPress(enabled = searchVisible && !selectionMode) { closeSearch() }
+    BackPress(enabled = selectionMode) { viewModel.clearSelection() }
     val targetBooks by viewModel.targetBooks.collectAsStateWithLifecycle()
     var showBulkEditSheet by remember { mutableStateOf(false) }
     var showPhotoSourceSheet by remember { mutableStateOf(false) }
@@ -175,22 +172,17 @@ fun RecipeListScreen(
     val sheetState = rememberBottomSheetState(SheetValue.Hidden)
     val photoSheetState = rememberBottomSheetState(SheetValue.Hidden)
     val newRecipeSheetState = rememberBottomSheetState(SheetValue.Hidden)
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     UndoDeletionSnackbar(snackbarHostState)
 
-    val importRecipeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            viewModel.importRecipeFile(uri.toString()) { message ->
-                scope.launch { snackbarHostState.showSnackbar(message) }
-            }
+    val importRecipeLauncher = rememberFilePicker { uri ->
+        viewModel.importRecipeFile(uri) { message ->
+            scope.launch { snackbarHostState.showSnackbar(message) }
         }
     }
-    val cameraCapture = rememberCameraCapture { path -> capturedPageUris.add(path); showAddAnotherPageDialog = true }
-    val galleryPickerForPhotoImport = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickMultipleVisualMedia(maxItems = MAX_IMPORT_PHOTOS)
-    ) { uris -> if (uris.isNotEmpty()) onAddRecipesFromPhotos(uris.map { it.toString() }) }
+    val cameraCapture = rememberCamera { path -> capturedPageUris.add(path); showAddAnotherPageDialog = true }
+    val galleryPickerForPhotoImport = rememberPhotosPicker(MAX_IMPORT_PHOTOS, onAddRecipesFromPhotos)
 
     AdaptiveScaffold(
         maxContentWidth = GRID_CONTENT_WIDTH,
@@ -476,7 +468,7 @@ fun RecipeListScreen(
             title = title,
             actions = actions,
             onAction = { action ->
-                if (selectionOnly) viewModel.shareSelectedAs(action, accent) else viewModel.shareBookAs(context, action)
+                if (selectionOnly) viewModel.shareSelectedAs(action, accent) else viewModel.shareBookAs(action)
             },
             onDismiss = { shareSelectionOnly = null }
         )
@@ -521,7 +513,7 @@ fun RecipeListScreen(
             Column(modifier = Modifier.keepScrollInSheet()) {
                 NewRecipeSourceSheet(
                     onManualClick = { showNewRecipeSheet = false; onAddRecipeClick() },
-                    onFileClick = { showNewRecipeSheet = false; importRecipeLauncher.launch(BACKUP_MIME_TYPES) },
+                    onFileClick = { showNewRecipeSheet = false; importRecipeLauncher() },
                     onPhotoClick = { showNewRecipeSheet = false; showPhotoSourceSheet = true },
                     onSearchDishClick = { showNewRecipeSheet = false; onSearchDishClick() },
                     onUrlClick = { showNewRecipeSheet = false; showUrlImportDialog = true },
@@ -575,11 +567,11 @@ fun RecipeListScreen(
                     title = L10n.str(R.string.recipes_from_photos),
                     onCameraClick = {
                         showPhotoSourceSheet = false
-                        cameraCapture.launch()
+                        cameraCapture()
                     },
                     onGalleryClick = {
                         showPhotoSourceSheet = false
-                        galleryPickerForPhotoImport.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        galleryPickerForPhotoImport()
                     }
                 )
             }
@@ -594,7 +586,7 @@ fun RecipeListScreen(
             confirmButton = {
                 TextButton(onClick = {
                     showAddAnotherPageDialog = false
-                    cameraCapture.launch()
+                    cameraCapture()
                 }) { Text(L10n.str(R.string.take_another_photo)) }
             },
             dismissButton = {

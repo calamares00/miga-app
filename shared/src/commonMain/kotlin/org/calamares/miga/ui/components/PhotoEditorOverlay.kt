@@ -1,13 +1,16 @@
 package org.calamares.miga.ui.components
 
-import androidx.activity.compose.BackHandler
+import org.calamares.miga.data.local.AppFiles
+import org.calamares.miga.data.local.PhotoBitmap
+import org.calamares.miga.ui.common.BackPress
+import org.calamares.miga.ui.common.fileSize
+import org.calamares.miga.ui.common.showNotice
+import org.calamares.miga.appServices
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.WindowInsets
 import org.calamares.miga.L10n
 import org.calamares.miga.R
-import android.graphics.Bitmap
-import android.net.Uri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -42,19 +45,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import android.text.format.Formatter
-import android.widget.Toast
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Spacer
@@ -69,7 +67,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
-import org.calamares.miga.MigaApp
 import org.calamares.miga.data.ai.runAi
 import org.calamares.miga.data.local.PhotoStorage
 import org.calamares.miga.data.support.AppDispatchers
@@ -91,10 +88,9 @@ private enum class DragMode { NONE, MOVE, TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTT
  * needs ([PhotoStorage.saveOptimized]). Holding "Compare" shows the original.
  */
 @Composable
-fun PhotoEditorOverlay(sourceUri: Uri, onSave: (String) -> Unit, onCancel: () -> Unit) {
-    val context = LocalContext.current
+fun PhotoEditorOverlay(sourceUri: String, onSave: (String) -> Unit, onCancel: () -> Unit) {
     val density = LocalDensity.current
-    var bitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var bitmap by remember { mutableStateOf<PhotoBitmap?>(null) }
     var loadFailed by remember { mutableStateOf(false) }
     var boxSize by remember { mutableStateOf(IntSize.Zero) }
     var cropRect by remember { mutableStateOf<Rect?>(null) }
@@ -102,7 +98,7 @@ fun PhotoEditorOverlay(sourceUri: Uri, onSave: (String) -> Unit, onCancel: () ->
     val aiEnabled = rememberAiReady()
     val scope = rememberCoroutineScope()
     /** The photo before the AI improvement, null while it has not been improved. */
-    var original by remember { mutableStateOf<Bitmap?>(null) }
+    var original by remember { mutableStateOf<PhotoBitmap?>(null) }
     var enhancing by remember { mutableStateOf(false) }
     var enhanceError by remember { mutableStateOf<String?>(null) }
     val compareSource = remember { MutableInteractionSource() }
@@ -113,7 +109,7 @@ fun PhotoEditorOverlay(sourceUri: Uri, onSave: (String) -> Unit, onCancel: () ->
         enhancing = true
         enhanceError = null
         scope.launch {
-            val settings = (context.applicationContext as MigaApp).settingsRepository
+            val settings = appServices.settingsRepository
             val result = settings.runAi<PhotoEnhanceResult>(
                 needsImages = true,
                 errorOf = { (it as? PhotoEnhanceResult.Error)?.reason },
@@ -136,7 +132,7 @@ fun PhotoEditorOverlay(sourceUri: Uri, onSave: (String) -> Unit, onCancel: () ->
     }
 
     LaunchedEffect(sourceUri) {
-        val loaded = withContext(AppDispatchers.io) { PhotoStorage.loadBitmap(context, sourceUri) }
+        val loaded = withContext(AppDispatchers.io) { PhotoStorage.open(sourceUri) }
         bitmap = loaded
         loadFailed = loaded == null
     }
@@ -164,7 +160,7 @@ fun PhotoEditorOverlay(sourceUri: Uri, onSave: (String) -> Unit, onCancel: () ->
 
     // Full-screen layer inside the app window rather than a Dialog, so it gets the real system bar
     // insets and never shows the screen underneath.
-    BackHandler(onBack = onCancel)
+    BackPress(onBack = onCancel)
     Box(modifier = Modifier.fillMaxSize()) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Box(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -179,16 +175,16 @@ fun PhotoEditorOverlay(sourceUri: Uri, onSave: (String) -> Unit, onCancel: () ->
                         IconButton(
                             enabled = bmp != null && !enhancing,
                             onClick = {
-                                bitmap = bitmap?.let { PhotoStorage.rotateBitmap(it, -90f) }
-                                original = original?.let { PhotoStorage.rotateBitmap(it, -90f) }
+                                bitmap = bitmap?.let { it.turned(-90) }
+                                original = original?.let { it.turned(-90) }
                                 cropRect = null
                             }
                         ) { Icon(Icons.AutoMirrored.Filled.RotateLeft, contentDescription = L10n.str(R.string.rotate_left)) }
                         IconButton(
                             enabled = bmp != null && !enhancing,
                             onClick = {
-                                bitmap = bitmap?.let { PhotoStorage.rotateBitmap(it, 90f) }
-                                original = original?.let { PhotoStorage.rotateBitmap(it, 90f) }
+                                bitmap = bitmap?.let { it.turned(90) }
+                                original = original?.let { it.turned(90) }
                                 cropRect = null
                             }
                         ) { Icon(Icons.AutoMirrored.Filled.RotateRight, contentDescription = L10n.str(R.string.rotate_right)) }
@@ -204,24 +200,12 @@ fun PhotoEditorOverlay(sourceUri: Uri, onSave: (String) -> Unit, onCancel: () ->
                             val top = ((rect.top - frame.top) / scale).roundToInt().coerceIn(0, bitmapNow.height - 1)
                             val right = ((rect.right - frame.left) / scale).roundToInt().coerceIn(left + 1, bitmapNow.width)
                             val bottom = ((rect.bottom - frame.top) / scale).roundToInt().coerceIn(top + 1, bitmapNow.height)
-                            val cropped = Bitmap.createBitmap(bitmapNow, left, top, right - left, bottom - top)
-                            if (original != null) {
-                                val saved = PhotoStorage.saveOptimized(context, cropped)
-                                PhotoStorage.sizeOf(context, sourceUri)?.let { before ->
-                                    Toast.makeText(
-                                        context,
-                                        L10n.str(
-                                            R.string.photo_optimized_x_y,
-                                            Formatter.formatShortFileSize(context, before),
-                                            Formatter.formatShortFileSize(context, saved.bytes)
-                                        ),
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                }
-                                onSave(saved.uri)
-                            } else {
-                                onSave(PhotoStorage.saveNormalized(context, cropped))
-                            }
+                            val cropped = bitmapNow.cropped(left, top, right - left, bottom - top)
+                            val improved = original != null
+                            val saved = (if (improved) PhotoStorage.saveOptimized(cropped) else PhotoStorage.save(cropped)) ?: return@IconButton
+                            val before = AppFiles.size(sourceUri)
+                            if (improved && before > 0) showNotice(L10n.str(R.string.photo_optimized_x_y, fileSize(before), fileSize(AppFiles.size(saved))))
+                            onSave(saved)
                         }
                     ) { Icon(Icons.Filled.Check, contentDescription = L10n.str(R.string.save)) }
                 }

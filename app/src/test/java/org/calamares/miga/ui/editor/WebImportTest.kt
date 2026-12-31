@@ -110,7 +110,7 @@ class WebImportTest {
     private fun import(): RecipeEditorViewModel {
         val bookId = runBlocking { app.database.recipeBookDao().insert(RecipeBookEntity(uid = "web${System.nanoTime()}", name = "Web", coverPhotoUri = null, createdAt = 0L)) }
         val viewModel = RecipeEditorViewModel(app.repository, app.settingsRepository, Destinations.NEW_RECIPE_ID, bookId)
-        viewModel.startUrlImport(app, "$base/receta")
+        viewModel.startUrlImport("$base/receta")
         val deadline = System.currentTimeMillis() + 15_000
         while (viewModel.visionState.value !is VisionState.Loaded && viewModel.visionState.value !is VisionState.Error && System.currentTimeMillis() < deadline) {
             shadowOf(Looper.getMainLooper()).idle()

@@ -28,7 +28,7 @@ import org.calamares.miga.data.model.RecipeTip
 
 /** The recipe's own tips: a title and a text each. */
 @Composable
-internal fun TipsEditor(tips: List<RecipeTip>, onChange: (Int, RecipeTip) -> Unit, onRemove: (Int) -> Unit, onAdd: () -> Unit) {
+fun TipsEditor(tips: List<RecipeTip>, onChange: (Int, RecipeTip) -> Unit, onRemove: (Int) -> Unit, onAdd: () -> Unit) {
     Section(title = L10n.str(R.string.editor_recipe_tips)) {
         Text(L10n.str(R.string.editor_recipe_tips_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         tips.forEachIndexed { index, tip ->
@@ -55,7 +55,7 @@ internal fun TipsEditor(tips: List<RecipeTip>, onChange: (Int, RecipeTip) -> Uni
 
 /** The recipe's frequently asked questions: a question and its answer each. */
 @Composable
-internal fun FaqEditor(faq: List<RecipeFaq>, onChange: (Int, RecipeFaq) -> Unit, onRemove: (Int) -> Unit, onAdd: () -> Unit) {
+fun FaqEditor(faq: List<RecipeFaq>, onChange: (Int, RecipeFaq) -> Unit, onRemove: (Int) -> Unit, onAdd: () -> Unit) {
     Section(title = L10n.str(R.string.recipe_faq_title)) {
         faq.forEachIndexed { index, item ->
             ExtraCard(onRemove = { onRemove(index) }, removeLabel = L10n.str(R.string.editor_remove_question)) {

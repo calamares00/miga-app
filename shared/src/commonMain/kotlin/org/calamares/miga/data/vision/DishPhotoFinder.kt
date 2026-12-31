@@ -1,7 +1,5 @@
 package org.calamares.miga.data.vision
 
-import android.content.Context
-import android.net.Uri
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import org.calamares.miga.L10n
@@ -43,7 +41,7 @@ data class DishCheckDto(
 )
 
 @Serializable
-internal data class DishCheckAnswerDto(val photos: List<DishCheckDto> = emptyList())
+data class DishCheckAnswerDto(val photos: List<DishCheckDto> = emptyList())
 
 sealed interface DishCheckResult {
     data class Success(val checks: List<DishCheckDto>) : DishCheckResult
@@ -66,7 +64,7 @@ suspend fun AiCandidate.checkDishPhotos(recipeName: String, candidates: List<AiI
         }
     }
 
-internal fun dishCheckPrompt(recipeName: String, count: Int): String = """
+fun dishCheckPrompt(recipeName: String, count: Int): String = """
 You check candidate photos for a cooking recipe called "${recipeName.replace('"', '\'')}".
 The $count attached image(s) are the candidates, numbered from 0 in the order attached. Each one was
 cut out, with some extra margin around it, from a photo of a cookbook or magazine page, a
@@ -105,7 +103,7 @@ already is.
  * reframed with the box the AI gave inside each candidate, the ones showing the whole dish first
  * (the first becomes the recipe's cover). A candidate the AI did not mention is left out.
  */
-internal fun confirmedDishBoxes(candidates: List<CandidateCrop>, checks: List<DishCheckDto>): List<NormalizedBox> {
+fun confirmedDishBoxes(candidates: List<CandidateCrop>, checks: List<DishCheckDto>): List<NormalizedBox> {
     val confirmed = candidates.mapIndexedNotNull { index, candidate ->
         val check = checks.firstOrNull { it.crop == index && it.dish } ?: return@mapIndexedNotNull null
         val rotation = check.rotation ?: candidate.box.rotation
@@ -128,16 +126,14 @@ internal fun confirmedDishBoxes(candidates: List<CandidateCrop>, checks: List<Di
  * done (no provider answers), the candidates are used as they are.
  */
 suspend fun SettingsRepository.findDishPhotos(
-    context: Context,
-    sources: List<Uri>,
+    sources: List<String>,
     recipe: RecipeVisionResultDto,
     progress: AiProgressReporter? = null
 ): List<String> {
-    val appContext = context.applicationContext
     val located = validDishBoxes(recipe.dishPhotos, sources.size)
     if (located.isEmpty()) return emptyList()
     progress?.step(L10n.str(R.string.ai_step_checking_dish_photo))
-    val candidates = withContext(AppDispatchers.io) { DishPhotoCropper.candidateCrops(appContext, sources, located) }
+    val candidates = withContext(AppDispatchers.io) { DishPhotoCropper.candidateCrops(sources, located) }
     if (candidates.isEmpty()) return emptyList()
     val images = candidates.map { AiImage(it.jpeg, "image/jpeg") }
     val result = runAi<DishCheckResult>(
@@ -152,5 +148,5 @@ suspend fun SettingsRepository.findDishPhotos(
     }
     if (boxes.isEmpty()) return emptyList()
     progress?.step(L10n.str(R.string.ai_step_cropping_photo))
-    return withContext(AppDispatchers.io) { DishPhotoCropper.extractBoxes(appContext, sources, boxes) }
+    return withContext(AppDispatchers.io) { DishPhotoCropper.extractBoxes(sources, boxes) }
 }

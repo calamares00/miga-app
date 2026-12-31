@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.list
 
+import org.calamares.miga.nowMillis
 import org.calamares.miga.ui.common.showNotice
 import org.calamares.miga.data.ai.recipeIngredientsText
 import org.calamares.miga.data.ai.recipeStepsText
@@ -8,7 +9,6 @@ import org.calamares.miga.data.health.allergenWarnings
 import org.calamares.miga.data.allergens.Allergen
 import org.calamares.miga.L10n
 import org.calamares.miga.R
-import android.content.Context
 import org.calamares.miga.data.export.ExportFormat
 import org.calamares.miga.data.export.FileExports
 import org.calamares.miga.data.export.ShareAction
@@ -319,7 +319,7 @@ class RecipeListViewModel(
                         ) { ai -> ai.analyzeHealthiness(ingredientsText, stepsText) }
                         if (result is RecipeHealthResult.Success) {
                             val fingerprint = repository.computeHealthFingerprint(recipe.ingredientGroups, recipe.stepGroups)
-                            repository.saveHealthRating(recipe.id, result.colorLevel, result.description, fingerprint, System.currentTimeMillis())
+                            repository.saveHealthRating(recipe.id, result.colorLevel, result.description, fingerprint, nowMillis())
                         } else {
                             failed++
                         }
@@ -333,7 +333,7 @@ class RecipeListViewModel(
                             val fingerprint = repository.computeNutritionFingerprint(recipe.ingredientGroups, recipe.stepGroups)
                             repository.saveNutritionInfo(
                                 recipe.id, result.caloriesPerServing, result.proteinGrams, result.carbsGrams, result.fatGrams,
-                                fingerprint, System.currentTimeMillis()
+                                fingerprint, nowMillis()
                             )
                         } else {
                             failed++
@@ -480,7 +480,7 @@ class RecipeListViewModel(
     }
 
     /** A "Share" option for the whole book (see FileExports.shareBooksAs). */
-    fun shareBookAs(context: Context, action: ShareAction) {
+    fun shareBookAs(action: ShareAction) {
         viewModelScope.launch {
             val book = repository.books.getRecipeBookOnce(bookId) ?: return@launch
             if (!FileExports.shareBooksAs(listOf(book), action) { repository.getRecipesForBookOnce(bookId) }) {
@@ -501,7 +501,7 @@ class RecipeListViewModel(
         }
         return matches
             .groupBy { it.categoryName ?: UNCATEGORIZED_CATEGORY_LABEL }
-            .toSortedMap(compareBy { if (it == UNCATEGORIZED_CATEGORY_LABEL) "￿" else it.lowercase() })
+            .entries.sortedBy { (category, _) -> if (category == UNCATEGORIZED_CATEGORY_LABEL) "￿" else category.lowercase() }
             .map { (category, recipesInGroup) ->
                 RecipeGroup(category, recipesInGroup.map { it.toSummary().copy(warnAllergens = it.allergenWarnings(warnings)) })
             }
@@ -509,4 +509,4 @@ class RecipeListViewModel(
 }
 
 /** Rounds a rescaled quantity to something sensible for a recipe (at most 2 decimals). */
-internal fun roundQuantity(value: Double): Double = kotlin.math.round(value * 100) / 100
+fun roundQuantity(value: Double): Double = kotlin.math.round(value * 100) / 100
