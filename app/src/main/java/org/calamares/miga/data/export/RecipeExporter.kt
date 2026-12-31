@@ -549,7 +549,7 @@ object RecipeExporter {
                             applyNutritionFromImport(repository, recipeId, recipeDto.nutrition)
                             added++
                         }
-                        existing.inLockedBook || (recipeDto.updatedAt != null && existing.updatedAt >= recipeDto.updatedAt) -> unchanged++
+                        existing.inLockedBook || recipeDto.updatedAt.let { it != null && existing.updatedAt >= it } -> unchanged++
                         else -> {
                             val photos = resolvePhotos(recipeDto.uid, recipeDto.photos, extracted)
                             repository.saveRecipe(
@@ -590,7 +590,7 @@ object RecipeExporter {
         try {
             val existing = repository.books.findRecipeStateByUid(dto.uid)
             if (existing != null && !existing.inLockedBook) {
-                if (dto.updatedAt != null && existing.updatedAt >= dto.updatedAt) {
+                if (dto.updatedAt.let { it != null && existing.updatedAt >= it }) {
                     return@withContext SharedRecipeImportResult.Success(existing.id, existing.bookId, updated = false, unchanged = true)
                 }
                 repository.saveRecipe(dto.copy(isFavorite = existing.isFavorite).toDraft(existing.bookId, photos).copy(id = existing.id))
@@ -870,7 +870,7 @@ object RecipeExporter {
         appendLine(L10n.str(R.string.ingredients).uppercase())
         recipe.ingredientGroups.forEach { group ->
             if (group.ingredients.isNotEmpty()) {
-                if (group.name != null) appendLine(group.name.uppercase())
+                group.name?.let { appendLine(it.uppercase()) }
                 group.ingredients.forEach { appendLine("- " + it.displayText()) }
             }
         }
@@ -878,7 +878,7 @@ object RecipeExporter {
         appendLine(L10n.str(R.string.method).uppercase())
         recipe.stepGroups.forEach { group ->
             if (group.instructions.isNotEmpty()) {
-                if (group.name != null) appendLine(group.name.uppercase())
+                group.name?.let { appendLine(it.uppercase()) }
                 group.instructions.forEachIndexed { index, instruction -> appendLine("${index + 1}. ${RichText.toPlainText(instruction)}") }
             }
         }

@@ -379,10 +379,10 @@ internal fun ProductDetailSheet(
                     }
                 }
 
-                if (!info.ingredients.isNullOrBlank()) {
+                info.ingredients?.takeIf { it.isNotBlank() }?.let { ingredients ->
                     HorizontalDivider()
                     Text(L10n.str(R.string.ingredients), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-                    Text(info.ingredients, style = MaterialTheme.typography.bodyMedium)
+                    Text(ingredients, style = MaterialTheme.typography.bodyMedium)
                 }
 
                 HorizontalDivider()

@@ -128,7 +128,7 @@ internal fun describeOnlineRecipe(recipe: OnlineIdeaRecipe): String = buildStrin
     val summary = recipe.summary
     append(recipe.id).append(" | ").append(summary.name).append(" | online")
     summary.categoryName?.takeIf { it.isNotBlank() }?.let { append(" | category: ").append(it) }
-    val origin = summary.origin?.takeIf { it.isNotBlank() } ?: RecipeOrigin.normalizeCountry(summary.originCountry)?.let { RecipeOrigin.countryName(it, Locale.ENGLISH) }
+    val origin = summary.origin?.takeIf { it.isNotBlank() } ?: RecipeOrigin.normalizeCountry(summary.originCountry)?.let { RecipeOrigin.countryName(it, "en") }
     origin?.let { append(" | origin: ").append(it) }
     if (summary.tags.isNotEmpty()) append(" | tags: ").append(summary.tags.joinToString(", "))
     summary.totalTimeMinutes?.let { append(" | ").append(it).append(" min") }

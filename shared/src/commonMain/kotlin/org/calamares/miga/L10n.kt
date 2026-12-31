@@ -16,6 +16,8 @@ value class IconId(val index: Int)
 
 /** Where the texts come from: Android's resources or the iPhone app's bundle. */
 interface TextSource {
+    /** The language of the texts ("es"). */
+    val language: String
     fun text(id: TextId, args: Array<out Any?>): String
     fun plural(id: PluralId, count: Int, args: Array<out Any?>): String
 }
@@ -30,6 +32,9 @@ interface TextSource {
 object L10n {
     /** Null in plain tests, which get a stable text built from the id so results can still be compared. */
     var source: TextSource? = null
+
+    /** The app's language ("es"): the one chosen in Settings or the system's. */
+    val language: String get() = source?.language ?: systemLanguage()
 
     fun str(id: TextId, vararg args: Any?): String =
         source?.text(id, args) ?: ("#${id.index}" + args.joinToString(prefix = if (args.isEmpty()) "" else ":", separator = ","))

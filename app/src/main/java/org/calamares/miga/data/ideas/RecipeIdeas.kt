@@ -166,7 +166,7 @@ internal fun selectCatalog(recipes: List<Recipe>, limit: Int = MAX_CATALOG_RECIP
 internal fun describeRecipe(recipe: Recipe): String = buildString {
     append(recipe.id).append(" | ").append(recipe.name)
     recipe.categoryName?.takeIf { it.isNotBlank() }?.let { append(" | category: ").append(it) }
-    val origin = recipe.origin?.takeIf { it.isNotBlank() } ?: recipe.originCountry?.let { RecipeOrigin.countryName(it, java.util.Locale.ENGLISH) }
+    val origin = recipe.origin?.takeIf { it.isNotBlank() } ?: recipe.originCountry?.let { RecipeOrigin.countryName(it, "en") }
     origin?.let { append(" | origin: ").append(it) }
     if (recipe.tags.isNotEmpty()) append(" | tags: ").append(recipe.tags.joinToString(", "))
     recipe.totalTimeMinutes?.let { append(" | ").append(it).append(" min") }

@@ -20,6 +20,8 @@ object AppLocale : TextSource {
 
     fun locale(): Locale = locale
 
+    override val language: String get() = locale.language
+
     override fun text(id: TextId, args: Array<out Any?>): String =
         texts.strings[id.index].let { if (args.isEmpty()) it else formatText(it, args.toList()) }
 

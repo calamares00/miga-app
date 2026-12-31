@@ -430,9 +430,9 @@ class BookRepository internal constructor(
             val utensilIds = KitchenEquipment.clean(dto.utensils, recipeRepository.appLanguage()).map { recipeRepository.resolveUtensilId(it) }.distinct()
             if (utensilIds.isNotEmpty()) recipeDao.insertUtensilCrossRefs(utensilIds.map { RecipeUtensilCrossRef(recipeId, it) })
 
-            if (dto.health != null) {
-                val colorLevel = runCatching { HealthColorLevel.valueOf(dto.health.colorLevel) }.getOrDefault(HealthColorLevel.YELLOW)
-                recipeDao.updateHealthRating(recipeId, colorLevel.name, dto.health.description, dto.health.fingerprint, dto.health.analyzedAt)
+            dto.health?.let { health ->
+                val colorLevel = runCatching { HealthColorLevel.valueOf(health.colorLevel) }.getOrDefault(HealthColorLevel.YELLOW)
+                recipeDao.updateHealthRating(recipeId, colorLevel.name, health.description, health.fingerprint, health.analyzedAt)
             }
             dto.nutrition?.let { nutrition ->
                 recipeDao.updateNutritionInfo(
