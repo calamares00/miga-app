@@ -12,7 +12,7 @@ import org.robolectric.annotation.Config
 
 /**
  * Database migrations, run on the JVM with Robolectric against the schemas exported to
- * app/schemas (one JSON per version, committed). Each test creates a database as an older version
+ * shared/schemas (one JSON per version, committed). Each test creates a database as an older version
  * left it, migrates it and lets Room check that the result is exactly the current schema, so a
  * migration that forgets a column or an index fails here instead of on the user's phone.
  *

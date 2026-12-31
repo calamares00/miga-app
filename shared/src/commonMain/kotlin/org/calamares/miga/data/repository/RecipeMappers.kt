@@ -1,7 +1,6 @@
 package org.calamares.miga.data.repository
 
 import org.calamares.miga.data.local.dao.RecipeCategoryLink
-import org.calamares.miga.data.local.TokenCipher
 import org.calamares.miga.data.local.entity.RecipeNoteEntity
 import org.calamares.miga.data.model.RecipeExtrasJson
 import org.calamares.miga.data.model.RecipeNote
@@ -12,7 +11,6 @@ import org.calamares.miga.data.local.entity.RecipeBookEntity
 import org.calamares.miga.data.local.entity.RecipeTagCrossRef
 import org.calamares.miga.data.local.entity.RecipeUtensilCrossRef
 import org.calamares.miga.data.local.entity.RecipeWithDetails
-import org.calamares.miga.data.local.entity.SyncConnectionEntity
 import org.calamares.miga.data.local.entity.TagEntity
 import org.calamares.miga.data.local.entity.UtensilEntity
 import org.calamares.miga.data.model.Difficulty
@@ -25,7 +23,6 @@ import org.calamares.miga.data.model.Recipe
 import org.calamares.miga.data.model.RecipeBook
 import org.calamares.miga.data.model.RecipePhoto
 import org.calamares.miga.data.model.StepGroup
-import org.calamares.miga.data.model.SyncConnection
 import kotlinx.coroutines.flow.map
 
 fun RecipeBookEntity.toDomain() =
@@ -33,15 +30,6 @@ fun RecipeBookEntity.toDomain() =
         id, uid, name, coverPhotoUri, packId, packVersion, syncConnectionId, isPinned, packSeries, sharedBy, sharedAt,
         description, author, coverColor, coverEmoji, isOnline, readOnly
     )
-
-/**
- * The "?: accessToken" fallback is deliberate: decrypt returns null (it does not throw) for rows
- * stored before the token was encrypted, and in that case the plain value is still valid.
- */
-fun SyncConnectionEntity.toDomain(): SyncConnection {
-    val decryptedToken = TokenCipher.decrypt(accessToken) ?: accessToken
-    return SyncConnection(id, label, serverUrl, namespaceId, decryptedToken, lastSyncedRevision, lastSyncedAt, lastSyncError, syncShopping, shoppingPulled)
-}
 
 fun RecipeWithDetails.toDomain(): Recipe {
     val sortedIngredients = ingredients.sortedBy { it.position }

@@ -3,7 +3,7 @@ package org.calamares.miga.data.local.entity
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 /**
  * Shopping list item. Ingredients added from recipes and manual items ("aluminium foil") share this
@@ -28,7 +28,7 @@ data class ShoppingListItemEntity(
     val unit: String?,
     val checked: Boolean = false,
     val createdAt: Long,
-    val uid: String = UUID.randomUUID().toString(),
+    val uid: String = Uuid.random().toString(),
     val updatedAt: Long = createdAt,
     val deletedAt: Long? = null,
     val syncDirty: Boolean = false,

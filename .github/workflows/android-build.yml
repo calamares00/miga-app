@@ -171,13 +171,13 @@ jobs:
       - name: Unit tests
         run: ./gradlew :shared:testAndroidHostTest :app:testPlayDebugUnitTest :app:compileFdroidDebugUnitTestKotlin --stacktrace
 
-      # Every database version needs its Room schema (app/schemas) committed, or migrations to
+      # Every database version needs its Room schema (shared/schemas) committed, or migrations to
       # later versions cannot be tested. The build exports it; a new or changed one fails here and
       # is printed so it can be committed.
       - name: Room schemas committed
         if: always()
         run: |
-          changed=$(git status --porcelain --untracked-files=all app/schemas | cut -c4-)
+          changed=$(git status --porcelain --untracked-files=all shared/schemas | cut -c4-)
           if [ -n "$changed" ]; then
             echo "::error::Room schema not committed: $changed"
             # Compressed and with a checksum, so it can be copied from this log exactly.

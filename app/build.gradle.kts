@@ -2,8 +2,6 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.ksp)
-    alias(libs.plugins.room)
     alias(libs.plugins.roborazzi)
 }
 
@@ -122,8 +120,8 @@ android {
         buildConfig = true
     }
 
-    // Room schemas, one JSON per database version, read by the migration tests (see room {} below).
-    sourceSets.getByName("debug").assets.directories.add("$projectDir/schemas")
+    // Room schemas, one JSON per database version, read by the migration tests (see shared/build.gradle.kts).
+    sourceSets.getByName("debug").assets.directories.add(rootDir.resolve("shared/schemas").path)
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
@@ -150,16 +148,6 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
     }
 }
 
-/**
- * Room's Gradle plugin exports the schema of every database version to schemas/ (committed): CI
- * checks they are, and the migration tests open old versions from them. Unlike the plain
- * room.schemaLocation KSP option, it writes per variant and copies afterwards, so building debug
- * and release together no longer races on the same file.
- */
-room {
-    schemaDirectory("$projectDir/schemas")
-}
-
 dependencies {
     implementation(project(":shared"))
 
@@ -184,9 +172,7 @@ dependencies {
 
     implementation(libs.navigation.compose)
 
-    implementation(libs.room.runtime)
     implementation(libs.room.ktx)
-    ksp(libs.room.compiler)
 
     implementation(libs.coil.compose)
     // Home screen widget with the list (Jetpack Glance).
