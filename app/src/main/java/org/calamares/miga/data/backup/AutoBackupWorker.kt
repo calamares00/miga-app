@@ -1,5 +1,8 @@
 package org.calamares.miga.data.backup
 
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -23,7 +26,6 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
-import java.time.LocalDateTime
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
@@ -60,7 +62,7 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
             settings.autoBackupPassword() ?: return fail(settings, L10n.str(R.string.auto_backup_error_password), retry = false)
         } else null
         val resolver = applicationContext.contentResolver
-        val name = AutoBackupFiles.name(LocalDateTime.now(), encrypted = password != null)
+        val name = AutoBackupFiles.name(Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()), encrypted = password != null)
         var created: Uri? = null
         return try {
             val parent = DocumentsContract.buildDocumentUriUsingTree(folder, DocumentsContract.getTreeDocumentId(folder))

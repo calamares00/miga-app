@@ -67,7 +67,7 @@ object LinkImports {
                         _progress.value = progress
                         status(progress.detail ?: progress.step)
                     }
-                    UrlRecipeImport(app, app.settingsRepository, known, reporter).run(url)
+                    UrlRecipeImport(app.settingsRepository, known, reporter).run(url)
                 }
             } finally {
                 _progress.value = null

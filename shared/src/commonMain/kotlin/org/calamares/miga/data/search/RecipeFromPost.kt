@@ -30,6 +30,9 @@ import org.calamares.miga.data.vision.parseRecipeAnswer
  */
 class PostAudio(val aac: ByteArray?, val m4a: ByteArray, val seconds: Int)
 
+/** Downloads the video at [videoUrl] and takes its sound out; null when either fails. */
+expect suspend fun audioOfVideo(videoUrl: String): PostAudio?
+
 /**
  * The recipe told in a post's video: Gemini listens to [audio] itself; providers with a
  * speech-to-text service transcribe it first and their chat model reads the text. Either way the

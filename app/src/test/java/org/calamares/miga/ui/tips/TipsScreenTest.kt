@@ -36,7 +36,7 @@ class TipsScreenTest {
     val compose = createComposeRule()
 
     private val app: MigaApp = ApplicationProvider.getApplicationContext()
-    private val tips = CookingTips.all(app, "en")
+    private val tips = CookingTips.all("en")
     private val viewModel = TipsViewModel(app.settingsRepository, tips)
 
     @Before

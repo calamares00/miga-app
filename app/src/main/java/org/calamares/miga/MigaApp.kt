@@ -1,5 +1,7 @@
 package org.calamares.miga
 
+import org.calamares.miga.data.ai.AiWorkNotice
+import androidx.datastore.preferences.preferencesDataStore
 import org.calamares.miga.data.local.AppContext
 import org.calamares.miga.android.BuildConfig
 import org.calamares.miga.widget.ShoppingWidgets
@@ -7,7 +9,6 @@ import android.content.Context
 import android.app.Application
 import androidx.room.Room
 import org.calamares.miga.crash.CrashReporter
-import org.calamares.miga.data.ai.AiKeepAlive
 import org.calamares.miga.data.local.ALL_MIGRATIONS
 import org.calamares.miga.data.local.AppDatabase
 import org.calamares.miga.data.local.SettingsRepository
@@ -23,6 +24,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import org.calamares.miga.data.backup.AutoBackupWorker
+
+private val Context.settingsDataStore by preferencesDataStore(name = "settings")
 
 open class MigaApp : Application() {
 
@@ -47,7 +50,7 @@ open class MigaApp : Application() {
             ShoppingContext(settingsRepository.observeShoppingListUid(), settingsRepository.observeShoppingAuthor())
         ) { connectionId -> triggerBackgroundSync(connectionId) }
     }
-    val settingsRepository: SettingsRepository by lazy { SettingsRepository(this) }
+    val settingsRepository: SettingsRepository by lazy { SettingsRepository(settingsDataStore) }
 
     private val syncEngine: SyncEngine by lazy { SyncEngine(repository) }
 
@@ -56,6 +59,7 @@ open class MigaApp : Application() {
         AppLocale.init(base)
         AppContext.app = this
         AppInfo.version = BuildConfig.VERSION_NAME
+        AppInfo.fromPlayStore = BuildConfig.FLAVOR == "play"
     }
 
     override fun onCreate() {
@@ -63,7 +67,7 @@ open class MigaApp : Application() {
         AppLocale.init(this)
         // Installed first so that a crash during the rest of the startup is also captured.
         CrashReporter.install(this)
-        AiKeepAlive.init(this)
+        AiWorkNotice.start(this)
         ShoppingWidgets.start(this, applicationScope)
         applicationScope.launch {
             settingsRepository.encryptStoredApiKeys()

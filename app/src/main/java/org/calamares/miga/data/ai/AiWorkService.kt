@@ -40,71 +40,34 @@ private const val WORK_NOTIFICATION_ID = 7301
 private const val DONE_NOTIFICATION_ID = 7302
 
 /**
- * One piece of AI work shown in the notification. [title] null means it adds nothing to show (a
- * single request inside a larger, titled task).
+ * What Android does for [AiKeepAlive]. It cuts the network of apps in the background, so a recipe
+ * being generated failed as soon as the user switched apps. While any AI work is running, a
+ * foreground service with a quiet notification keeps the app in the foreground state. The
+ * notification shows the current task and its progress, and appears straight away when the app
+ * goes to the background (Android otherwise delays it by about ten seconds).
  */
-class AiTask internal constructor(val title: String?, internal val icon: Int = AndroidR.drawable.ic_notification_ai) {
-    @Volatile internal var current: Int = 0
-    @Volatile internal var total: Int = 0
-    @Volatile internal var status: String? = null
-
-    /** Shows what is happening now ("Asking Google Gemini…") under the title of the notification. */
-    fun status(text: String?) {
-        status = text
-        AiKeepAlive.refresh()
-    }
-
-    /** Shows "[current] of [total]" and a progress bar in the notification. */
-    fun progress(current: Int, total: Int) {
-        this.current = current
-        this.total = total
-        AiKeepAlive.refresh()
-    }
-}
-
-/**
- * Keeps AI requests alive when the user leaves the app or turns the screen off, and shows what is
- * running.
- *
- * Android cuts the network of apps in the background, so a recipe being generated failed as soon
- * as the user switched apps. While any AI work is running, a foreground service with a quiet
- * notification keeps the app in the foreground state. The notification shows the current task and
- * its progress, and appears straight away when the app goes to the background (Android otherwise
- * delays it by about ten seconds). Work is counted, so nested or parallel tasks share one service,
- * which stops when the last one finishes.
- */
-object AiKeepAlive {
-    private val lock = Any()
+// It keeps the application and its own service while it runs: no activity leaks.
+@SuppressLint("StaticFieldLeak")
+object AiWorkNotice : WorkNotice {
     private var appContext: Context? = null
-    private val tasks = mutableListOf<AiTask>()
     private var service: AiWorkService? = null
     private var startedActivities = 0
 
-    private val _running = MutableStateFlow(false)
-
-    /** True while any AI work runs; MainActivity uses it to ask for the notification permission. */
-    val running: StateFlow<Boolean> = _running
-
-    /** True while no activity of the app is visible. */
-    @Volatile var inBackground: Boolean = true
-        private set
-
-    fun init(app: Application) {
+    fun start(app: Application) {
         appContext = app
+        AiKeepAlive.init(this)
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityStarted(activity: Activity) {
                 startedActivities++
                 if (startedActivities == 1) {
-                    inBackground = false
-                    refresh()
+                    AiKeepAlive.inBackground = false
                 }
             }
 
             override fun onActivityStopped(activity: Activity) {
                 startedActivities = (startedActivities - 1).coerceAtLeast(0)
                 if (startedActivities == 0) {
-                    inBackground = true
-                    refresh()
+                    AiKeepAlive.inBackground = true
                 }
             }
 
@@ -116,41 +79,33 @@ object AiKeepAlive {
         })
     }
 
-    /**
-     * Runs [block] with the foreground service active. A [title] (e.g. "Importing recipes") is
-     * shown in the notification; [AiTask.progress] adds a progress bar. Other long work that must
-     * survive leaving the app (a PDF export) uses it too, with its own status bar [icon].
-     */
-    suspend fun <T> hold(title: String? = null, icon: Int = AndroidR.drawable.ic_notification_ai, block: suspend AiTask.() -> T): T {
-        val task = AiTask(title, icon)
-        acquire(task)
-        try {
-            return task.block()
-        } finally {
-            release(task)
-        }
+    // started, changed and ended come with the lock of AiKeepAlive taken.
+
+    override fun started() {
+        val context = appContext ?: return
+        if (service != null) return changed()
+        // Starting a foreground service is only allowed while the app is visible, which is
+        // the case when the user starts an AI operation. If it fails, the work still runs;
+        // it just has no protection in the background.
+        bestEffort { ContextCompat.startForegroundService(context, Intent(context, AiWorkService::class.java)) }
     }
 
-    /**
-     * Posts [message] as a regular notification when the app is in the background, so the user
-     * learns that a task they left running has finished. Does nothing while the app is visible.
-     */
-    fun announceIfInBackground(message: String, icon: Int = AndroidR.drawable.ic_notification_ai) {
-        if (inBackground) announce(message, icon)
+    override fun changed() {
+        service?.refresh()
     }
 
-    /**
-     * Posts [message] as a regular notification, also while the app is visible: the user may be
-     * on another screen than the one waiting for the result. With [openRoute] it opens that screen,
-     * where the result is shown (see AiJobs).
-     */
+    override fun ended() {
+        service?.finish()
+        service = null
+    }
+
     @SuppressLint("MissingPermission")
-    fun announce(message: String, icon: Int = AndroidR.drawable.ic_notification_ai, openRoute: String? = null) {
+    override fun announce(message: String, icon: WorkIcon, openRoute: String?) {
         val context = appContext ?: return
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
         createChannels(context)
         val notification = NotificationCompat.Builder(context, DONE_CHANNEL_ID)
-            .setSmallIcon(icon)
+            .setSmallIcon(icon.drawable())
             .setContentTitle(L10n.str(R.string.app_name))
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
@@ -160,67 +115,35 @@ object AiKeepAlive {
         bestEffort { NotificationManagerCompat.from(context).notify(DONE_NOTIFICATION_ID, notification) }
     }
 
-    private fun acquire(task: AiTask) {
-        val context = appContext ?: return
-        synchronized(lock) {
-            tasks += task
-            _running.value = true
-            if (tasks.size == 1 && service == null) {
-                // Starting a foreground service is only allowed while the app is visible, which is
-                // the case when the user starts an AI operation. If it fails, the work still runs;
-                // it just has no protection in the background.
-                bestEffort { ContextCompat.startForegroundService(context, Intent(context, AiWorkService::class.java)) }
-            } else {
-                service?.refresh()
-            }
-        }
-    }
-
-    private fun release(task: AiTask) {
-        if (appContext == null) return
-        synchronized(lock) {
-            tasks -= task
-            if (tasks.isEmpty()) {
-                _running.value = false
-                service?.finish()
-                service = null
-            } else {
-                service?.refresh()
-            }
-        }
-    }
-
-    internal fun refresh() {
-        synchronized(lock) { service?.refresh() }
-    }
-
     /** Called by the service once it is in the foreground; it stops at once if the work is done. */
-    internal fun onServiceStarted(started: AiWorkService) {
-        synchronized(lock) {
-            if (tasks.isEmpty()) {
-                started.finish()
-            } else {
-                service = started
-                started.refresh()
-            }
+    internal fun onServiceStarted(started: AiWorkService) = AiKeepAlive.withTasks { tasks ->
+        if (tasks.isEmpty()) {
+            started.finish()
+        } else {
+            service = started
+            started.refresh()
         }
     }
 
-    internal fun onServiceStopped(stopped: AiWorkService) {
-        synchronized(lock) {
-            if (service === stopped) service = null
-        }
+    internal fun onServiceStopped(stopped: AiWorkService) = AiKeepAlive.withTasks {
+        if (service === stopped) service = null
+    }
+
+    private fun WorkIcon.drawable(): Int = when (this) {
+        WorkIcon.ASSISTANT -> AndroidR.drawable.ic_notification_ai
+        WorkIcon.EXPORT -> AndroidR.drawable.ic_notification_export
+        WorkIcon.PDF -> AndroidR.drawable.ic_notification_pdf
     }
 
     /** Notification for the running work: the latest titled task, with its progress if any. */
     internal fun buildWorkNotification(context: Context): Notification {
         createChannels(context)
-        val task = synchronized(lock) { tasks.lastOrNull { it.title != null } }
+        val task = AiKeepAlive.withTasks { tasks -> tasks.lastOrNull { it.title != null } }
         val title = task?.title ?: L10n.str(R.string.ai_work_notification)
         // The latest status of any running task, nested ones included.
-        val status = synchronized(lock) { tasks.lastOrNull { it.status != null }?.status }
+        val status = AiKeepAlive.withTasks { tasks -> tasks.lastOrNull { it.status != null }?.status }
         val builder = NotificationCompat.Builder(context, WORK_CHANNEL_ID)
-            .setSmallIcon(task?.icon ?: AndroidR.drawable.ic_notification_ai)
+            .setSmallIcon((task?.icon ?: WorkIcon.ASSISTANT).drawable())
             .setContentTitle(title)
             .setContentText(status ?: L10n.str(R.string.app_name))
             .setContentIntent(openAppIntent(context))
@@ -228,7 +151,7 @@ object AiKeepAlive {
             .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setForegroundServiceBehavior(
-                if (inBackground) NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE else NotificationCompat.FOREGROUND_SERVICE_DEFAULT
+                if (AiKeepAlive.inBackground) NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE else NotificationCompat.FOREGROUND_SERVICE_DEFAULT
             )
         if (task != null && task.total > 0) {
             builder.setSubText(L10n.str(R.string.ai_progress_x_of_y, task.current, task.total))
@@ -274,7 +197,7 @@ object AiKeepAlive {
     )
 }
 
-/** Foreground service with no work of its own; see [AiKeepAlive]. */
+/** Foreground service with no work of its own; see [AiWorkNotice]. */
 class AiWorkService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -286,11 +209,11 @@ class AiWorkService : Service() {
             ServiceCompat.startForeground(
                 this,
                 WORK_NOTIFICATION_ID,
-                AiKeepAlive.buildWorkNotification(this),
+                AiWorkNotice.buildWorkNotification(this),
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0
             )
         }.isSuccess
-        if (started) AiKeepAlive.onServiceStarted(this) else stopSelf()
+        if (started) AiWorkNotice.onServiceStarted(this) else stopSelf()
         return START_NOT_STICKY
     }
 
@@ -300,14 +223,14 @@ class AiWorkService : Service() {
     }
 
     override fun onDestroy() {
-        AiKeepAlive.onServiceStopped(this)
+        AiWorkNotice.onServiceStopped(this)
         super.onDestroy()
     }
 
     /** Updates the notification with the current task and progress. */
     @SuppressLint("MissingPermission")
     internal fun refresh() {
-        bestEffort { NotificationManagerCompat.from(this).notify(WORK_NOTIFICATION_ID, AiKeepAlive.buildWorkNotification(this)) }
+        bestEffort { NotificationManagerCompat.from(this).notify(WORK_NOTIFICATION_ID, AiWorkNotice.buildWorkNotification(this)) }
     }
 
     internal fun finish() {

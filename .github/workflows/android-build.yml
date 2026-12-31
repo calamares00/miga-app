@@ -168,7 +168,10 @@ jobs:
           key: robolectric-${{ hashFiles('gradle/libs.versions.toml', 'app/build.gradle.kts') }}
           restore-keys: robolectric-
 
+      # They take about 5 minutes: a test that hangs is stopped, and the results uploaded below show
+      # which classes had finished.
       - name: Unit tests
+        timeout-minutes: 15
         run: ./gradlew :shared:testAndroidHostTest :app:testPlayDebugUnitTest :app:compileFdroidDebugUnitTestKotlin --stacktrace
 
       # Every database version needs its Room schema (shared/schemas) committed, or migrations to
@@ -204,6 +207,7 @@ jobs:
           name: miga-unit-test-report-${{ steps.ref.outputs.safe_ref }}-${{ steps.ref.outputs.short_sha }}
           path: |
             app/build/reports/tests/testPlayDebugUnitTest
+            app/build/test-results/testPlayDebugUnitTest/*.xml
             shared/build/reports/tests
           if-no-files-found: ignore
           retention-days: 14

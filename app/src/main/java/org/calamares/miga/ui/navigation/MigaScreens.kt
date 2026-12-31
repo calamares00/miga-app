@@ -115,7 +115,7 @@ internal fun NavGraphBuilder.screens(
     ) { backStackEntry ->
         val tipId = backStackEntry.arguments?.getString(Destinations.ARG_TIP_ID)
         val viewModel: TipsViewModel = viewModel(
-            factory = viewModelFactory { initializer { TipsViewModel(settingsRepository, CookingTips.all(context)) } }
+            factory = viewModelFactory { initializer { TipsViewModel(settingsRepository, CookingTips.all()) } }
         )
         TipsScreen(viewModel = viewModel, initialTipId = tipId, onBack = { navController.popBackStack() })
     }

@@ -1,6 +1,5 @@
 # Files of the Android app compiled as they are for iPhone, relative to
 # app/src/main/java/org/calamares/miga. Files that need only a part are in build.gradle.kts.
-data/tips/CookingTips.kt
 ui/books/BookCover.kt
 ui/components/ButtonContent.kt
 ui/components/FormattedText.kt

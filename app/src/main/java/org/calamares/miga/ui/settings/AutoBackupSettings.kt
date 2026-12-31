@@ -237,15 +237,16 @@ fun AutoBackupSettings(onMessage: (String) -> Unit, viewModel: AutoBackupViewMod
 /** When the last backup was made, or why the last one failed. */
 @Composable
 private fun BackupStatus(status: AutoBackupStatus) {
+    val lastSuccessAt = status.lastSuccessAt
     val (icon, text, color) = when {
         status.failing -> Triple(
             Icons.Filled.ErrorOutline,
             L10n.str(R.string.auto_backup_last_error_x, status.lastError.orEmpty()),
             MaterialTheme.colorScheme.error
         )
-        status.lastSuccessAt != null -> Triple(
+        lastSuccessAt != null -> Triple(
             Icons.Filled.CheckCircle,
-            L10n.str(R.string.auto_backup_last_x, DateUtils.getRelativeTimeSpanString(status.lastSuccessAt).toString()),
+            L10n.str(R.string.auto_backup_last_x, DateUtils.getRelativeTimeSpanString(lastSuccessAt).toString()),
             MaterialTheme.colorScheme.onSurfaceVariant
         )
         else -> Triple(Icons.Filled.CheckCircle, L10n.str(R.string.auto_backup_never), MaterialTheme.colorScheme.onSurfaceVariant)

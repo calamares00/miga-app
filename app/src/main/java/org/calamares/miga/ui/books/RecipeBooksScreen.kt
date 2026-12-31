@@ -408,7 +408,7 @@ fun RecipeBooksScreen(
                 }
             } else {
                 if (tipOfTheDayVisible && !selectionMode) {
-                    val dayTip = remember { tipOfTheDay(CookingTips.all(context)) }
+                    val dayTip = remember { tipOfTheDay(CookingTips.all()) }
                     dayTip?.let { tip ->
                         TipOfTheDayCard(
                             tip = tip,
