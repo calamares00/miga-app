@@ -78,5 +78,6 @@ class ZipTest {
         assertFailsWith<TooLargeException> { Buffer().write(ByteArray(4_097)).limitedTo(4_096).copyTo(Buffer()) }
         assertEquals("hola", Buffer().writeUtf8("hola").readTextAtMost(4))
         assertFailsWith<TooLargeException> { Buffer().writeUtf8("hola!").readTextAtMost(4) }
+        assertEquals(32L, TooLargeException(32L * 1024 * 1024).limitMegabytes)
     }
 }
