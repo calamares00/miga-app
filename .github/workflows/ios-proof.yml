@@ -8,7 +8,7 @@ on:
     paths:
       - "ios/**"
       - "shared/**"
-      - "gradle/texts.gradle.kts"
+      - "gradle/*.gradle.kts"
       - ".github/workflows/ios-proof.yml"
   workflow_dispatch: {}
 
