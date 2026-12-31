@@ -65,11 +65,21 @@ jobs:
           echo "SIMULATOR=$id" >> "$GITHUB_ENV"
           xcrun simctl boot "$id"
 
+      - name: First start
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          xcrun simctl bootstatus "$SIMULATOR"
+          xcrun simctl install "$SIMULATOR" "$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator/Miga.app"
+          # Kotlin prints here the exception that closes the app, which the crash report leaves out.
+          xcrun simctl launch --console "$SIMULATOR" org.calamares.miga -AppleLanguages "(es)" -AppleLocale es_ES > "$RUNNER_TEMP/out/console.txt" 2>&1 &
+          sleep 40
+          xcrun simctl io "$SIMULATOR" screenshot "$RUNNER_TEMP/out/first-start.png"
+          tail -60 "$RUNNER_TEMP/out/console.txt"
+          xcrun simctl terminate "$SIMULATOR" org.calamares.miga || { echo "The app closed by itself"; exit 1; }
+
       - name: Walk through the app
         run: |
           set -o pipefail
-          mkdir -p "$RUNNER_TEMP/out"
-          xcrun simctl bootstatus "$SIMULATOR"
           xcrun simctl status_bar "$SIMULATOR" override --time "9:41" --batteryState charged --batteryLevel 100 || true
           xcrun simctl io "$SIMULATOR" recordVideo --codec h264 "$RUNNER_TEMP/out/tour.mp4" &
           video=$!
