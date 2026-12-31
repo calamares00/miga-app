@@ -147,6 +147,7 @@ kotlin {
                 // Not the version catalogue's 3.7.0: built with Kotlin 2.5, which 2.4 cannot link on iPhone.
                 implementation("io.coil-kt.coil3:coil-compose:3.6.3")
                 implementation(libs.kotlinx.serialization.json)
+                implementation(libs.kotlinx.datetime)
             }
         }
     }

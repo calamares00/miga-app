@@ -44,6 +44,7 @@ kotlin {
             dependencies {
                 implementation(libs.kotlinx.coroutines.core)
                 implementation(libs.kotlinx.serialization.json)
+                api(libs.kotlinx.datetime)
                 api(libs.room.runtime)
             }
         }

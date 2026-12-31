@@ -12,6 +12,8 @@ actual fun String.decomposed(): String = Normalizer.normalize(this, Normalizer.F
 
 actual fun systemLanguage(): String = Locale.getDefault().language
 
+actual fun systemCountry(): String? = Locale.getDefault().country.ifBlank { null }
+
 actual fun countryCodes(): Set<String> = Locale.getISOCountries().toSet()
 
 actual fun countryDisplayName(countryCode: String, language: String): String? =

@@ -1,5 +1,9 @@
 package org.calamares.miga.data.search
 
+import kotlinx.coroutines.ensureActive
+import kotlin.coroutines.coroutineContext
+import java.net.URL
+import java.net.HttpURLConnection
 import android.content.Context
 import android.media.MediaCodec
 import android.media.MediaExtractor
@@ -12,14 +16,9 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.ByteBuffer
 
-/**
- * The sound of a post's video, in the two forms the providers take: [aac] (raw AAC frames with
- * ADTS headers, for Gemini; null when the track is not plain AAC) and [m4a] (the track alone in an
- * MP4 file, for the transcription services). Taken out of the video as it is, without re-encoding:
- * about 0.7 MB per minute instead of the video's 15 MB.
- */
-class PostAudio(val aac: ByteArray?, val m4a: ByteArray, val seconds: Int)
+private const val DOWNLOAD_TIMEOUT_MILLIS = 15000
 
+/** Takes the sound out of the video of a post. */
 object PostAudioExtractor {
 
     private const val MAX_VIDEO_BYTES = 150L * 1024 * 1024
@@ -35,12 +34,46 @@ object PostAudioExtractor {
         val video = File(dir, "video.mp4")
         val m4a = File(dir, "audio.m4a")
         try {
-            if (!RecipeUrlFetcher.downloadToFile(videoUrl, video, MAX_VIDEO_BYTES)) return@withContext null
+            if (!downloadToFile(videoUrl, video, MAX_VIDEO_BYTES)) return@withContext null
             runCatching { extract(video, m4a) }.getOrNull()
         } finally {
             video.delete()
             m4a.delete()
         }
+    }
+
+    /**
+     * Downloads [url] into [file] (a video, say), giving up past [maxBytes]. False when it fails;
+     * the file may then be left half written.
+     */
+    private suspend fun downloadToFile(url: String, file: File, maxBytes: Long): Boolean = withContext(AppDispatchers.io) {
+        runCatching {
+            val connection = URL(url).openConnection() as HttpURLConnection
+            try {
+                connection.connectTimeout = DOWNLOAD_TIMEOUT_MILLIS
+                connection.readTimeout = DOWNLOAD_TIMEOUT_MILLIS
+                connection.setRequestProperty("User-Agent", RecipeUrlFetcher.USER_AGENT)
+                if (connection.responseCode != HttpURLConnection.HTTP_OK) return@runCatching false
+                if (connection.contentLengthLong > maxBytes) return@runCatching false
+                var total = 0L
+                connection.inputStream.use { input ->
+                    file.outputStream().use { output ->
+                        val buffer = ByteArray(64 * 1024)
+                        while (true) {
+                            coroutineContext.ensureActive()
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            total += read
+                            if (total > maxBytes) return@runCatching false
+                            output.write(buffer, 0, read)
+                        }
+                    }
+                }
+                total > 0
+            } finally {
+                connection.disconnect()
+            }
+        }.getOrDefault(false)
     }
 
     private fun extract(video: File, m4aFile: File): PostAudio? {

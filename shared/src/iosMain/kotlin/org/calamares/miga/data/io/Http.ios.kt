@@ -1,5 +1,14 @@
 package org.calamares.miga.data.io
 
+import kotlinx.cinterop.reinterpret
+import platform.Foundation.NSString
+import platform.Foundation.CFBridgingRetain
+import platform.CoreFoundation.kCFStringEncodingInvalidId
+import platform.CoreFoundation.CFStringConvertIANACharSetNameToEncoding
+import platform.CoreFoundation.CFStringConvertEncodingToNSStringEncoding
+import platform.CoreFoundation.CFRelease
+import platform.Foundation.subdataWithRange
+import platform.Foundation.NSMakeRange
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -46,7 +55,7 @@ actual suspend fun send(request: HttpRequest): HttpResponse {
     return suspendCancellableCoroutine { continuation ->
         // Nothing is kept between calls: no cookies, no cache.
         val session = NSURLSession.sessionWithConfiguration(
-            NSURLSessionConfiguration.ephemeralSessionConfiguration, Receiver(request.maxBytes, continuation), null
+            NSURLSessionConfiguration.ephemeralSessionConfiguration, Receiver(request, continuation), null
         )
         val task = session.dataTaskWithRequest(call)
         continuation.invokeOnCancellation { task.cancel() }
@@ -57,11 +66,14 @@ actual suspend fun send(request: HttpRequest): HttpResponse {
 
 /** Gathers an answer as it arrives, to stop as soon as it is too long. */
 private class Receiver(
-    private val maxBytes: Long,
+    private val request: HttpRequest,
     private val continuation: CancellableContinuation<HttpResponse>
 ) : NSObject(), NSURLSessionDataDelegateProtocol {
     private val received = NSMutableData()
     private var tooLarge = false
+
+    /** The answer was cut on purpose: the error of stopping it is not one. */
+    private var complete = false
 
     override fun URLSession(
         session: NSURLSession,
@@ -69,16 +81,25 @@ private class Receiver(
         didReceiveResponse: NSURLResponse,
         completionHandler: (NSURLSessionResponseDisposition) -> Unit
     ) {
-        tooLarge = didReceiveResponse.expectedContentLength > maxBytes
+        tooLarge = !request.cutAtMaxBytes && didReceiveResponse.expectedContentLength > request.maxBytes
         completionHandler(if (tooLarge) NSURLSessionResponseCancel else NSURLSessionResponseAllow)
     }
 
+    @OptIn(ExperimentalForeignApi::class)
     override fun URLSession(session: NSURLSession, dataTask: NSURLSessionDataTask, didReceiveData: NSData) {
-        if (received.length.toLong() + didReceiveData.length.toLong() > maxBytes) {
-            tooLarge = true
-            dataTask.cancel()
-        } else {
-            received.appendData(didReceiveData)
+        val room = request.maxBytes - received.length.toLong()
+        when {
+            tooLarge || complete -> return
+            didReceiveData.length.toLong() <= room -> received.appendData(didReceiveData)
+            request.cutAtMaxBytes -> {
+                received.appendData(didReceiveData.subdataWithRange(NSMakeRange(0u, room.convert())))
+                complete = true
+                dataTask.cancel()
+            }
+            else -> {
+                tooLarge = true
+                dataTask.cancel()
+            }
         }
     }
 
@@ -91,21 +112,30 @@ private class Receiver(
     ) {
         // As on Android: never to another protocol. The redirect itself is then the answer.
         val same = newRequest.URL?.scheme == willPerformHTTPRedirection.URL?.scheme
-        completionHandler(newRequest.takeIf { same })
+        completionHandler(newRequest.takeIf { same && request.followRedirects })
     }
 
     override fun URLSession(session: NSURLSession, task: NSURLSessionTask, didCompleteWithError: NSError?) {
         if (!continuation.isActive) return
         val answer = task.response as? NSHTTPURLResponse
         when {
-            tooLarge -> continuation.resumeWithException(TooLargeException(maxBytes))
-            didCompleteWithError != null -> continuation.resumeWithException(IOException(didCompleteWithError.localizedDescription))
+            tooLarge -> continuation.resumeWithException(TooLargeException(request.maxBytes))
+            didCompleteWithError != null && !complete -> continuation.resumeWithException(IOException(didCompleteWithError.localizedDescription))
             answer == null -> continuation.resumeWithException(IOException("No answer"))
             else -> continuation.resume(
-                HttpResponse(answer.statusCode.toInt(), received.toByteArray(), answer.valueForHTTPHeaderField("Retry-After"))
+                HttpResponse(answer.statusCode.toInt(), received.toByteArray(), answer::valueForHTTPHeaderField)
             )
         }
     }
+}
+
+@OptIn(ExperimentalForeignApi::class, kotlinx.cinterop.BetaInteropApi::class)
+actual fun decodeText(bytes: ByteArray, charset: String): String? {
+    val name = CFBridgingRetain(charset)
+    val encoding = CFStringConvertIANACharSetNameToEncoding(name?.reinterpret())
+    name?.let { CFRelease(it) }
+    if (encoding == kCFStringEncodingInvalidId) return null
+    return NSString.create(bytes.toNSData(), CFStringConvertEncodingToNSStringEncoding(encoding))?.toString()
 }
 
 @OptIn(ExperimentalForeignApi::class, kotlinx.cinterop.BetaInteropApi::class)

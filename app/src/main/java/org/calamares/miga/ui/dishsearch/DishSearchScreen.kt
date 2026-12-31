@@ -117,9 +117,9 @@ private fun DishCard(dish: DishSuggestion, onClick: () -> Unit) {
     Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(dish.name, style = MaterialTheme.typography.titleMedium)
-            if (!dish.origin.isNullOrBlank()) {
+            dish.origin?.takeIf { it.isNotBlank() }?.let { origin ->
                 Text(
-                    dish.origin,
+                    origin,
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(top = 2.dp)

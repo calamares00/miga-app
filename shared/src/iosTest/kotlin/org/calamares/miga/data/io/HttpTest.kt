@@ -108,6 +108,25 @@ class HttpTest {
     }
 
     @Test
+    fun `an answer that may be cut stops at the limit`() {
+        listOf("Content-Length: 20\r\n", "").forEach { length ->
+            exchange("HTTP/1.1 200 OK\r\n${length}Connection: close\r\n\r\n" + "x".repeat(20)) { url ->
+                val response = send(HttpRequest(url, connectTimeoutMillis = 5000, maxBytes = 10, cutAtMaxBytes = true))
+                assertEquals("x".repeat(10), response.body)
+            }
+        }
+    }
+
+    @Test
+    fun `a redirect is the answer when it is not followed`() {
+        exchange("HTTP/1.1 302 Found\r\nLocation: /other\r\nContent-Length: 0\r\nConnection: close\r\n\r\n") { url ->
+            val response = send(HttpRequest(url, connectTimeoutMillis = 5000, maxBytes = 10, followRedirects = false))
+            assertEquals(302, response.code)
+            assertEquals("/other", response.location)
+        }
+    }
+
+    @Test
     fun `without a server it is a network failure`() = runBlocking<Unit> {
         assertFailsWith<IOException> { send(request("http://127.0.0.1:1/")) }
         assertFailsWith<IOException> { send(request("not an address")) }

@@ -10,6 +10,9 @@ expect fun String.decomposed(): String
 /** Language of the system ("es"), for when the app has not chosen one yet. */
 expect fun systemLanguage(): String
 
+/** Country of the system ("ES"); null when it has none. */
+expect fun systemCountry(): String?
+
 /** Every ISO 3166-1 alpha-2 country code ("ES", "MX"). */
 expect fun countryCodes(): Set<String>
 

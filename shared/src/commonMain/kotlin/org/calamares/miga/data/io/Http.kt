@@ -15,7 +15,7 @@ class TooLargeException(val limitBytes: Long) : IOException(null) {
         get() = runCatching { L10n.str(R.string.data_larger_than_x_mb, limitMegabytes) }.getOrDefault("More than $limitMegabytes MB")
 }
 
-/** An HTTP call. Redirects are followed, except from https to http. */
+/** An HTTP call. Redirects are followed, except between http and https. */
 class HttpRequest(
     val url: String,
     val method: String = "GET",
@@ -25,12 +25,21 @@ class HttpRequest(
     /** Longest time without receiving anything. */
     val readTimeoutMillis: Int = connectTimeoutMillis,
     /** A longer answer fails with [TooLargeException] instead of filling the memory. */
-    val maxBytes: Long
+    val maxBytes: Long,
+    /** With true, a longer answer is cut at [maxBytes] instead of failing. */
+    val cutAtMaxBytes: Boolean = false,
+    /** With false, a redirect is the answer itself, with where it leads in [HttpResponse.location]. */
+    val followRedirects: Boolean = true
 )
 
 /** Status code and content of an answer, also when it is an error. */
-class HttpResponse(val code: Int, val bytes: ByteArray, /** The Retry-After header, sent by some APIs with a 429. */ val retryAfter: String? = null) {
+class HttpResponse(val code: Int, val bytes: ByteArray, header: (String) -> String? = { null }) {
     val isSuccessful: Boolean get() = code in 200..299
+
+    /** Sent by some APIs with a 429. */
+    val retryAfter: String? = header("Retry-After")
+    val contentType: String? = header("Content-Type")
+    val location: String? = header("Location")
 
     /** The content as UTF-8 text. */
     val body: String by lazy { bytes.decodeToString() }
@@ -53,6 +62,9 @@ object HttpStatus {
  * thrown as [IOException].
  */
 expect suspend fun send(request: HttpRequest): HttpResponse
+
+/** [bytes] as text in the character set of that name ("iso-8859-1"); null when the system does not know it. */
+expect fun decodeText(bytes: ByteArray, charset: String): String?
 
 /** Percent-encoding for a query value or a path segment; spaces as %20. */
 fun urlEncode(value: String): String = buildString {
