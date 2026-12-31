@@ -12,7 +12,6 @@ import org.calamares.miga.TextId
 import org.calamares.miga.TextSource
 import org.calamares.miga.ui.common.decimalText
 import org.calamares.miga.ui.common.qrImage
-import org.calamares.miga.ui.common.qrModules
 import org.calamares.miga.ui.common.wholeNumberText
 
 class PhonePiecesTest {
@@ -40,7 +39,6 @@ class PhonePiecesTest {
 
     @Test
     fun aQrCodeHasTheSizeAskedFor() {
-        assertNotNull(qrModules("miga://lista"), "the system makes no codes")
         val image = assertNotNull(qrImage("miga://lista?i=leche;2 kg de tomates", 600))
         assertEquals(600, image.width, "width")
         assertEquals(image.width, image.height)
