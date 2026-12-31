@@ -114,7 +114,7 @@ class BookSelectionSyncTest {
         val pending = repository.sync.getPendingSyncChanges(connectionId)
         assertEquals(listOf(SyncChangeType.UNFOLLOW.name), pending.map { it.changeType })
 
-        SyncEngine(repository).syncConnection(app, connectionId)
+        SyncEngine(repository).syncConnection(connectionId)
         assertTrue("nothing is deleted on the server", requests.none { it.startsWith("DELETE") })
         assertEquals(listOf("abuela"), followed)
         assertTrue(repository.sync.getPendingSyncChanges(connectionId).isEmpty())
@@ -126,7 +126,7 @@ class BookSelectionSyncTest {
         val connectionId = connection()
         val bookId = syncedBook(connectionId, "Postres", listOf("Flan"))
         repository.books.deleteRecipeBook(bookId)
-        SyncEngine(repository).syncConnection(app, connectionId)
+        SyncEngine(repository).syncConnection(connectionId)
         assertTrue(requests.none { it.startsWith("DELETE") || it.startsWith("PUT /sync/selection") })
         assertTrue(repository.sync.getPendingSyncChanges(connectionId).isEmpty())
     }
@@ -143,7 +143,7 @@ class BookSelectionSyncTest {
     @Test
     fun `a book started to follow is downloaded whole and linked`() = runBlocking {
         val connectionId = connection()
-        assertEquals(0, SyncEngine(repository).downloadBooks(app, connectionId, listOf("navidad")))
+        assertEquals(0, SyncEngine(repository).downloadBooks(connectionId, listOf("navidad")))
         val book = repository.books.observeRecipeBooks().first().single { it.name == "Navidad" }
         assertEquals(connectionId, book.syncConnectionId)
         assertEquals("🎄", book.coverEmoji)

@@ -166,7 +166,7 @@ class ReadOnlyBooksSyncTest {
         // Edited here before the lock arrived.
         repository.saveRecipe(flan.toDraft().copy(name = "Flan mío"))
 
-        SyncEngine(repository).syncConnection(app, connectionId)
+        SyncEngine(repository).syncConnection(connectionId)
 
         assertTrue(repository.books.getRecipeBookOnce(bookId)!!.readOnly)
         // The upload got a 409 with the server's copy: the phone's edit is undone.
@@ -188,7 +188,7 @@ class ReadOnlyBooksSyncTest {
         )
         repository.saveRecipe(emptyRecipeDraft(bookId).copy(name = "Natillas", uid = uid))
 
-        SyncEngine(repository).syncConnection(app, connectionId)
+        SyncEngine(repository).syncConnection(connectionId)
 
         assertTrue(repository.getRecipesForBookOnce(bookId).any { it.uid == uid })
         assertTrue(repository.sync.getPendingSyncChanges(connectionId).isEmpty())
@@ -204,25 +204,25 @@ class ReadOnlyBooksSyncTest {
             ServerBookDto("grande", "Grande", editable = false, editPolicy = "NOBODY")
         )
 
-        SyncEngine(repository).syncConnection(app, connectionId)
+        SyncEngine(repository).syncConnection(connectionId)
 
         assertTrue(repository.books.getRecipeBookOnce(bookId)!!.readOnly)
         assertTrue(repository.online.onlineBooks(connectionId).getValue("grande").readOnly)
-        assertEquals(listOf("postres", "grande"), OnlineBookPrefs.catalog(app, connectionId).map { it.uid })
+        assertEquals(listOf("postres", "grande"), OnlineBookPrefs.catalog(connectionId).map { it.uid })
 
         // The admin lets everyone edit it again.
         books = listOf(ServerBookDto("postres", "Postres", followed = true), ServerBookDto("grande", "Grande"))
-        SyncEngine(repository).syncConnection(app, connectionId)
+        SyncEngine(repository).syncConnection(connectionId)
         assertFalse(repository.books.getRecipeBookOnce(bookId)!!.readOnly)
     }
 
     @Test
     fun `the phone learns who it is on a server with people and sends its model`() = runBlocking {
         val connectionId = connection()
-        SyncEngine(repository).syncConnection(app, connectionId)
-        assertTrue(ServerIdentityPrefs.supported(app, connectionId))
-        assertNull(ServerIdentityPrefs.personName(app, connectionId))
-        assertTrue(ServerIdentityPrefs.shouldAsk(app, connectionId))
+        SyncEngine(repository).syncConnection(connectionId)
+        assertTrue(ServerIdentityPrefs.supported(connectionId))
+        assertNull(ServerIdentityPrefs.personName(connectionId))
+        assertTrue(ServerIdentityPrefs.shouldAsk(connectionId))
 
         val connection = repository.sync.getSyncConnectionOnce(connectionId)!!
         val result = SyncClient.setPersonName(connection, "  Ana ")
@@ -236,9 +236,9 @@ class ReadOnlyBooksSyncTest {
     fun `an older server has no people so nothing is asked`() = runBlocking {
         people = false
         val connectionId = connection()
-        SyncEngine(repository).syncConnection(app, connectionId)
-        assertFalse(ServerIdentityPrefs.supported(app, connectionId))
-        assertFalse(ServerIdentityPrefs.shouldAsk(app, connectionId))
+        SyncEngine(repository).syncConnection(connectionId)
+        assertFalse(ServerIdentityPrefs.supported(connectionId))
+        assertFalse(ServerIdentityPrefs.shouldAsk(connectionId))
         val connection = repository.sync.getSyncConnectionOnce(connectionId)!!
         assertEquals(SyncMeResult.Unsupported, SyncClient.setPersonName(connection, "Ana"))
     }

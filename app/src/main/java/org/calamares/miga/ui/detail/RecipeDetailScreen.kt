@@ -258,7 +258,7 @@ fun RecipeDetailScreen(
                             listOf(
                                 L10n.str(R.string.save_copy_in_my_book) to { bookDialogCopies = true },
                                 L10n.str(R.string.download_the_book) to {
-                                    viewModel.downloadOnlineBook(context) { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+                                    viewModel.downloadOnlineBook() { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
                                 }
                             )
                         )
@@ -421,7 +421,7 @@ fun RecipeDetailScreen(
                 if (viewModel.isOnline) {
                     TextButton(onClick = {
                         showReadOnlyEdit = false
-                        viewModel.downloadOnlineBook(context) { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+                        viewModel.downloadOnlineBook() { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
                     }) { Text(L10n.str(R.string.download_the_book)) }
                 } else {
                     TextButton(onClick = { showReadOnlyEdit = false }) { Text(L10n.str(R.string.cancel)) }
@@ -532,7 +532,7 @@ fun RecipeDetailScreen(
                                     .clickable {
                                         bookDialogCopies = null
                                         if (copying) {
-                                            viewModel.copyToBook(context, book.id)
+                                            viewModel.copyToBook(book.id)
                                             Toast.makeText(context, L10n.str(R.string.recipe_copied_to_x, book.name), Toast.LENGTH_SHORT).show()
                                         } else {
                                             viewModel.moveToBook(book.id)

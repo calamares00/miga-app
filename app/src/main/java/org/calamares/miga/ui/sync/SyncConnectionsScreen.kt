@@ -101,10 +101,10 @@ fun SyncConnectionsScreen(viewModel: SyncConnectionsViewModel, onBack: () -> Uni
     val serverBooks by viewModel.serverBooks.collectAsStateWithLifecycle()
     val onlineOffers by viewModel.onlineOffers.collectAsStateWithLifecycle()
     // After every sync (the connection changes) the offers to keep books online are read again.
-    LaunchedEffect(connections, serverBooks) { if (serverBooks == null) viewModel.loadOnlineOffers(context, connections) }
+    LaunchedEffect(connections, serverBooks) { if (serverBooks == null) viewModel.loadOnlineOffers(connections) }
     serverBooks?.let { (connectionId, firstTime) ->
         val booksViewModel = viewModel(key = "server-books-$connectionId-$firstTime") {
-            ServerBooksViewModel(viewModel.repository, connectionId, firstTime, context)
+            ServerBooksViewModel(viewModel.repository, connectionId, firstTime)
         }
         ServerBooksScreen(booksViewModel, onBack = viewModel::closeServerBooks)
         return
@@ -185,8 +185,8 @@ fun SyncConnectionsScreen(viewModel: SyncConnectionsViewModel, onBack: () -> Uni
                             )
                             // Who this phone is there (miga-server 1.12.0): "Connected as Ana · Pixel 8".
                             val identity = remember(connection, identityVersion) {
-                                if (!ServerIdentityPrefs.supported(context, connection.id)) null
-                                else ServerIdentityPrefs.personName(context, connection.id)
+                                if (!ServerIdentityPrefs.supported(connection.id)) null
+                                else ServerIdentityPrefs.personName(connection.id)
                                     ?.let { L10n.str(R.string.connected_as_x_y, it, deviceModel) }
                                     ?: L10n.str(R.string.connected_from_x, deviceModel)
                             }
@@ -223,10 +223,10 @@ fun SyncConnectionsScreen(viewModel: SyncConnectionsViewModel, onBack: () -> Uni
                                             modifier = Modifier.padding(top = 4.dp)
                                         )
                                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-                                            TextButton(onClick = { viewModel.acceptOnlineOffer(context, connection.id, freed) }) {
+                                            TextButton(onClick = { viewModel.acceptOnlineOffer(connection.id, freed) }) {
                                                 Text(L10n.str(R.string.online_offer_accept))
                                             }
-                                            TextButton(onClick = { viewModel.declineOnlineOffer(context, connection.id) }) {
+                                            TextButton(onClick = { viewModel.declineOnlineOffer(connection.id) }) {
                                                 Text(L10n.str(R.string.not_now))
                                             }
                                         }
@@ -248,7 +248,7 @@ fun SyncConnectionsScreen(viewModel: SyncConnectionsViewModel, onBack: () -> Uni
                         if (connection.id in syncingConnectionIds) {
                             CircularProgressIndicator(modifier = Modifier.size(24.dp).padding(end = 8.dp))
                         } else {
-                            IconButton(onClick = { viewModel.syncNow(context, connection.id) }) {
+                            IconButton(onClick = { viewModel.syncNow(connection.id) }) {
                                 Icon(Icons.Filled.Sync, contentDescription = L10n.str(R.string.sync_now))
                             }
                         }
@@ -283,7 +283,7 @@ fun SyncConnectionsScreen(viewModel: SyncConnectionsViewModel, onBack: () -> Uni
             onDismiss = { pendingInvite = null },
             onJoin = { label, memberName, syncShopping ->
                 pendingInvite = null
-                viewModel.joinFromInvite(context, invite, label, memberName, syncShopping)
+                viewModel.joinFromInvite(invite, label, memberName, syncShopping)
             }
         )
     }
@@ -303,7 +303,7 @@ fun SyncConnectionsScreen(viewModel: SyncConnectionsViewModel, onBack: () -> Uni
             state = state,
             ownName = ownName,
             onDismiss = { viewModel.dismissDeviceName() },
-            onSave = { viewModel.saveDeviceName(context, it) }
+            onSave = { viewModel.saveDeviceName(it) }
         )
     }
 

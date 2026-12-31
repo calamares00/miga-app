@@ -1,7 +1,5 @@
 package org.calamares.miga.ui.sync
 
-import androidx.core.content.edit
-import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -78,12 +76,9 @@ data class ServerBooksUiState(
 class ServerBooksViewModel(
     private val repository: RecipeRepository,
     private val connectionId: Long,
-    val firstTime: Boolean,
-    context: Context
+    val firstTime: Boolean
 ) : ViewModel() {
 
-    private val appContext = context.applicationContext
-    private val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val engine = SyncEngine(repository)
 
     private val _state = MutableStateFlow(ServerBooksUiState())
@@ -97,8 +92,6 @@ class ServerBooksViewModel(
         load()
     }
 
-    private fun seenKey() = "seen_$connectionId"
-
     fun load() {
         viewModelScope.launch {
             val connection = repository.sync.getSyncConnectionOnce(connectionId) ?: return@launch
@@ -107,10 +100,10 @@ class ServerBooksViewModel(
                 BookCatalogResult.Unsupported -> _state.update { it.copy(loading = false, unsupported = true) }
                 is BookCatalogResult.Error -> _state.update { it.copy(loading = false, error = result.reason) }
                 is BookCatalogResult.Success -> {
-                    OnlineBookPrefs.storeCatalog(appContext, connectionId, result.catalog.books)
+                    OnlineBookPrefs.storeCatalog(connectionId, result.catalog.books)
                     val local = repository.sync.syncedBooks(connectionId)
                     val onlineHere = repository.online.onlineBooks(connectionId).keys
-                    val seen = prefs.getStringSet(seenKey(), emptySet()).orEmpty()
+                    val seen = OnlineBookPrefs.seenInBookList(connectionId)
                     val catalog = result.catalog
                     val books = catalog.books.map { dto ->
                         val id = local[dto.uid]
@@ -178,14 +171,14 @@ class ServerBooksViewModel(
         _message.value = null
     }
 
-    fun save(context: Context) {
+    fun save() {
         val current = _state.value
         if (current.saving || current.loading) return
         viewModelScope.launch {
             _state.update { it.copy(saving = true) }
             // Changes made on this device reach the server before any book leaves it.
             if (current.toRemove.isNotEmpty() || current.toOnline.any { it.downloaded }) {
-                val pushed = engine.syncConnection(context, connectionId)
+                val pushed = engine.syncConnection(connectionId)
                 if (pushed is SyncOutcome.Error) {
                     _state.update { it.copy(saving = false) }
                     _message.value = L10n.str(R.string.server_books_not_saved, pushed.reason) to false
@@ -209,12 +202,12 @@ class ServerBooksViewModel(
                 else if (book.dto.uid in current.keepCopies) repository.sync.keepSyncedBookAsLocal(id, unfollow = false)
                 else repository.sync.removeSyncedBookLocally(id, unfollow = false)
             }
-            current.toOnline.forEach { book -> engine.addOnlineBook(context, connectionId, book.dto) }
-            OnlineBookPrefs.markOffered(context, connectionId, current.toOnline.map { it.dto.uid })
+            current.toOnline.forEach { book -> engine.addOnlineBook(connectionId, book.dto) }
+            OnlineBookPrefs.markOffered(connectionId, current.toOnline.map { it.dto.uid })
             // An online book downloaded again stops being online first, so the download is kept.
             current.toDownload.filter { it.onlineHere }.forEach { book -> local[book.dto.uid]?.let { repository.online.switchToDownloaded(it) } }
-            val failed = engine.downloadBooks(context, connectionId, current.toDownload.map { it.dto.uid })
-            prefs.edit { putStringSet(seenKey(), current.books.map { it.dto.uid }.toSet()) }
+            val failed = engine.downloadBooks(connectionId, current.toDownload.map { it.dto.uid })
+            OnlineBookPrefs.markSeenInBookList(connectionId, current.books.map { it.dto.uid })
             _state.update { it.copy(saving = false) }
             _message.value = when {
                 failed > 0 -> L10n.plural(R.plurals.server_books_some_failed, failed) to false
@@ -222,9 +215,5 @@ class ServerBooksViewModel(
             }
             if (failed > 0) load()
         }
-    }
-
-    companion object {
-        private const val PREFS = "server_books"
     }
 }

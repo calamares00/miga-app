@@ -9,7 +9,6 @@ import org.calamares.miga.data.polish.withPolish
 import org.calamares.miga.data.ai.recipeIngredientsText
 import org.calamares.miga.data.ai.recipeStepsText
 import org.calamares.miga.data.repository.copyRecipeToBook
-import android.content.Context
 import org.calamares.miga.ui.navigation.Destinations
 import org.calamares.miga.R
 import org.calamares.miga.L10n
@@ -487,20 +486,19 @@ class RecipeDetailViewModel(
     }
 
     /** A copy in [targetBookId] (with its own photos): how a pack recipe goes into one's own book. */
-    fun copyToBook(context: Context, targetBookId: Long) {
+    fun copyToBook(targetBookId: Long) {
         val current = recipe.value ?: return
-        viewModelScope.launch { repository.copyRecipeToBook(context, current, targetBookId) }
+        viewModelScope.launch { repository.copyRecipeToBook(current, targetBookId) }
     }
 
     /** "Download the book" from an online recipe: the whole book comes to the phone. */
-    fun downloadOnlineBook(context: Context, onDone: (String) -> Unit) {
+    fun downloadOnlineBook(onDone: (String) -> Unit) {
         val source = online ?: return
-        val appContext = context.applicationContext
         viewModelScope.launch {
             val book = repository.books.getRecipeBookOnce(source.bookId) ?: return@launch
             val connectionId = book.syncConnectionId ?: return@launch
             onDone(
-                when (val result = ServerBookActions(repository).download(appContext, connectionId, book.uid)) {
+                when (val result = ServerBookActions(repository).download(connectionId, book.uid)) {
                     ServerBookActionResult.Done -> L10n.str(R.string.server_book_downloaded_x, book.name)
                     is ServerBookActionResult.Failed -> L10n.str(R.string.server_books_not_saved, result.reason)
                 }

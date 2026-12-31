@@ -122,7 +122,7 @@ fun ServerBooksScreen(viewModel: ServerBooksViewModel, onBack: () -> Unit) {
                         )
                         Spacer(Modifier.height(8.dp))
                         Button(
-                            onClick = { viewModel.save(context) },
+                            onClick = { viewModel.save() },
                             enabled = !state.saving && (state.hasChanges || viewModel.firstTime || state.chosen.isNotEmpty()),
                             modifier = Modifier.fillMaxWidth()
                         ) {

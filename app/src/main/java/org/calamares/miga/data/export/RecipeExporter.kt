@@ -1,5 +1,6 @@
 package org.calamares.miga.data.export
 
+import org.calamares.miga.data.local.AppFiles
 import org.calamares.miga.TextId
 import org.calamares.miga.data.share.ShareSignature
 import androidx.core.net.toUri
@@ -766,7 +767,7 @@ object RecipeExporter {
             }
         } catch (e: Throwable) {
             // Nothing references the photos copied so far: a failed import must not leave them behind.
-            result.values.forEach { PhotoStorage.deleteFile(it) }
+            result.values.forEach { AppFiles.delete(it) }
             throw e
         }
         return result

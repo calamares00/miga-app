@@ -59,7 +59,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.calamares.miga.ui.components.rememberCameraCapture
@@ -76,7 +75,6 @@ fun RecipeBookEditorScreen(
     /** After deleting the book: back to the books, not to the book's own (now gone) recipe list. */
     onDeleted: () -> Unit = onSaved
 ) {
-    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showPhotoSourceSheet by remember { mutableStateOf(false) }
@@ -286,7 +284,7 @@ fun RecipeBookEditorScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         OutlinedButton(
-                            onClick = { viewModel.syncNow(context) },
+                            onClick = { viewModel.syncNow() },
                             enabled = !viewModel.isSyncingNow,
                             modifier = Modifier.fillMaxWidth()
                         ) {

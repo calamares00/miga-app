@@ -6,7 +6,6 @@ import org.calamares.miga.data.sync.SyncDeviceResult
 import org.calamares.miga.data.local.SettingsRepository
 import org.calamares.miga.L10n
 import org.calamares.miga.R
-import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import org.calamares.miga.data.model.SyncConnection
@@ -74,12 +73,12 @@ class SyncConnectionsViewModel(internal val repository: RecipeRepository, privat
      * The result (success or error) is reflected on the connection itself through [connections]
      * (lastSyncedAt/lastSyncError); this only drives the progress indicator.
      */
-    fun syncNow(context: Context, connectionId: Long) {
+    fun syncNow(connectionId: Long) {
         viewModelScope.launch {
             _syncingConnectionIds.value = _syncingConnectionIds.value + connectionId
             repository.sync.resetSyncCursor(connectionId) // manual repair: download everything again to recover lost photos
             repository.sync.enqueueFullConnectionResync(connectionId)
-            syncEngine.syncConnection(context, connectionId)
+            syncEngine.syncConnection(connectionId)
             _syncingConnectionIds.value = _syncingConnectionIds.value - connectionId
         }
     }
@@ -88,10 +87,10 @@ class SyncConnectionsViewModel(internal val repository: RecipeRepository, privat
     val onlineOffers: StateFlow<Map<Long, OnlineOffer>> = _onlineOffers
 
     /** Reads the pending offers to keep books online (after each sync, see [OnlineBookPrefs]). */
-    fun loadOnlineOffers(context: Context, connections: List<SyncConnection>) {
+    fun loadOnlineOffers(connections: List<SyncConnection>) {
         viewModelScope.launch {
             _onlineOffers.value = connections.mapNotNull { connection ->
-                val uids = OnlineBookPrefs.offers(context, connection.id)
+                val uids = OnlineBookPrefs.offers(connection.id)
                 if (uids.isEmpty()) return@mapNotNull null
                 val local = repository.sync.syncedBooks(connection.id).filterKeys { it in uids }
                 val books = local.values.mapNotNull { repository.books.getRecipeBookOnce(it) }.filter { !it.isOnline }
@@ -102,9 +101,9 @@ class SyncConnectionsViewModel(internal val repository: RecipeRepository, privat
     }
 
     /** "Not now": the offer is not made again. */
-    fun declineOnlineOffer(context: Context, connectionId: Long) {
+    fun declineOnlineOffer(connectionId: Long) {
         val offer = _onlineOffers.value[connectionId] ?: return
-        OnlineBookPrefs.markOffered(context, connectionId, offer.uids)
+        OnlineBookPrefs.markOffered(connectionId, offer.uids)
         _onlineOffers.update { it - connectionId }
     }
 
@@ -112,12 +111,12 @@ class SyncConnectionsViewModel(internal val repository: RecipeRepository, privat
      * Keeps the offered books on the server: pending changes are uploaded first, the server is
      * told this device stops following them, and their recipes and photos leave this phone.
      */
-    fun acceptOnlineOffer(context: Context, connectionId: Long, freed: String) {
+    fun acceptOnlineOffer(connectionId: Long, freed: String) {
         val offer = _onlineOffers.value[connectionId] ?: return
         viewModelScope.launch {
             _syncingConnectionIds.value = _syncingConnectionIds.value + connectionId
             try {
-                val pushed = syncEngine.syncConnection(context, connectionId)
+                val pushed = syncEngine.syncConnection(connectionId)
                 if (pushed is SyncOutcome.Error) {
                     _message.value = L10n.str(R.string.server_books_not_saved, pushed.reason)
                     return@launch
@@ -134,8 +133,8 @@ class SyncConnectionsViewModel(internal val repository: RecipeRepository, privat
                     _message.value = L10n.str(R.string.server_books_not_saved, (selection as? BookCatalogResult.Error)?.reason.orEmpty())
                     return@launch
                 }
-                catalog.books.filter { it.uid in offer.uids }.forEach { syncEngine.addOnlineBook(context, connectionId, it) }
-                OnlineBookPrefs.markOffered(context, connectionId, offer.uids)
+                catalog.books.filter { it.uid in offer.uids }.forEach { syncEngine.addOnlineBook(connectionId, it) }
+                OnlineBookPrefs.markOffered(connectionId, offer.uids)
                 _onlineOffers.update { it - connectionId }
                 _message.value = L10n.str(R.string.online_offer_done, freed)
             } finally {
@@ -223,7 +222,7 @@ class SyncConnectionsViewModel(internal val repository: RecipeRepository, privat
      * Joins this device to a namespace from a scanned invite: tests the connection, saves it and
      * syncs (including the shared shopping list when [syncShopping]).
      */
-    fun joinFromInvite(context: Context, invite: SyncInvite, label: String, memberName: String, syncShopping: Boolean) {
+    fun joinFromInvite(invite: SyncInvite, label: String, memberName: String, syncShopping: Boolean) {
         viewModelScope.launch {
             val candidate = SyncConnection(
                 id = 0L,
@@ -239,11 +238,11 @@ class SyncConnectionsViewModel(internal val repository: RecipeRepository, privat
                 is SyncPingResult.Error -> _message.value = L10n.str(R.string.couldnt_join_x, ping.reason)
                 is SyncPingResult.Success -> {
                     val id = repository.sync.addSyncConnection(label.ifBlank { invite.namespaceId }, invite.serverUrl, invite.namespaceId, invite.token)
-                    nameThisDevice(context, id, candidate, memberName)
+                    nameThisDevice(id, candidate, memberName)
                     if (syncShopping) repository.shopping.setShoppingSyncConnection(id)
                     val choose = chooseBooksFirst(id)
                     _syncingConnectionIds.value = _syncingConnectionIds.value + id
-                    syncEngine.syncConnection(context, id)
+                    syncEngine.syncConnection(id)
                     _syncingConnectionIds.value = _syncingConnectionIds.value - id
                     _message.value = L10n.str(R.string.connection_x_added, label.ifBlank { invite.namespaceId })
                     if (choose) openServerBooks(id, firstTime = true)
@@ -257,7 +256,7 @@ class SyncConnectionsViewModel(internal val repository: RecipeRepository, privat
      * phone it is, and keeps it as the shopping list signature if there was none. Servers before
      * 1.4.0 cannot store it: the invitation's name stays.
      */
-    private suspend fun nameThisDevice(context: Context, connectionId: Long, connection: SyncConnection, memberName: String) {
+    private suspend fun nameThisDevice(connectionId: Long, connection: SyncConnection, memberName: String) {
         val name = memberName.trim()
         if (name.isEmpty()) return
         if (settings.observeShoppingAuthor().first().isBlank()) settings.setShoppingAuthor(name)
@@ -265,10 +264,10 @@ class SyncConnectionsViewModel(internal val repository: RecipeRepository, privat
         // A server with people (miga-server 1.12.0) takes it as this person's name: not asked again.
         when (val me = SyncClient.setPersonName(connection, name)) {
             is SyncMeResult.Success -> {
-                ServerIdentityPrefs.store(context, connectionId, me.me)
-                ServerIdentityPrefs.markAsked(context, connectionId)
+                ServerIdentityPrefs.store(connectionId, me.me)
+                ServerIdentityPrefs.markAsked(connectionId)
             }
-            SyncMeResult.Unsupported -> ServerIdentityPrefs.store(context, connectionId, null)
+            SyncMeResult.Unsupported -> ServerIdentityPrefs.store(connectionId, null)
             is SyncMeResult.Error -> Unit
         }
     }
@@ -308,17 +307,16 @@ class SyncConnectionsViewModel(internal val repository: RecipeRepository, privat
         _deviceName.value = null
     }
 
-    fun saveDeviceName(context: Context, name: String) {
+    fun saveDeviceName(name: String) {
         val state = _deviceName.value ?: return
         val connection = state.connection
         _deviceName.value = null
-        val appContext = context.applicationContext
         if (state.person) {
             viewModelScope.launch {
                 _message.value = when (val result = SyncClient.setPersonName(connection, name.trim())) {
                     is SyncMeResult.Success -> {
-                        ServerIdentityPrefs.store(appContext, connection.id, result.me)
-                        ServerIdentityPrefs.markAsked(appContext, connection.id)
+                        ServerIdentityPrefs.store(connection.id, result.me)
+                        ServerIdentityPrefs.markAsked(connection.id)
                         _identityVersion.update { it + 1 }
                         L10n.str(R.string.server_name_saved_x, result.me.person?.name ?: name.trim())
                     }

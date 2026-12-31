@@ -1,6 +1,5 @@
 package org.calamares.miga.ui.online
 
-import android.content.Context
 import androidx.lifecycle.ViewModel
 import org.calamares.miga.L10n
 import org.calamares.miga.R
@@ -171,15 +170,14 @@ class OnlineBookViewModel(
     val busy: StateFlow<Boolean> = _busy.asStateFlow()
 
     /** Downloads this book: it leaves the online list; [onDone] gets the message and whether it worked. */
-    fun download(context: Context, onDone: (message: String, done: Boolean) -> Unit) {
+    fun download(onDone: (message: String, done: Boolean) -> Unit) {
         val book = _state.value.book ?: return
         val connectionId = book.syncConnectionId ?: return
         if (_busy.value) return
-        val appContext = context.applicationContext
         _busy.value = true
         viewModelScope.launch {
             val result = try {
-                bookActions.download(appContext, connectionId, book.uid)
+                bookActions.download(connectionId, book.uid)
             } finally {
                 _busy.value = false
             }

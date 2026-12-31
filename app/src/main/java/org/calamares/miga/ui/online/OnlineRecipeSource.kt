@@ -1,6 +1,5 @@
 package org.calamares.miga.ui.online
 
-import android.content.Context
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -36,10 +35,9 @@ sealed interface OnlineRecipeStatus {
 class OnlineRecipeSource(
     private val repository: RecipeRepository,
     val bookId: Long,
-    val uid: String,
-    context: Context
+    val uid: String
 ) {
-    private val recipes = OnlineRecipes(repository, context)
+    private val recipes = OnlineRecipes(repository)
     private val loaded = MutableStateFlow<CachedOnlineRecipe?>(null)
     private val bookName = MutableStateFlow("")
 

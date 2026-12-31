@@ -209,7 +209,7 @@ abstract class StoreShotsTest(
         val family = app.database.recipeBookDao().insert(
             RecipeBookEntity(uid = "abuela", name = familyBook, coverPhotoUri = null, createdAt = System.currentTimeMillis())
         )
-        familyRecipes.forEach { app.repository.copyRecipeToBook(app, recipeIn(source, it), family) }
+        familyRecipes.forEach { app.repository.copyRecipeToBook(recipeIn(source, it), family) }
         val cover = app.repository.getRecipesForBookOnce(family).first { it.name == familyRecipes.first() }.coverPhotoUri
         val dao = app.database.recipeBookDao()
         dao.update(dao.findByUid("abuela")!!.copy(coverPhotoUri = cover))
