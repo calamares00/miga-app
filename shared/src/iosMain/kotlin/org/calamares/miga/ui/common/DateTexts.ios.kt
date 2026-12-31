@@ -7,6 +7,7 @@ import platform.Foundation.NSCalendar
 import platform.Foundation.NSCalendarUnitDay
 import platform.Foundation.NSCalendarUnitYear
 import platform.Foundation.NSDate
+import platform.Foundation.NSDateComponents
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSDateFormatterMediumStyle
 import platform.Foundation.NSDateFormatterNoStyle
@@ -27,7 +28,16 @@ actual fun mediumDate(millis: Long, utc: Boolean): String = NSDateFormatter().ap
 actual fun daysAgo(millis: Long): String {
     val calendar = NSCalendar.currentCalendar
     val days = calendar.components(NSCalendarUnitDay, calendar.startOfDayForDate(date(nowMillis())), calendar.startOfDayForDate(date(millis)), 0u).day
-    return relative().localizedStringFromTimeInterval(days * 86_400.0)
+    // The relative formatter calls today "now".
+    if (days == 0L) {
+        return NSDateFormatter().apply {
+            locale = appLocale()
+            dateStyle = NSDateFormatterMediumStyle
+            timeStyle = NSDateFormatterNoStyle
+            doesRelativeDateFormatting = true
+        }.stringFromDate(date(millis))
+    }
+    return relative().localizedStringFromDateComponents(NSDateComponents().apply { day = days })
 }
 
 actual fun timeAgo(millis: Long): String {
