@@ -1,7 +1,15 @@
 package org.calamares.miga.ui.settings
 
+import org.calamares.miga.ui.security.rememberAppLock
+import org.calamares.miga.data.voice.ReadingVoice
+import org.calamares.miga.data.voice.TextReader
+import org.calamares.miga.ui.common.rememberNewFile
+import org.calamares.miga.ui.common.rememberFilePicker
+import org.calamares.miga.appServices
+import kotlin.time.Clock
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.todayIn
 import androidx.compose.foundation.selection.toggleable
-import org.calamares.miga.AppLocale
 import org.calamares.miga.data.backup.BackupContents
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.selectable
@@ -24,10 +32,6 @@ import org.calamares.miga.data.model.ContentKind
 import org.calamares.miga.L10n
 import org.calamares.miga.R
 import org.calamares.miga.data.remote.DEFAULT_PACKS_CATALOG
-import android.speech.tts.TextToSpeech
-import android.speech.tts.Voice
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -83,22 +87,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.calamares.miga.data.export.LibraryImportParseResult
 import org.calamares.miga.data.export.RecipeExportDto
 import org.calamares.miga.data.export.RecipeImportResult
 import org.calamares.miga.data.voice.DictationLanguages
 import org.calamares.miga.data.model.RecipePhoto
-import org.calamares.miga.ui.common.BACKUP_MIME_TYPES
 import org.calamares.miga.ui.components.AdaptiveScaffold
 import org.calamares.miga.ui.components.rememberSettingText
 import org.calamares.miga.ui.components.ImportRecipesDialog
-import org.calamares.miga.ui.security.BiometricAuthenticator
 import kotlinx.coroutines.launch
 
 /**
@@ -138,25 +138,16 @@ fun SettingsSectionScreen(
     var showPlanEditor by remember { mutableStateOf(false) }
     val ttsVoiceName by viewModel.ttsVoiceName.collectAsStateWithLifecycle()
     var voiceMenuExpanded by remember { mutableStateOf(false) }
-    var tts by remember { mutableStateOf<TextToSpeech?>(null) }
-    var availableVoices by remember { mutableStateOf<List<Voice>>(emptyList()) }
-    val context = LocalContext.current
+    var tts by remember { mutableStateOf<TextReader?>(null) }
+    var availableVoices by remember { mutableStateOf<List<ReadingVoice>>(emptyList()) }
 
     DisposableEffect(section) {
         if (section != SettingsSection.VOICE) return@DisposableEffect onDispose { }
-        var engine: TextToSpeech? = null
-        engine = TextToSpeech(context) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                availableVoices = engine?.voices
-                    ?.filter { it.locale.language == "es" || it.locale.language == "en" }
-                    ?.sortedWith(compareBy({ it.locale.language != AppLocale.locale().language }, { it.locale.toString() }, { it.isNetworkConnectionRequired }, { it.name }))
-                    .orEmpty()
-            }
-        }
-        tts = engine
-        onDispose { engine.stop(); engine.shutdown() }
+        val reader = TextReader { availableVoices = it }
+        tts = reader
+        onDispose { reader.close() }
     }
-    val activity = context as? FragmentActivity
+    val appLock = rememberAppLock()
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     var pendingRecipeImport by remember { mutableStateOf<Pair<RecipeExportDto, List<RecipePhoto>>?>(null) }
@@ -169,14 +160,25 @@ fun SettingsSectionScreen(
     var exportPassword by remember { mutableStateOf<CharArray?>(null) }
     var exportContents by remember { mutableStateOf(BackupContents()) }
     val onExported: (String) -> Unit = { message -> scope.launch { snackbarHostState.showSnackbar(message) } }
-    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
-        if (uri != null) viewModel.exportLibrary(uri.toString(), null, exportContents, onExported)
-    }
-    val encryptedExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
-        val password = exportPassword
-        exportPassword = null
-        if (uri != null && password != null) viewModel.exportLibrary(uri.toString(), password, exportContents, onExported) else password?.fill('\u0000')
-    }
+    val saveBackup = rememberNewFile(
+        "application/zip",
+        write = { uri -> viewModel.exportLibrary(uri, null, exportContents) },
+        onDone = { error -> onExported(error ?: L10n.str(R.string.backup_exported)) }
+    )
+    val saveEncryptedBackup = rememberNewFile(
+        "application/octet-stream",
+        write = { uri ->
+            val password = exportPassword
+            exportPassword = null
+            // Without it (Android closed the app meanwhile) nothing is written: never a backup in the clear.
+            if (password == null) L10n.str(R.string.couldnt_export_x, L10n.str(R.string.backup_password)) else viewModel.exportLibrary(uri, password, exportContents)
+        },
+        onDone = { error -> onExported(error ?: L10n.str(R.string.backup_exported_encrypted)) },
+        onCancel = {
+            exportPassword?.fill('\u0000')
+            exportPassword = null
+        }
+    )
     var pendingLibraryImport by remember { mutableStateOf<LibraryImportParseResult.Success?>(null) }
     var passwordPrompt by remember { mutableStateOf<LibraryImportParseResult.NeedsPassword?>(null) }
     fun handleImportResult(result: LibraryImportParseResult) {
@@ -186,24 +188,18 @@ fun SettingsSectionScreen(
             is LibraryImportParseResult.NeedsPassword -> passwordPrompt = result
         }
     }
-    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            scope.launch { handleImportResult(viewModel.validateLibraryImport(uri.toString())) }
-        }
-    }
-    val importRecipeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            scope.launch {
-                when (val result = viewModel.parseRecipeJson(uri.toString())) {
-                    is RecipeImportResult.Error -> snackbarHostState.showSnackbar(L10n.str(R.string.couldnt_import_x, result.reason))
-                    // An exported book or selection: as a new book or into one of the user's.
-                    is RecipeImportResult.Collection -> pendingCollectionImport = result
-                    is RecipeImportResult.Success -> when {
-                        books.isEmpty() -> snackbarHostState.showSnackbar(L10n.str(R.string.dont_have_books_create_one))
-                        else -> {
-                            selectedBookId = books.first().id
-                            pendingRecipeImport = result.recipe to result.photos
-                        }
+    val pickBackup = rememberFilePicker { uri -> scope.launch { handleImportResult(viewModel.validateLibraryImport(uri)) } }
+    val pickRecipe = rememberFilePicker { uri ->
+        scope.launch {
+            when (val result = viewModel.parseRecipeJson(uri)) {
+                is RecipeImportResult.Error -> snackbarHostState.showSnackbar(L10n.str(R.string.couldnt_import_x, result.reason))
+                // An exported book or selection: as a new book or into one of the user's.
+                is RecipeImportResult.Collection -> pendingCollectionImport = result
+                is RecipeImportResult.Success -> when {
+                    books.isEmpty() -> snackbarHostState.showSnackbar(L10n.str(R.string.dont_have_books_create_one))
+                    else -> {
+                        selectedBookId = books.first().id
+                        pendingRecipeImport = result.recipe to result.photos
                     }
                 }
             }
@@ -276,7 +272,7 @@ fun SettingsSectionScreen(
                         onCheckedChange = { checked ->
                             if (!checked) {
                                 viewModel.setBiometricLockEnabled(false)
-                            } else if (activity != null && BiometricAuthenticator.canAuthenticate(activity)) {
+                            } else if (appLock.isAvailable()) {
                                 viewModel.setBiometricLockEnabled(true)
                             } else {
                                 scope.launch {
@@ -334,7 +330,7 @@ fun SettingsSectionScreen(
                     label = L10n.str(R.string.import_backup),
                     summary = L10n.str(R.string.restore_zip_json_delete_current),
                     chevron = false,
-                    onClick = { importLauncher.launch(BACKUP_MIME_TYPES) }
+                    onClick = { pickBackup() }
                 )
                 HorizontalDivider()
                 ManageRow(
@@ -342,10 +338,10 @@ fun SettingsSectionScreen(
                     label = L10n.str(R.string.import_recipe),
                     summary = L10n.str(R.string.add_single_recipe_one_books),
                     chevron = false,
-                    onClick = { importRecipeLauncher.launch(BACKUP_MIME_TYPES) }
+                    onClick = { pickRecipe() }
                 )
             }
-            AutoBackupSettings(onMessage = onExported)
+            appServices.AutoBackupSettings(onMessage = onExported)
                 }
                 SettingsSection.AI -> {
             SettingsCard(title = "") {
@@ -483,13 +479,11 @@ fun SettingsSectionScreen(
                 OutlinedButton(
                     onClick = {
                         val engine = tts ?: return@OutlinedButton
-                        val chosen = availableVoices.firstOrNull { it.name == ttsVoiceName }
-                        if (chosen != null) engine.setVoice(chosen) else engine.setLanguage(AppLocale.locale())
+                        engine.use(ttsVoiceName)
                         // The sample sentence uses the chosen voice's language, or the app language
                         // when none is chosen.
-                        val language = (chosen?.locale ?: AppLocale.locale()).language
-                        val sample = if (language == "es") "Añade dos cucharadas de aceite de oliva." else "Add two tablespoons of olive oil."
-                        engine.speak(sample, TextToSpeech.QUEUE_FLUSH, null, "voice_preview")
+                        val language = availableVoices.firstOrNull { it.name == ttsVoiceName }?.language ?: L10n.language
+                        engine.speak(if (language == "es") "Añade dos cucharadas de aceite de oliva." else "Add two tablespoons of olive oil.")
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -598,12 +592,12 @@ fun SettingsSectionScreen(
             onConfirm = { password, contents ->
                 showExportDialog = false
                 exportContents = contents
-                val baseName = L10n.str(R.string.file_name_backup_x, java.time.LocalDate.now().toString())
+                val baseName = L10n.str(R.string.file_name_backup_x, Clock.System.todayIn(TimeZoneContext.System.currentTimeZone()).toString())
                 if (password == null) {
-                    exportLauncher.launch("$baseName.zip")
+                    saveBackup("$baseName.zip")
                 } else {
                     exportPassword = password
-                    encryptedExportLauncher.launch("$baseName.migabackup")
+                    saveEncryptedBackup("$baseName.migabackup")
                 }
             },
             onDismiss = { showExportDialog = false }
@@ -660,7 +654,7 @@ fun SettingsSectionScreen(
  * only appears when it matters: with "only mine", or to warn in lists and searches.
  */
 @Composable
-internal fun HealthAllergenSettings(health: HealthPrefs, onChange: ((HealthPrefs) -> HealthPrefs) -> Unit) {
+fun HealthAllergenSettings(health: HealthPrefs, onChange: ((HealthPrefs) -> HealthPrefs) -> Unit) {
     SettingsCard(title = L10n.str(R.string.allergens_sheet_title)) {
         Text(L10n.str(R.string.health_allergens_show), style = MaterialTheme.typography.bodyLarge)
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -806,14 +800,10 @@ private fun ManageRow(icon: ImageVector, label: String, onClick: () -> Unit, sum
  * Short voice names ("Español (España) · Voice 1"), adding "offline"/"online" only when needed to
  * tell them apart.
  */
-private fun simpleVoiceLabels(voices: List<Voice>): Map<String, String> {
-    val labels = mutableMapOf<String, String>()
-    voices.groupBy { it.locale.toString() }.forEach { (_, group) ->
-        group.forEachIndexed { index, voice ->
-            val name = voice.locale.getDisplayName(AppLocale.locale()).replaceFirstChar { it.uppercase() }
-            val online = if (voice.isNetworkConnectionRequired) " · ${L10n.str(R.string.voice_online)}" else ""
-            labels[voice.name] = "$name · ${L10n.str(R.string.voice_n, index + 1)}$online"
+private fun simpleVoiceLabels(voices: List<ReadingVoice>): Map<String, String> =
+    voices.groupBy { it.place }.values.flatMap { group ->
+        group.mapIndexed { index, voice ->
+            val online = if (voice.needsNetwork) " · ${L10n.str(R.string.voice_online)}" else ""
+            voice.name to "${voice.place} · ${L10n.str(R.string.voice_n, index + 1)}$online"
         }
-    }
-    return labels
-}
+    }.toMap()

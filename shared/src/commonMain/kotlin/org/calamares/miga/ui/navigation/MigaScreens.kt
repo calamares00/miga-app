@@ -1,9 +1,11 @@
 package org.calamares.miga.ui.navigation
 
+import org.calamares.miga.ui.common.showNotice
+import androidx.navigation.NavBackStackEntry
+import androidx.savedstate.read
 import org.calamares.miga.ui.favorites.LinkImports
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
-import android.widget.Toast
 import org.calamares.miga.ui.detail.BulkPolishScreen
 import org.calamares.miga.ui.favorites.FavoritesTab
 import org.calamares.miga.ui.favorites.FavoritesViewModel
@@ -27,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.produceState
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -84,12 +85,15 @@ import org.calamares.miga.ui.sync.ServerBooksScreen
 import org.calamares.miga.ui.sync.ServerBooksViewModel
 import org.calamares.miga.ui.sync.SyncConnectionsViewModel
 
+private fun NavBackStackEntry.text(name: String): String? = arguments?.read { getStringOrNull(name) }
+
+private fun NavBackStackEntry.number(name: String): Long? = arguments?.read { getLongOrNull(name) }
+
 /** Every destination of the app. */
-internal fun NavGraphBuilder.screens(
+fun NavGraphBuilder.screens(
     navController: NavHostController,
     repository: RecipeRepository,
-    settingsRepository: SettingsRepository,
-    context: android.content.Context
+    settingsRepository: SettingsRepository
 ) {
     screen(Destinations.BOOKS_ROUTE) {
         val viewModel: RecipeBooksViewModel = viewModel(
@@ -112,7 +116,7 @@ internal fun NavGraphBuilder.screens(
         route = Destinations.TIPS_ROUTE,
         arguments = listOf(navArgument(Destinations.ARG_TIP_ID) { type = NavType.StringType; nullable = true; defaultValue = null })
     ) { backStackEntry ->
-        val tipId = backStackEntry.arguments?.getString(Destinations.ARG_TIP_ID)
+        val tipId = backStackEntry.text(Destinations.ARG_TIP_ID)
         val viewModel: TipsViewModel = viewModel(
             factory = viewModelFactory { initializer { TipsViewModel(settingsRepository, CookingTips.all()) } }
         )
@@ -177,7 +181,7 @@ internal fun NavGraphBuilder.screens(
     }
 
     screen(Destinations.SOURCE_ROUTE, listOf(navArgument(Destinations.ARG_SOURCE_ID) { type = NavType.LongType })) { entry ->
-        val sourceId = entry.arguments?.getLong(Destinations.ARG_SOURCE_ID) ?: return@screen
+        val sourceId = entry.number(Destinations.ARG_SOURCE_ID) ?: return@screen
         val source: SourceViewModel = viewModel(factory = viewModelFactory { initializer { SourceViewModel(repository, sourceId) } })
         SourceScreen(
             viewModel = source,
@@ -203,7 +207,7 @@ internal fun NavGraphBuilder.screens(
             }
         )
     ) { backStackEntry ->
-        val bookId = backStackEntry.arguments?.getLong(Destinations.ARG_BOOK_ID) ?: Destinations.NEW_BOOK_ID
+        val bookId = backStackEntry.number(Destinations.ARG_BOOK_ID) ?: Destinations.NEW_BOOK_ID
         val viewModel: RecipeBookEditorViewModel = viewModel(
             key = "bookEditor_$bookId",
             factory = viewModelFactory { initializer { RecipeBookEditorViewModel(repository, bookId) } }
@@ -220,7 +224,7 @@ internal fun NavGraphBuilder.screens(
         route = Destinations.BOOK_ROUTE,
         arguments = listOf(navArgument(Destinations.ARG_BOOK_ID) { type = NavType.LongType })
     ) { backStackEntry ->
-        val bookId = backStackEntry.arguments?.getLong(Destinations.ARG_BOOK_ID) ?: return@screen
+        val bookId = backStackEntry.number(Destinations.ARG_BOOK_ID) ?: return@screen
         // An online book is browsed on the server: its own screen.
         val online by produceState<Boolean?>(null, bookId) { value = repository.books.getRecipeBookOnce(bookId)?.isOnline == true }
         when (online) {
@@ -297,7 +301,7 @@ internal fun NavGraphBuilder.screens(
             }
         )
     ) { backStackEntry ->
-        val bookId = backStackEntry.arguments?.getLong(Destinations.ARG_BOOK_ID) ?: Destinations.NEW_BOOK_ID
+        val bookId = backStackEntry.number(Destinations.ARG_BOOK_ID) ?: Destinations.NEW_BOOK_ID
         val viewModel: DishSearchViewModel = viewModel(
             factory = viewModelFactory { initializer { DishSearchViewModel(settingsRepository) } }
         )
@@ -338,8 +342,8 @@ internal fun NavGraphBuilder.screens(
             }
         )
     ) { backStackEntry ->
-        val bookId = backStackEntry.arguments?.getLong(Destinations.ARG_BOOK_ID) ?: Destinations.NEW_BOOK_ID
-        val photoUris = Destinations.decodeUriList(backStackEntry.arguments?.getString(Destinations.ARG_PHOTO_URIS))
+        val bookId = backStackEntry.number(Destinations.ARG_BOOK_ID) ?: Destinations.NEW_BOOK_ID
+        val photoUris = Destinations.decodeUriList(backStackEntry.text(Destinations.ARG_PHOTO_URIS))
         val viewModel: BulkImportViewModel = viewModel(
             key = "bulkImport_${photoUris.hashCode()}_$bookId",
             factory = viewModelFactory { initializer { BulkImportViewModel(repository, settingsRepository, bookId, photoUris) } }
@@ -364,8 +368,8 @@ internal fun NavGraphBuilder.screens(
             navArgument(Destinations.ARG_RECIPE_UID) { type = NavType.StringType }
         )
     ) { backStackEntry ->
-        val bookId = backStackEntry.arguments?.getLong(Destinations.ARG_BOOK_ID) ?: return@screen
-        val uid = backStackEntry.arguments?.getString(Destinations.ARG_RECIPE_UID) ?: return@screen
+        val bookId = backStackEntry.number(Destinations.ARG_BOOK_ID) ?: return@screen
+        val uid = backStackEntry.text(Destinations.ARG_RECIPE_UID) ?: return@screen
         val id = onlineRecipeId(uid)
         RecipeDetailPager(
             recipeIds = listOf(id),
@@ -395,9 +399,9 @@ internal fun NavGraphBuilder.screens(
             }
         )
     ) { backStackEntry ->
-        val recipeId = backStackEntry.arguments?.getLong(Destinations.ARG_RECIPE_ID) ?: return@screen
+        val recipeId = backStackEntry.number(Destinations.ARG_RECIPE_ID) ?: return@screen
         val browseIds = remember(backStackEntry) {
-            Destinations.decodeIdList(backStackEntry.arguments?.getString(Destinations.ARG_BROWSE_IDS))
+            Destinations.decodeIdList(backStackEntry.text(Destinations.ARG_BROWSE_IDS))
         }
         RecipeDetailPager(
             recipeIds = browseIds.takeIf { recipeId in it } ?: listOf(recipeId),
@@ -457,14 +461,14 @@ internal fun NavGraphBuilder.screens(
             }
         )
     ) { backStackEntry ->
-        val recipeId = backStackEntry.arguments?.getLong(Destinations.ARG_RECIPE_ID) ?: Destinations.NEW_RECIPE_ID
-        val bookId = backStackEntry.arguments?.getLong(Destinations.ARG_BOOK_ID) ?: Destinations.NEW_BOOK_ID
-        val sourcePhotoUris = Destinations.decodeUriList(backStackEntry.arguments?.getString(Destinations.ARG_SOURCE_PHOTO_URIS))
-        val sourceDishName = backStackEntry.arguments?.getString(Destinations.ARG_SOURCE_DISH_NAME)
-        val sourceDishDescription = backStackEntry.arguments?.getString(Destinations.ARG_SOURCE_DISH_DESCRIPTION).orEmpty()
-        val sourceDishOrigin = backStackEntry.arguments?.getString(Destinations.ARG_SOURCE_DISH_ORIGIN)?.takeIf { it.isNotBlank() }
-        val sourceRecipeUrl = backStackEntry.arguments?.getString(Destinations.ARG_SOURCE_RECIPE_URL)?.takeIf { it.isNotBlank() }
-        val importId = backStackEntry.arguments?.getString(Destinations.ARG_IMPORT_ID)
+        val recipeId = backStackEntry.number(Destinations.ARG_RECIPE_ID) ?: Destinations.NEW_RECIPE_ID
+        val bookId = backStackEntry.number(Destinations.ARG_BOOK_ID) ?: Destinations.NEW_BOOK_ID
+        val sourcePhotoUris = Destinations.decodeUriList(backStackEntry.text(Destinations.ARG_SOURCE_PHOTO_URIS))
+        val sourceDishName = backStackEntry.text(Destinations.ARG_SOURCE_DISH_NAME)
+        val sourceDishDescription = backStackEntry.text(Destinations.ARG_SOURCE_DISH_DESCRIPTION).orEmpty()
+        val sourceDishOrigin = backStackEntry.text(Destinations.ARG_SOURCE_DISH_ORIGIN)?.takeIf { it.isNotBlank() }
+        val sourceRecipeUrl = backStackEntry.text(Destinations.ARG_SOURCE_RECIPE_URL)?.takeIf { it.isNotBlank() }
+        val importId = backStackEntry.text(Destinations.ARG_IMPORT_ID)
         val viewModel: RecipeEditorViewModel = viewModel(
             key = "editor_${recipeId}_$bookId",
             factory = viewModelFactory { initializer { RecipeEditorViewModel(repository, settingsRepository, recipeId, bookId) } }
@@ -525,7 +529,7 @@ internal fun NavGraphBuilder.screens(
         route = Destinations.SETTINGS_SECTION_ROUTE,
         arguments = listOf(navArgument(Destinations.ARG_SETTINGS_SECTION) { type = NavType.StringType })
     ) { backStackEntry ->
-        val section = SettingsSection.fromId(backStackEntry.arguments?.getString(Destinations.ARG_SETTINGS_SECTION))
+        val section = SettingsSection.fromId(backStackEntry.text(Destinations.ARG_SETTINGS_SECTION))
         val viewModel: SettingsViewModel = viewModel(
             factory = viewModelFactory { initializer { SettingsViewModel(repository, settingsRepository) } }
         )
@@ -584,7 +588,7 @@ internal fun NavGraphBuilder.screens(
         route = Destinations.SERVER_BOOKS_ROUTE,
         arguments = listOf(navArgument(Destinations.ARG_CONNECTION_ID) { type = NavType.LongType })
     ) { backStackEntry ->
-        val connectionId = backStackEntry.arguments?.getLong(Destinations.ARG_CONNECTION_ID) ?: return@screen
+        val connectionId = backStackEntry.number(Destinations.ARG_CONNECTION_ID) ?: return@screen
         val viewModel: ServerBooksViewModel = viewModel(
             key = "server_books_$connectionId",
             factory = viewModelFactory { initializer { ServerBooksViewModel(repository, connectionId, firstTime = false) } }
@@ -607,7 +611,7 @@ internal fun NavGraphBuilder.screens(
         route = Destinations.PACK_DETAIL_ROUTE,
         arguments = listOf(navArgument(Destinations.ARG_PACK_ID) { type = NavType.StringType })
     ) { backStackEntry ->
-        val packId = backStackEntry.arguments?.getString(Destinations.ARG_PACK_ID) ?: return@screen
+        val packId = backStackEntry.text(Destinations.ARG_PACK_ID) ?: return@screen
         val viewModel: PackDetailViewModel = viewModel(
             key = "packDetail_$packId",
             factory = viewModelFactory { initializer { PackDetailViewModel(repository, settingsRepository, packId) } }
@@ -617,7 +621,7 @@ internal fun NavGraphBuilder.screens(
             onBack = { navController.popBackStack() },
             // Back to the catalogue list, to install more; the book is in the books tab.
             onInstalled = { packName ->
-                Toast.makeText(context, L10n.str(R.string.pack_x_installed, packName), Toast.LENGTH_SHORT).show()
+                showNotice(L10n.str(R.string.pack_x_installed, packName))
                 if (!navController.popBackStack(Destinations.PACKS_CATALOG_ROUTE, inclusive = false)) navController.popBackStack()
             }
         )
@@ -657,7 +661,7 @@ internal fun NavGraphBuilder.screens(
         route = Destinations.MANAGE_CONTENT_ROUTE,
         arguments = listOf(navArgument(Destinations.ARG_CONTENT_KIND) { type = NavType.StringType })
     ) { backStackEntry ->
-        val kind = ContentKind.entries.firstOrNull { it.name == backStackEntry.arguments?.getString(Destinations.ARG_CONTENT_KIND) }
+        val kind = ContentKind.entries.firstOrNull { it.name == backStackEntry.text(Destinations.ARG_CONTENT_KIND) }
             ?: ContentKind.CATEGORY
         val viewModel: ManageContentViewModel = viewModel(
             factory = viewModelFactory { initializer { ManageContentViewModel(repository, kind) } }
@@ -678,17 +682,16 @@ internal fun NavGraphBuilder.screens(
  * While another list is still running, that one is opened instead.
  */
 @Composable
-internal fun rememberPolishRecipes(
+fun rememberPolishRecipes(
     navController: NavHostController,
     repository: RecipeRepository,
     settingsRepository: SettingsRepository
 ): (List<Long>) -> Unit {
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     return { ids ->
         scope.launch {
             if (!BulkPolish.start(repository, settingsRepository, ids)) {
-                Toast.makeText(context, L10n.str(R.string.bulk_polish_busy), Toast.LENGTH_SHORT).show()
+                showNotice(L10n.str(R.string.bulk_polish_busy))
             }
             navController.navigate(BulkPolish.ROUTE) { launchSingleTop = true }
         }

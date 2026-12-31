@@ -32,6 +32,7 @@ import org.calamares.miga.data.ai.AiProvider
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 
@@ -87,23 +88,21 @@ class SettingsViewModel(
 
     /**
      * Writes the full backup to [destination] with what [contents] includes, encrypted when
-     * [password] is given; the password is wiped from memory afterwards. [onDone] reports the outcome.
+     * [password] is given; the password is wiped from memory afterwards. Gives what went wrong, or
+     * null. It goes on if the screen that asked for it is closed.
      */
-    fun exportLibrary(destination: String, password: CharArray?, contents: BackupContents, onDone: (String) -> Unit) {
-        viewModelScope.launch {
-            val message = try {
-                LibraryBackup.write(destination, contents, password)
-                L10n.str(if (password != null) R.string.backup_exported_encrypted else R.string.backup_exported)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                L10n.str(R.string.couldnt_export_x, e.message ?: e::class.simpleName.orEmpty())
-            } finally {
-                password?.fill('\u0000')
-            }
-            onDone(message)
+    suspend fun exportLibrary(destination: String, password: CharArray?, contents: BackupContents): String? = viewModelScope.async {
+        try {
+            LibraryBackup.write(destination, contents, password)
+            null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            L10n.str(R.string.couldnt_export_x, e.message ?: e::class.simpleName.orEmpty())
+        } finally {
+            password?.fill('\u0000')
         }
-    }
+    }.await()
 
     /**
      * Reads and validates the chosen file without writing anything. The result decides whether the

@@ -1,12 +1,9 @@
 package org.calamares.miga.data.ai
 
-import android.content.Intent
 import android.net.Uri
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.runBlocking
-import org.calamares.miga.MigaApp
 import org.calamares.miga.ui.list.TestMigaApp
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -22,7 +19,6 @@ import java.net.InetSocketAddress
 @Config(sdk = [34], application = TestMigaApp::class)
 class OpenRouterConnectTest {
 
-    private val app: MigaApp = ApplicationProvider.getApplicationContext()
     private var server: HttpServer? = null
 
     @After
@@ -38,8 +34,8 @@ class OpenRouterConnectTest {
 
     @Test
     fun `the authorisation link carries the challenge, the callback page and a new state each time`() {
-        val first = OpenRouterConnect.authorizationUri(app)
-        val second = OpenRouterConnect.authorizationUri(app)
+        val first = Uri.parse(OpenRouterConnect.authorizationUrl())
+        val second = Uri.parse(OpenRouterConnect.authorizationUrl())
         assertEquals("openrouter.ai", first.host)
         assertEquals(OpenRouterConnect.CALLBACK_URL, first.getQueryParameter("callback_url"))
         assertEquals("S256", first.getQueryParameter("code_challenge_method"))
@@ -49,9 +45,9 @@ class OpenRouterConnectTest {
 
     @Test
     fun `only miga openrouter links are handled, and one with another state is refused`() {
-        OpenRouterConnect.authorizationUri(app)
-        assertFalse(OpenRouterConnect.handle(app, Intent(Intent.ACTION_VIEW, Uri.parse("miga://share?x=1"))))
-        assertTrue(OpenRouterConnect.handle(app, Intent(Intent.ACTION_VIEW, Uri.parse("miga://openrouter?code=abc&state=other"))))
+        Uri.parse(OpenRouterConnect.authorizationUrl())
+        assertFalse(OpenRouterConnect.open("miga://share?x=1"))
+        assertTrue(OpenRouterConnect.open("miga://openrouter?code=abc&state=other"))
         assertTrue(OpenRouterConnect.status.value is OpenRouterConnect.Status.Failed)
     }
 

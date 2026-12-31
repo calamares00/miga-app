@@ -1,12 +1,11 @@
 package org.calamares.miga.ui.settings
 
-import androidx.core.net.toUri
-import org.calamares.miga.AppLocale
+import org.calamares.miga.ui.common.clearClipboard
+import org.calamares.miga.ui.common.decimalText
+import org.calamares.miga.ui.common.pasteText
+import org.calamares.miga.ui.common.openUrl
 import org.calamares.miga.TextId
-import org.calamares.miga.bestEffort
 import org.calamares.miga.ui.components.SecretField
-import android.content.ClipData
-import android.os.Build
 import org.calamares.miga.ui.components.ButtonContent
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.runtime.DisposableEffect
@@ -14,7 +13,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalWindowInfo
-import android.content.ClipboardManager
 import org.calamares.miga.data.ai.ApiKeyPages
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.width
@@ -26,8 +24,6 @@ import org.calamares.miga.data.ai.ProviderTestResult
 import org.calamares.miga.data.ai.ProviderTest
 import org.calamares.miga.data.ai.AiCandidate
 import androidx.compose.material3.AlertDialog
-import androidx.compose.ui.platform.LocalContext
-import android.content.Intent
 import org.calamares.miga.data.ai.OpenRouterConnect
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.material3.Switch
@@ -37,13 +33,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -56,17 +50,12 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -77,7 +66,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
@@ -88,10 +76,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.calamares.miga.ui.components.rememberSettingText
 import org.calamares.miga.L10n
 import org.calamares.miga.R
-import org.calamares.miga.data.ai.OpenRouterModel
 import org.calamares.miga.data.ai.OpenRouterModels
 import org.calamares.miga.data.ai.imageSupportVaries
-import org.calamares.miga.ui.components.rememberSettingText
 import org.calamares.miga.data.ai.ProviderModels
 import kotlinx.coroutines.delay
 import org.calamares.miga.data.ai.AiProvider
@@ -285,7 +271,7 @@ private fun ProviderTestBlock(candidate: AiCandidate, ready: Boolean, checkImage
             if (!tested.ok) {
                 ErrorMessage(tested.error.orEmpty())
             } else {
-                val seconds = "%.1f".format(AppLocale.locale(), tested.millis / 1000.0)
+                val seconds = decimalText(tested.millis / 1000.0)
                 Text(
                     L10n.str(R.string.ai_test_ok_x_x, candidate.model, seconds),
                     style = MaterialTheme.typography.bodyMedium,
@@ -617,7 +603,7 @@ private fun ModelBadge(text: String, highlighted: Boolean) {
 }
 
 /** Free according to the id (":free" suffix) or the already downloaded catalogue. */
-internal fun isFreeModelId(id: String): Boolean =
+fun isFreeModelId(id: String): Boolean =
     id.endsWith(":free") || OpenRouterModels.cached()?.firstOrNull { it.id == id }?.isFree == true
 
 /**
@@ -626,7 +612,6 @@ internal fun isFreeModelId(id: String): Boolean =
  */
 @Composable
 private fun OpenRouterConnectBlock() {
-    val context = LocalContext.current
     val status by OpenRouterConnect.status.collectAsStateWithLifecycle()
     var started by rememberSaveable { mutableStateOf(false) }
     var pasting by remember { mutableStateOf(false) }
@@ -634,7 +619,7 @@ private fun OpenRouterConnectBlock() {
         Button(
             onClick = {
                 started = true
-                bestEffort { context.startActivity(Intent(Intent.ACTION_VIEW, OpenRouterConnect.authorizationUri(context))) }
+                openUrl(OpenRouterConnect.authorizationUrl())
             },
             enabled = status != OpenRouterConnect.Status.Connecting,
             modifier = Modifier.fillMaxWidth()
@@ -679,7 +664,7 @@ private fun OpenRouterConnectBlock() {
             confirmButton = {
                 TextButton(enabled = code.isNotBlank(), onClick = {
                     pasting = false
-                    OpenRouterConnect.connectWithCode(context, code)
+                    OpenRouterConnect.connectWithCode(code)
                 }) { Text(L10n.str(R.string.openrouter_connect)) }
             },
             dismissButton = { TextButton(onClick = { pasting = false }) { Text(L10n.str(R.string.cancel)) } }
@@ -693,8 +678,7 @@ private fun OpenRouterConnectBlock() {
  * have to be pasted by hand. The clipboard is read only then, after the user went to get a key.
  */
 @Composable
-internal fun GetKeyBlock(provider: AiProvider, onUse: (String) -> Unit) {
-    val context = LocalContext.current
+fun GetKeyBlock(provider: AiProvider, onUse: (String) -> Unit) {
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     val lifecycleOwner = LocalLifecycleOwner.current
     var waiting by rememberSaveable(provider) { mutableStateOf(false) }
@@ -711,8 +695,7 @@ internal fun GetKeyBlock(provider: AiProvider, onUse: (String) -> Unit) {
         if (!leftApp || !windowFocused) return@LaunchedEffect
         waiting = false
         leftApp = false
-        val text = context.getSystemService(ClipboardManager::class.java)?.primaryClip
-            ?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()?.trim()
+        val text = pasteText()?.trim()
         if (text != null && ApiKeyPages.looksLike(provider, text)) found = text else notFound = true
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -720,7 +703,7 @@ internal fun GetKeyBlock(provider: AiProvider, onUse: (String) -> Unit) {
             found = null
             notFound = false
             waiting = true
-            ApiKeyPages.pageFor(provider)?.let { page -> bestEffort { context.startActivity(Intent(Intent.ACTION_VIEW, page.toUri())) } }
+            ApiKeyPages.pageFor(provider)?.let { page -> openUrl(page) }
         }) {
             ButtonContent(Icons.AutoMirrored.Filled.OpenInNew, L10n.str(R.string.ai_get_key))
         }
@@ -733,11 +716,7 @@ internal fun GetKeyBlock(provider: AiProvider, onUse: (String) -> Unit) {
                             onUse(key)
                             found = null
                             // The key is saved encrypted; it should not stay where any app can read it.
-                            bestEffort {
-                                val clipboard = context.getSystemService(ClipboardManager::class.java)
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) clipboard?.clearPrimaryClip()
-                                else clipboard?.setPrimaryClip(ClipData.newPlainText("", ""))
-                            }
+                            clearClipboard()
                         }) { Text(L10n.str(R.string.ai_use_key)) }
                         TextButton(onClick = { found = null }) { Text(L10n.str(R.string.cancel)) }
                     }

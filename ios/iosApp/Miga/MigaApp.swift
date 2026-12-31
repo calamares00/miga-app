@@ -5,12 +5,14 @@ import SwiftUI
 struct MigaApp: App {
     var body: some Scene {
         WindowGroup {
-            MigaView().ignoresSafeArea()
+            MigaView()
+                .ignoresSafeArea()
+                .onOpenURL { MigaIosAppKt.openInMiga(address: $0.absoluteString) }
         }
     }
 }
 
-/// The whole interface is Compose, shared with Android (see shared/src/commonMain/kotlin/app).
+/// The whole interface is Compose, shared with Android (see shared/src/commonMain, MigaRoot).
 /// Self.Context: Shared has a Context of its own.
 struct MigaView: UIViewControllerRepresentable {
     func makeUIViewController(context: Self.Context) -> UIViewController {

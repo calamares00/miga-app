@@ -26,3 +26,9 @@ expect fun shareText(text: String, subject: String, title: String)
 
 /** Offers the apps a file of the app can be sent with. [title] names the panel on Android. */
 expect fun shareFile(uri: String, mimeType: String, title: String)
+
+/** Empties the clipboard, so what was in it does not stay where any app can read it. */
+expect fun clearClipboard()
+
+/** Opens the page of this app in the phone's settings. */
+expect fun openAppSettings()

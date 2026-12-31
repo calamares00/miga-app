@@ -17,6 +17,13 @@ val copyIcons = tasks.named("copyIcons")
 apply(from = "../../gradle/texts.gradle.kts")
 val convertTexts = tasks.named("convertTexts")
 
+/** Everything the app bundle takes from here: the texts and icons, and the documents, tips and release notes of the Android app. */
+tasks.register<Sync>("bundleContent") {
+    dependsOn(convertTexts)
+    from(rootDir.resolve("../app/src/main/assets"))
+    into(layout.buildDirectory.dir("bundle/content/assets"))
+}
+
 kotlin {
     compilerOptions { freeCompilerArgs.add("-Xexpect-actual-classes") }
 
@@ -40,7 +47,7 @@ kotlin {
                 implementation(libs.shared.compose.resources)
                 // The last version published. The rest of the icons come from copyIcons.
                 implementation(libs.shared.compose.icons.core)
-                implementation("org.jetbrains.androidx.navigation:navigation-compose:2.10.0")
+                implementation(libs.shared.navigation)
                 implementation(libs.shared.lifecycle.compose)
                 implementation(libs.shared.lifecycle.viewmodel)
                 implementation("androidx.annotation:annotation:1.10.0")

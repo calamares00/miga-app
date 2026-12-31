@@ -1,12 +1,13 @@
 name: iPhone proof
 
-# Opens the iPhone proof (ios/) in a simulator and keeps screenshots and a video. Publishes nothing.
+# Opens the iPhone app (ios/) in a simulator, walks through it and keeps screenshots and a video. Publishes nothing.
 on:
   push:
     branches-ignore:
       - main
     paths:
       - "ios/**"
+      - "app/src/main/assets/tips/**"
       - "shared/**"
       - "gradle/*.gradle.kts"
       - ".github/workflows/ios-proof.yml"
@@ -42,10 +43,8 @@ jobs:
       - name: Tests of the shared code
         run: ./gradlew -Pmiga.ios=true :shared:iosSimulatorArm64Test --console=plain
 
-      - name: Texts, icons and recipe packs
-        run: |
-          ./gradlew -p ios :shared:convertTexts
-          ios/fetch-packs.sh
+      - name: Texts, icons and documents
+        run: ./gradlew -p ios :shared:bundleContent
 
       - name: Compile and link Kotlin
         timeout-minutes: 30

@@ -9,6 +9,19 @@ import androidx.compose.runtime.Composable
 @Composable
 expect fun rememberFileSaver(onDone: (saved: Boolean) -> Unit): (uri: String, name: String, mimeType: String) -> Unit
 
+/**
+ * Lets the user choose where to keep a new file with the name given. [write] fills the one at that
+ * address and gives what went wrong, or null; [onDone] gets that when it is all done, and
+ * [onCancel] is called instead when they change their mind.
+ */
+@Composable
+expect fun rememberNewFile(
+    mimeType: String,
+    write: suspend (uri: String) -> String?,
+    onDone: (error: String?) -> Unit,
+    onCancel: () -> Unit = {}
+): (name: String) -> Unit
+
 /** Lets the user choose a Miga file (a backup, a book, a recipe); [onPicked] gets its address. */
 @Composable
 expect fun rememberFilePicker(onPicked: (uri: String) -> Unit): () -> Unit

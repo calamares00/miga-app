@@ -1,15 +1,13 @@
 package org.calamares.miga.ui.settings
 
-import org.calamares.miga.ui.components.findActivity
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
+import org.calamares.miga.ui.common.openAppSettings
+import org.calamares.miga.appServices
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,15 +50,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.calamares.miga.AppLanguage
-import org.calamares.miga.AppLocale
 import org.calamares.miga.L10n
 import org.calamares.miga.R
 import coil3.compose.AsyncImage
@@ -397,8 +392,18 @@ private fun ColorSwatch(theme: ColorTheme, selected: Boolean, onClick: () -> Uni
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LanguagePicker() {
-    val context = LocalContext.current
-    val current = remember { AppLocale.language(context) }
+    val languages = appServices.languages
+    if (languages == null) {
+        Text(
+            L10n.str(R.string.language_in_phone_settings),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        OutlinedButton(onClick = ::openAppSettings, modifier = Modifier.fillMaxWidth()) { Text(L10n.str(R.string.open_phone_settings)) }
+        return
+    }
+    val current = remember { languages.current }
+    val change = languages.rememberChange()
     var pending by remember { mutableStateOf<AppLanguage?>(null) }
     val options = AppLanguage.entries
     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -424,8 +429,8 @@ private fun LanguagePicker() {
             text = { Text(L10n.str(R.string.language_restart_body)) },
             confirmButton = {
                 TextButton(onClick = {
-                    val activity = context.findActivity()
-                    if (activity != null) AppLocale.setLanguage(activity, language) else pending = null
+                    pending = null
+                    change(language)
                 }) { Text(L10n.str(R.string.language_restart_confirm)) }
             },
             dismissButton = { TextButton(onClick = { pending = null }) { Text(L10n.str(R.string.cancel)) } }

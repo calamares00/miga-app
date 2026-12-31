@@ -14,17 +14,6 @@ import android.os.LocaleList
 import java.util.Locale
 import kotlin.system.exitProcess
 
-/** UI language chosen in Settings. A null [tag] means "follow the system language". */
-enum class AppLanguage(val tag: String?) {
-    SYSTEM(null),
-    SPANISH("es"),
-    ENGLISH("en");
-
-    companion object {
-        fun fromTag(tag: String?): AppLanguage = entries.firstOrNull { it.tag == tag } ?: SYSTEM
-    }
-}
-
 /**
  * The language of the app on Android, and the texts L10n reads in it.
  *
