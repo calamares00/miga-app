@@ -30,8 +30,8 @@ object L10n {
     }
 }
 
-/** Folder of the app bundle with what build/bundle/miga holds. */
-internal val bundleFolder: String get() = NSBundle.mainBundle.resourcePath + "/miga"
+/** Folder of the app bundle with what build/bundle/content holds. */
+internal val bundleFolder: String get() = NSBundle.mainBundle.resourcePath + "/content"
 
 /** Text of a file taken from the Android app (texts, icons, tips); null when missing. */
 fun appFile(path: String): String? = readText("$bundleFolder/app/$path")

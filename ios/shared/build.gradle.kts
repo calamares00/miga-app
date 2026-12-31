@@ -204,11 +204,11 @@ val copyIcons = tasks.register<CopyIcons>("copyIcons") {
     output = layout.buildDirectory.dir("icons")
 }
 
-/** Texts and icons for the app bundle: Xcode copies build/bundle/miga (see iosApp). */
+/** Texts and icons for the app bundle: Xcode copies build/bundle/content (see iosApp). */
 val convertResources = tasks.register<ConvertResources>("convertResources") {
     resources = androidMain.resolve("res")
     code = layout.buildDirectory.dir("app-resources")
-    bundle = layout.buildDirectory.dir("bundle/miga/app")
+    bundle = layout.buildDirectory.dir("bundle/content/app")
 }
 
 kotlin {

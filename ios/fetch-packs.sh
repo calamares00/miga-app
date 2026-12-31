@@ -3,7 +3,7 @@
 # the proof has recipes with photos without the pack catalogue, which is not ported yet.
 set -euo pipefail
 commit=023d68753da20e84b5912b0e0dadfbadb4f6e906
-out="$(cd "$(dirname "$0")" && pwd)/shared/build/bundle/miga/packs"
+out="$(cd "$(dirname "$0")" && pwd)/shared/build/bundle/content/packs"
 zips="$(mktemp -d)"
 for pack in cocina-mexicana-v6 cocina-italiana-v4 cocina-espanola-v4 cocina-japonesa-v5; do
   mkdir -p "$out/$pack"

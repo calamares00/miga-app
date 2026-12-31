@@ -6,7 +6,7 @@
 	objectVersion = 77;
 	objects = {
 		A10000000000000000000006 = {isa = PBXBuildFile; fileRef = A10000000000000000000007; };
-		A10000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = folder; name = miga; path = ../shared/build/bundle/miga; sourceTree = "<group>"; };
+		A10000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = folder; name = content; path = ../shared/build/bundle/content; sourceTree = "<group>"; };
 		A10000000000000000000009 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Miga.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1000000000000000000000A = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MigaUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1000000000000000000000B = {isa = PBXFileSystemSynchronizedRootGroup; path = Miga; sourceTree = "<group>"; };
