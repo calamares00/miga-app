@@ -64,12 +64,6 @@ import org.calamares.miga.R
 private const val MAX_ZOOM = 5f
 private const val DOUBLE_TAP_ZOOM = 2.5f
 
-internal tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
-
 /**
  * Full-screen photo viewer drawn over the current screen: swipe left or right to go through
  * [photos], pinch or double-tap to zoom (and drag to move around a zoomed photo), single tap to

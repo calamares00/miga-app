@@ -102,7 +102,7 @@ private fun normalizeForSearch(text: String): String =
 fun HelpScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val aiEnabled = rememberAiEnabled()
-    val topics = remember(aiEnabled) { helpTopics(readDocumentAsset(context, L10n.str(R.string.help_asset)), aiEnabled) }
+    val topics = remember(aiEnabled) { helpTopics(readDocumentAsset(L10n.str(R.string.help_asset)), aiEnabled) }
     var query by rememberSaveable { mutableStateOf("") }
     var expanded by rememberSaveable { mutableStateOf(listOf<String>()) }
     val normalizedQuery = normalizeForSearch(query.trim())

@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import org.calamares.miga.compat.System
 import org.calamares.miga.data.export.LibraryExportDto
 import org.calamares.miga.data.export.RecipeExportDto
 import org.calamares.miga.data.export.toDraft
@@ -70,7 +69,7 @@ class Library {
                         uid = book.uid,
                         name = book.name,
                         coverPhotoUri = book.coverPhotoFileName?.let { "packs/$folder/books/${book.uid}/$it" },
-                        createdAt = System.currentTimeMillis(),
+                        createdAt = nowMillis(),
                         packId = pack.id,
                         packVersion = pack.version,
                         packSeries = pack.series
@@ -83,7 +82,7 @@ class Library {
 
     private suspend fun insert(dto: RecipeExportDto, bookId: Long, folder: String) {
         val draft = dto.toDraft(bookId)
-        val now = System.currentTimeMillis()
+        val now = nowMillis()
         val dao = db.recipeDao()
         val recipeId = dao.insertRecipe(
             RecipeEntity(

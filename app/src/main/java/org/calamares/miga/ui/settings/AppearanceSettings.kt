@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.settings
 
+import org.calamares.miga.ui.components.findActivity
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -437,12 +438,6 @@ private fun languageLabel(language: AppLanguage): String = when (language) {
     AppLanguage.SYSTEM -> L10n.str(R.string.system_short)
     AppLanguage.SPANISH -> "Español"
     AppLanguage.ENGLISH -> "English"
-}
-
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
 }
 
 /** One frame as a miniature of a recipe photo wearing it, selectable like the theme cards. */

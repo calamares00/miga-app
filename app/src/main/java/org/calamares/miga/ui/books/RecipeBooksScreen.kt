@@ -1,5 +1,7 @@
 package org.calamares.miga.ui.books
 
+import org.calamares.miga.ui.common.copyText
+import org.calamares.miga.ui.common.openWebLink
 import androidx.compose.runtime.saveable.rememberSaveable
 
 import androidx.compose.runtime.produceState
@@ -14,10 +16,8 @@ import androidx.compose.material.icons.filled.CloudDownload
 
 import org.calamares.miga.android.BuildConfig
 import org.calamares.miga.bestEffort
-import org.calamares.miga.ui.components.openWebLink
 import androidx.compose.material.icons.filled.Celebration
 import org.calamares.miga.data.update.TesterThanks
-import org.calamares.miga.ui.components.rememberCopyToClipboard
 import org.calamares.miga.ui.components.UndoDeletionSnackbar
 import org.calamares.miga.ui.components.ShareSheet
 import org.calamares.miga.data.export.ShareAction
@@ -176,7 +176,6 @@ fun RecipeBooksScreen(
         bookSections(books, filter, grouped, connectionNames, labels)
     }
     val context = LocalContext.current
-    val copyToClipboard = rememberCopyToClipboard()
     val availableServerBooks by remember(viewModel) { viewModel.availableServerBooks() }.collectAsStateWithLifecycle(emptyList())
     val busyServerBooks by viewModel.busyServerBooks.collectAsStateWithLifecycle()
     val personPrompt by remember(viewModel) { viewModel.personPrompt() }.collectAsStateWithLifecycle(null)
@@ -702,7 +701,7 @@ fun RecipeBooksScreen(
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.answerTesterThanks(leave = true, chose = true)
-                    openWebLink(context, TesterThanks.LEAVE_BETA_URL)
+                    openWebLink(TesterThanks.LEAVE_BETA_URL)
                 }) { Text(L10n.str(R.string.tester_thanks_leave)) }
             },
             dismissButton = {
@@ -744,7 +743,7 @@ fun RecipeBooksScreen(
             },
             dismissButton = {
                 Row {
-                    TextButton(onClick = { copyToClipboard(report) }) { Text(L10n.str(R.string.copy)) }
+                    TextButton(onClick = { copyText(report) }) { Text(L10n.str(R.string.copy)) }
                     TextButton(onClick = { viewModel.dismissCrashReport() }) { Text(L10n.str(R.string.discard)) }
                 }
             }

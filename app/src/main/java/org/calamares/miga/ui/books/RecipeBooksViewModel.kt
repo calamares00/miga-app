@@ -306,16 +306,6 @@ class RecipeBooksViewModel(
         val sharedAt: Long?
     )
 
-    /**
-     * A recipe shared alone, waiting for the user to choose its book ([existingBookName] when this
-     * phone already has it: it is then updated where it is). Its photos are already copied.
-     */
-    data class IncomingRecipePrompt(
-        val recipe: RecipeExportDto,
-        val photos: List<RecipePhoto>,
-        val existingBookName: String?
-    )
-
     private val _incomingRecipe = MutableStateFlow<IncomingRecipePrompt?>(null)
     val incomingRecipe: StateFlow<IncomingRecipePrompt?> = _incomingRecipe
 

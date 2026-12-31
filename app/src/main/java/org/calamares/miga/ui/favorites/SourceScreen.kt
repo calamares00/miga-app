@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.favorites
 
+import org.calamares.miga.ui.common.openWebLink
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,7 +66,6 @@ import org.calamares.miga.R
 import org.calamares.miga.data.follow.FollowedSource
 import org.calamares.miga.data.follow.SocialNetwork
 import org.calamares.miga.ui.components.AdaptiveScaffold
-import org.calamares.miga.ui.components.openWebLink
 
 /** A followed channel or profile: its latest videos or posts, as a list or a grid. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -118,7 +118,7 @@ fun SourceScreen(
                             source?.let { current ->
                                 DropdownMenuItem(
                                     text = { Text(L10n.str(R.string.favorites_open_in, networkLabel(current.network))) },
-                                    onClick = { menu = false; openWebLink(context, current.url) }
+                                    onClick = { menu = false; openWebLink(current.url) }
                                 )
                             }
                             DropdownMenuItem(text = { Text(L10n.str(R.string.favorites_unfollow)) }, onClick = { menu = false; confirmUnfollow = true })
@@ -185,7 +185,7 @@ fun SourceScreen(
             ) {
                 item(span = { GridItemSpan(maxLineSpan) }) { header() }
                 items(posts, key = { it.id }, contentType = { "post" }) { post ->
-                    PostCell(post, { importing = post.url }, onRecipeClick, { openWebLink(context, post.url) }, showNetwork = false)
+                    PostCell(post, { importing = post.url }, onRecipeClick, { openWebLink(post.url) }, showNetwork = false)
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) { moreButton() }
             }
@@ -193,7 +193,7 @@ fun SourceScreen(
             LazyColumn(modifier = Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
                 item { header() }
                 items(posts, key = { it.id }, contentType = { "post" }) { post ->
-                    PostRow(post, showAuthor = false, { importing = post.url }, onRecipeClick, { openWebLink(context, post.url) }, { viewModel.toggleSaved(post) })
+                    PostRow(post, showAuthor = false, { importing = post.url }, onRecipeClick, { openWebLink(post.url) }, { viewModel.toggleSaved(post) })
                 }
                 item { moreButton() }
             }
