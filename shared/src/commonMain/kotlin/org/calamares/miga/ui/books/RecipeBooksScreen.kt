@@ -1,12 +1,17 @@
 package org.calamares.miga.ui.books
 
+import org.calamares.miga.ui.common.BackPress
+import org.calamares.miga.ui.common.fileSize
+import org.calamares.miga.ui.common.shareText
+import org.calamares.miga.ui.common.showNotice
+import org.calamares.miga.appServices
+import org.calamares.miga.AppInfo
 import org.calamares.miga.ui.common.copyText
 import org.calamares.miga.ui.common.openWebLink
 import androidx.compose.runtime.saveable.rememberSaveable
 
 import androidx.compose.runtime.produceState
 
-import android.text.format.Formatter
 
 import androidx.compose.material.icons.filled.Tune
 
@@ -14,8 +19,6 @@ import androidx.compose.material.icons.filled.Cloud
 
 import androidx.compose.material.icons.filled.CloudDownload
 
-import org.calamares.miga.android.BuildConfig
-import org.calamares.miga.bestEffort
 import androidx.compose.material.icons.filled.Celebration
 import org.calamares.miga.data.update.TesterThanks
 import org.calamares.miga.ui.components.UndoDeletionSnackbar
@@ -23,7 +26,6 @@ import org.calamares.miga.ui.components.ShareSheet
 import org.calamares.miga.data.export.ShareAction
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -37,7 +39,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Share
-import org.calamares.miga.data.share.BookFileIntents
+import org.calamares.miga.data.share.BookFiles
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.CircularProgressIndicator
@@ -49,7 +51,6 @@ import androidx.compose.material3.Button
 import org.calamares.miga.ui.components.AdaptiveScaffold
 import org.calamares.miga.ui.components.GRID_CONTENT_WIDTH
 import org.calamares.miga.ui.components.EmptyState
-import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -91,10 +92,8 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import android.widget.Toast
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
-import org.calamares.miga.data.update.UpdateSource
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -115,7 +114,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.calamares.miga.data.model.RecipeListViewMode
@@ -164,7 +162,7 @@ fun RecipeBooksScreen(
     var showSelectionMenu by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showShareSheet by remember { mutableStateOf(false) }
-    BackHandler(enabled = selectionMode) { viewModel.clearSelection() }
+    BackPress(enabled = selectionMode) { viewModel.clearSelection() }
     val haptics = LocalHapticFeedback.current
     val labels = BookSectionLabels(
         myBooks = L10n.str(R.string.books_group_mine),
@@ -175,7 +173,6 @@ fun RecipeBooksScreen(
     val sections = remember(books, filter, grouped, connectionNames, labels) {
         bookSections(books, filter, grouped, connectionNames, labels)
     }
-    val context = LocalContext.current
     val availableServerBooks by remember(viewModel) { viewModel.availableServerBooks() }.collectAsStateWithLifecycle(emptyList())
     val busyServerBooks by viewModel.busyServerBooks.collectAsStateWithLifecycle()
     val personPrompt by remember(viewModel) { viewModel.personPrompt() }.collectAsStateWithLifecycle(null)
@@ -190,8 +187,8 @@ fun RecipeBooksScreen(
 
     LaunchedEffect(Unit) {
         viewModel.syncAllOnOpen()
-        viewModel.checkForUpdate(context)
-        viewModel.checkTesterThanks(context)
+        viewModel.checkForUpdate()
+        viewModel.checkTesterThanks()
         viewModel.checkPackUpdates()
     }
 
@@ -210,7 +207,7 @@ fun RecipeBooksScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            BookFileIntents.event.filterNotNull().collect { viewModel.onIncomingFile(it) }
+            BookFiles.event.filterNotNull().collect { viewModel.onIncomingFile(it) }
         }
     }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -290,7 +287,7 @@ fun RecipeBooksScreen(
                                         DropdownMenuItem(
                                             text = {
                                                 Text(
-                                                    bytes?.takeIf { it > 0 }?.let { L10n.str(R.string.keep_online_frees_x, Formatter.formatShortFileSize(context, it)) }
+                                                    bytes?.takeIf { it > 0 }?.let { L10n.str(R.string.keep_online_frees_x, fileSize(it)) }
                                                         ?: L10n.str(R.string.keep_online)
                                                 )
                                             },
@@ -654,8 +651,8 @@ fun RecipeBooksScreen(
             text = { Text(L10n.plural(R.plurals.pack_updates_found_x, updates.size, updates.size, updates.joinToString(", ") { it.name })) },
             confirmButton = {
                 TextButton(onClick = {
-                    Toast.makeText(context, L10n.plural(R.plurals.updating_packs_x, updates.size), Toast.LENGTH_SHORT).show()
-                    viewModel.installPackUpdates { message -> Toast.makeText(context, message, Toast.LENGTH_LONG).show() }
+                    showNotice(L10n.plural(R.plurals.updating_packs_x, updates.size))
+                    viewModel.installPackUpdates { message -> showNotice(message) }
                 }) { Text(L10n.str(R.string.update)) }
             },
             dismissButton = { TextButton(onClick = { viewModel.dismissPackUpdates() }) { Text(L10n.str(R.string.not_now)) } }
@@ -663,7 +660,7 @@ fun RecipeBooksScreen(
     }
 
     // After "What's new" and the crash report, never on top of them.
-    val startUpdate = UpdateSource.rememberUpdateAction()
+    val startUpdate = appServices.store.rememberUpdateAction()
     availableUpdate?.takeIf { changelogAnnouncement == null && crashReport == null }?.let { update ->
         AlertDialog(
             onDismissRequest = { viewModel.dismissUpdate(forever = false) },
@@ -671,8 +668,8 @@ fun RecipeBooksScreen(
             title = { Text(L10n.str(R.string.new_version_available)) },
             text = {
                 Text(
-                    update.versionName?.let { L10n.str(R.string.miga_x_available_github, it, BuildConfig.VERSION_NAME) }
-                        ?: L10n.str(R.string.miga_update_available_play, BuildConfig.VERSION_NAME)
+                    update.versionName?.let { L10n.str(R.string.miga_x_available_github, it, AppInfo.version) }
+                        ?: L10n.str(R.string.miga_update_available_play, AppInfo.version)
                 )
             },
             confirmButton = {
@@ -733,12 +730,7 @@ fun RecipeBooksScreen(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    val intent = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_SUBJECT, L10n.str(R.string.crash_report_miga))
-                        putExtra(Intent.EXTRA_TEXT, report)
-                    }
-                    bestEffort { context.startActivity(Intent.createChooser(intent, L10n.str(R.string.share_report))) }
+                    shareText(report, subject = L10n.str(R.string.crash_report_miga), title = L10n.str(R.string.share_report))
                 }) { Text(L10n.str(R.string.share)) }
             },
             dismissButton = {

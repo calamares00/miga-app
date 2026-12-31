@@ -89,7 +89,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.launch
-import org.calamares.miga.data.cook.CookTimers
+import org.calamares.miga.data.cook.TimerAlarms
 
 /** One page of the tour: what Miga does in one area, in three key points, and where to read more. */
 private data class TourPage(
@@ -338,7 +338,7 @@ private enum class TourPermission(val icon: ImageVector, val title: TextId, val 
     fun isGranted(context: Context): Boolean = when (this) {
         NOTIFICATIONS -> Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        ALARMS -> CookTimers.canBeExact(context)
+        ALARMS -> TimerAlarms.areExact()
         else -> ContextCompat.checkSelfPermission(context, permission!!) == PackageManager.PERMISSION_GRANTED
     }
 }

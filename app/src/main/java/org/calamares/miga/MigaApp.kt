@@ -20,6 +20,9 @@ import org.calamares.miga.data.repository.RecipeRepository
 import org.calamares.miga.data.repository.ShoppingContext
 import org.calamares.miga.data.support.AppDispatchers
 import org.calamares.miga.data.sync.SyncEngine
+import org.calamares.miga.data.update.AndroidAppStore
+import org.calamares.miga.data.update.AppStore
+import org.calamares.miga.data.update.CrashReports
 import org.calamares.miga.data.sync.SyncWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -54,6 +57,8 @@ open class MigaApp : Application(), AppServices {
     }
     override val settingsRepository: SettingsRepository by lazy { SettingsRepository(settingsDataStore) }
     override val printer: RecipePrinter by lazy { AndroidRecipePrinter(this) }
+    override val store: AppStore by lazy { AndroidAppStore(this) }
+    override val crashReports: CrashReports get() = CrashReporter
 
     private val syncEngine: SyncEngine by lazy { SyncEngine(repository) }
 

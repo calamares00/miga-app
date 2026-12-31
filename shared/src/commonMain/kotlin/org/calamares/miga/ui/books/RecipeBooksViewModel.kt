@@ -1,17 +1,19 @@
 package org.calamares.miga.ui.books
 
+import org.calamares.miga.appServices
+import org.calamares.miga.AppInfo
+import kotlin.time.Clock
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.todayIn
+import org.calamares.miga.data.share.BookFiles
 import org.calamares.miga.data.local.AppFiles
-import org.calamares.miga.android.BuildConfig
 import org.calamares.miga.data.remote.AppUpdateClient
-import org.calamares.miga.data.remote.AppInstallSource
 import org.calamares.miga.data.update.TesterThanks
 import org.calamares.miga.data.update.WhatsNew
-import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
 import org.calamares.miga.data.export.ShareAction
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.combine
-import android.content.Context
 import org.calamares.miga.data.export.SharedRecipeImportResult
 import org.calamares.miga.data.export.RecipeImportResult
 import org.calamares.miga.data.remote.ShareLinkClient
@@ -19,7 +21,6 @@ import org.calamares.miga.data.export.FileExports
 import org.calamares.miga.data.export.LibraryImportParseResult
 import org.calamares.miga.data.export.RecipeExporter
 import org.calamares.miga.data.export.SharedBookImportResult
-import org.calamares.miga.data.share.BookFileIntents
 import org.calamares.miga.data.share.IncomingBookFile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -27,12 +28,10 @@ import org.calamares.miga.R
 import org.calamares.miga.L10n
 import org.calamares.miga.ui.packs.PackInstaller
 import org.calamares.miga.data.remote.PackEntryDto
-import org.calamares.miga.crash.CrashReporter
 import org.calamares.miga.data.local.SettingsRepository
 import org.calamares.miga.data.model.RecipeBookSummary
 import org.calamares.miga.data.model.RecipeListViewMode
 import org.calamares.miga.data.update.AvailableUpdate
-import org.calamares.miga.data.update.UpdateSource
 import org.calamares.miga.data.repository.RecipeRepository
 import org.calamares.miga.data.sync.SyncEngine
 import org.calamares.miga.data.sync.SyncOutcome
@@ -81,12 +80,12 @@ class RecipeBooksViewModel(
     val tipOfTheDayVisible: StateFlow<Boolean> = combine(
         settingsRepository.observeTipOfTheDayEnabled(),
         settingsRepository.observeTipOfTheDayClosedDay()
-    ) { enabled, closedDay -> enabled && closedDay != java.time.LocalDate.now().toEpochDay() }
+    ) { enabled, closedDay -> enabled && closedDay != today().toEpochDays() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     /** Hides the tip of the day until tomorrow. */
     fun hideTipOfTheDay() {
-        viewModelScope.launch { settingsRepository.setTipOfTheDayClosedDay(java.time.LocalDate.now().toEpochDay()) }
+        viewModelScope.launch { settingsRepository.setTipOfTheDayClosedDay(today().toEpochDays()) }
     }
 
     /** Kind of book shown; kept while the books tab lives, not stored, so no book stays hidden. */
@@ -314,7 +313,7 @@ class RecipeBooksViewModel(
 
     /** A Miga file opened from another app: reads it and asks before importing anything. */
     fun onIncomingFile(event: IncomingBookFile) {
-        BookFileIntents.consume()
+        BookFiles.consume()
         viewModelScope.launch {
             var password: CharArray? = null
             val file = when (event) {
@@ -500,9 +499,9 @@ class RecipeBooksViewModel(
     }
 
     /**
-     * Report of the last uncaught crash (see CrashReporter), if any. Local only; nothing is sent.
+     * Report of the last uncaught crash (see CrashReports), if any. Local only; nothing is sent.
      */
-    private val _crashReport = MutableStateFlow(CrashReporter.pendingReport())
+    private val _crashReport = MutableStateFlow(appServices.crashReports?.pending())
     val crashReport: StateFlow<String?> = _crashReport
 
     /** A newer version, found when the app opens (see [checkForUpdate]). */
@@ -511,15 +510,14 @@ class RecipeBooksViewModel(
     private var updateCheckStarted = false
 
     /**
-     * Looks for a newer Miga each time the app opens, the way this build updates (UpdateSource:
-     * Google Play or GitHub Releases), unless the user said "Not now" to that version. Once per
+     * Looks for a newer Miga each time the app opens, the way this copy updates (see AppStore), unless the user said "Not now" to that version. Once per
      * ViewModel instance, so coming back to the books tab does not ask again.
      */
-    fun checkForUpdate(context: Context) {
+    fun checkForUpdate() {
         if (updateCheckStarted) return
         updateCheckStarted = true
         viewModelScope.launch {
-            val update = UpdateSource.check(context.applicationContext) ?: return@launch
+            val update = appServices.store.newVersion() ?: return@launch
             if (update.key != settingsRepository.dismissedUpdateVersion()) _availableUpdate.value = update
         }
     }
@@ -532,7 +530,7 @@ class RecipeBooksViewModel(
     }
 
     fun dismissCrashReport() {
-        CrashReporter.dismiss()
+        appServices.crashReports?.dismiss()
         _crashReport.value = null
     }
 
@@ -545,18 +543,18 @@ class RecipeBooksViewModel(
     private val versionsRecorded = CompletableDeferred<Unit>()
 
     /**
-     * Thanks a closed beta tester once Miga is public (see TesterThanks). Only the Play build
-     * installed from Play: there the testing programme exists.
+     * Thanks a closed beta tester once Miga is public (see TesterThanks). Only on the
+     * copies that may be one (see AppStore).
      */
-    fun checkTesterThanks(context: Context) {
+    fun checkTesterThanks() {
         if (testerThanksChecked) return
         testerThanksChecked = true
-        if (BuildConfig.FLAVOR != "play" || !AppInstallSource.isGooglePlay(context)) return
+        if (!appServices.store.hasTesters) return
         viewModelScope.launch {
             versionsRecorded.await()
             val tester = settingsRepository.isBetaTester() ?: return@launch
             val nextDay = settingsRepository.testerThanksNextDay()
-            val today = LocalDate.now().toEpochDay()
+            val today = today().toEpochDays()
             if (!tester || nextDay == TesterThanks.NEVER || (nextDay != null && today < nextDay)) return@launch
             val latest = AppUpdateClient.fetchLatest()?.versionName
             if (TesterThanks.isDue(tester, latest, nextDay, today)) _testerThanks.value = TesterThanks.pick()
@@ -566,7 +564,7 @@ class RecipeBooksViewModel(
     /** The tester chose the public version ([leave]), stays in the beta, or closed the message. */
     fun answerTesterThanks(leave: Boolean, chose: Boolean) {
         _testerThanks.value = null
-        val today = LocalDate.now().toEpochDay()
+        val today = today().toEpochDays()
         val next = when {
             leave -> TesterThanks.NEVER
             chose -> today + TesterThanks.REMIND_AFTER_DAYS
@@ -578,7 +576,7 @@ class RecipeBooksViewModel(
     init {
         viewModelScope.launch {
             // Normally already done by the app (see MigaNavHost); waits for it otherwise.
-            WhatsNew.load(settingsRepository, BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME)
+            WhatsNew.load(settingsRepository, AppInfo.versionCode, AppInfo.version)
             versionsRecorded.complete(Unit)
         }
     }
@@ -598,3 +596,5 @@ class RecipeBooksViewModel(
         }
     }
 }
+
+private fun today() = Clock.System.todayIn(TimeZoneContext.System.currentTimeZone())

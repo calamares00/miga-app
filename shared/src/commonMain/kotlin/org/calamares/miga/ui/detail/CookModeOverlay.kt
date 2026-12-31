@@ -1,9 +1,16 @@
 package org.calamares.miga.ui.detail
 
+import org.calamares.miga.ui.common.rememberNotificationPermission
+import org.calamares.miga.data.cook.TimerAlarms
+import org.calamares.miga.data.local.SmallPrefs
+import org.calamares.miga.data.voice.TextReader
+import org.calamares.miga.ui.common.KeepScreenOn
+import org.calamares.miga.ui.common.BackPress
+import org.calamares.miga.nowMillis
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import org.calamares.miga.ui.common.rememberMicrophone
 import org.calamares.miga.data.voice.Listening
-import androidx.core.content.edit
-import androidx.core.net.toUri
 import kotlin.math.roundToInt
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -14,13 +21,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material.icons.filled.AddAlarm
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.filled.LightMode
-import android.provider.Settings
-import android.content.Intent
-import android.os.Build
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableLongStateOf
-import org.calamares.miga.AppLocale
-import org.calamares.miga.bestEffort
 import org.calamares.miga.data.cook.CookTimers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.calamares.miga.ui.components.READABLE_CONTENT_WIDTH
@@ -30,14 +32,6 @@ import kotlin.coroutines.resume
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material3.LocalContentColor
-import android.Manifest
-import android.content.Context
-import android.content.pm.PackageManager
-import android.speech.tts.TextToSpeech
-import android.view.HapticFeedbackConstants
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -101,8 +95,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -112,7 +104,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.calamares.miga.L10n
@@ -134,17 +125,15 @@ private data class CookStep(val groupName: String?, val stepNumberInGroup: Int, 
 private fun Recipe.flattenSteps(): List<CookStep> =
     stepGroups.flatMap { group -> group.instructions.mapIndexed { idx, instruction -> CookStep(group.name, idx + 1, instruction) } }
 
-private fun formatTimer(seconds: Int): String = "%d:%02d".format(seconds / 60, seconds % 60)
+private fun formatTimer(seconds: Int): String = "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
 
-private const val COOK_PREFS = "miga_cook_mode"
+private val cookPrefs = SmallPrefs("miga_cook_mode")
 private const val KEY_TEXT_SIZE = "text_size"
 private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
 
 /** Step text sizes the user can cycle through, as a factor of the base size. */
 private val TEXT_SIZES = listOf(0.85f, 1f, 1.2f, 1.4f)
 private const val DEFAULT_TEXT_SIZE = 1
-
-private fun cookPrefs(context: Context) = context.getSharedPreferences(COOK_PREFS, Context.MODE_PRIVATE)
 
 /**
  * A step as shown in cooking mode: the formatting of [RichText] with bold in [boldColor] (the
@@ -164,17 +153,16 @@ fun CookModeOverlay(recipe: Recipe, ttsVoiceName: String?, onClose: () -> Unit, 
     val pagerState = rememberPagerState { totalPages }
     val pageIndex = pagerState.currentPage
     val scope = rememberCoroutineScope()
-    val view = LocalView.current
-    val context = LocalContext.current
-    var tts by remember { mutableStateOf<TextToSpeech?>(null) }
+    val haptics = LocalHapticFeedback.current
+    var tts by remember { mutableStateOf<TextReader?>(null) }
 
     // Timers live outside cook mode (see CookTimers): they keep running, and ring, after it closes.
     val timers by CookTimers.timers.collectAsStateWithLifecycle()
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var now by remember { mutableLongStateOf(nowMillis()) }
     /** Timers whose end was already signalled here, so the phone vibrates once for each. */
     val signalledTimers = remember { mutableStateListOf<Int>() }
     var showNewTimer by remember { mutableStateOf(false) }
-    var keepScreenOn by remember { mutableStateOf(cookPrefs(context).getBoolean(KEY_KEEP_SCREEN_ON, true)) }
+    var keepScreenOn by remember { mutableStateOf(cookPrefs.boolean(KEY_KEEP_SCREEN_ON, true)) }
 
     val speechAvailable = remember { SpeechDictation.isAvailable() }
     val dictationLanguage = org.calamares.miga.ui.components.rememberDictationLanguage()
@@ -185,7 +173,7 @@ fun CookModeOverlay(recipe: Recipe, ttsVoiceName: String?, onClose: () -> Unit, 
     var handsFree by remember { mutableStateOf(false) }
 
     var textSizeIndex by remember {
-        mutableIntStateOf(cookPrefs(context).getInt(KEY_TEXT_SIZE, DEFAULT_TEXT_SIZE).coerceIn(TEXT_SIZES.indices))
+        mutableIntStateOf(cookPrefs.int(KEY_TEXT_SIZE, DEFAULT_TEXT_SIZE).coerceIn(TEXT_SIZES.indices))
     }
     // Ingredients ticked off on the first page while getting everything ready.
     val readyIngredients = remember(recipe) { mutableStateListOf<String>() }
@@ -200,13 +188,13 @@ fun CookModeOverlay(recipe: Recipe, ttsVoiceName: String?, onClose: () -> Unit, 
 
     LaunchedEffect(timers.isNotEmpty()) {
         while (timers.isNotEmpty()) {
-            now = System.currentTimeMillis()
+            now = nowMillis()
             val finished = timers.filter { it.secondsLeft(now) == 0 && it.id !in signalledTimers }
             if (finished.isNotEmpty()) {
                 signalledTimers += finished.map { it.id }
                 launch {
                     repeat(4) {
-                        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         delay(400)
                     }
                 }
@@ -215,22 +203,15 @@ fun CookModeOverlay(recipe: Recipe, ttsVoiceName: String?, onClose: () -> Unit, 
         }
     }
 
-    DisposableEffect(keepScreenOn) {
-        view.keepScreenOn = keepScreenOn
-        onDispose { view.keepScreenOn = false }
-    }
+    KeepScreenOn(keepScreenOn)
 
-    // Android 13+: a timer's notification needs the permission, asked when the first one starts.
-    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    // A timer's notification needs the permission, asked when the first one starts.
+    val askForNotifications = rememberNotificationPermission()
 
     fun startTimer(name: String, seconds: Int, stepIndex: Int?) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-        CookTimers.start(context, name, seconds, stepIndex)
-        now = System.currentTimeMillis()
+        askForNotifications()
+        CookTimers.start(name, seconds, stepIndex)
+        now = nowMillis()
     }
 
     fun startStepTimer(stepIndex: Int, seconds: Int) =
@@ -238,23 +219,12 @@ fun CookModeOverlay(recipe: Recipe, ttsVoiceName: String?, onClose: () -> Unit, 
 
     fun timerOfStep(stepIndex: Int) = timers.lastOrNull { it.stepIndex == stepIndex }
 
-    DisposableEffect(Unit) {
-        var engine: TextToSpeech? = null
-        engine = TextToSpeech(context) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                engine?.setLanguage(AppLocale.locale())
-                if (!ttsVoiceName.isNullOrBlank()) {
-                    engine?.voices?.firstOrNull { it.name == ttsVoiceName }?.let { voice -> engine?.setVoice(voice) }
-                }
-            }
-        }
-        tts = engine
-        onDispose {
-            engine.stop()
-            engine.shutdown()
-            activeListening?.close()
-        }
+    DisposableEffect(ttsVoiceName) {
+        val reader = TextReader().apply { use(ttsVoiceName) }
+        tts = reader
+        onDispose { reader.close() }
     }
+    DisposableEffect(Unit) { onDispose { activeListening?.close() } }
 
     // Reading aloud stops when the page changes, by swipe, button or voice.
     LaunchedEffect(pageIndex) { tts?.stop() }
@@ -263,8 +233,8 @@ fun CookModeOverlay(recipe: Recipe, ttsVoiceName: String?, onClose: () -> Unit, 
         scope.launch { pagerState.animateScrollToPage(index) }
     }
 
-    fun speak(instruction: String, utteranceId: String) {
-        tts?.speak(RichText.toPlainText(instruction), TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+    fun speak(instruction: String) {
+        tts?.speak(RichText.toPlainText(instruction))
     }
 
     /**
@@ -278,7 +248,7 @@ fun CookModeOverlay(recipe: Recipe, ttsVoiceName: String?, onClose: () -> Unit, 
         CookVoiceCommand.RepeatStep -> {
             val instruction = currentStep?.instruction
             if (instruction != null) {
-                speak(instruction, "cook_step_voice")
+                speak(instruction)
                 L10n.str(R.string.repeating_step)
             } else {
                 L10n.str(R.string.theres_no_step_repeat_here)
@@ -296,7 +266,7 @@ fun CookModeOverlay(recipe: Recipe, ttsVoiceName: String?, onClose: () -> Unit, 
         CookVoiceCommand.CancelTimer -> {
             // The current step's timer, or else the latest one.
             val timer = timerOfStep(currentStepIndex) ?: timers.lastOrNull()
-            if (timer != null) { CookTimers.cancel(context, timer.id); L10n.str(R.string.timer_cancelled) } else L10n.str(R.string.theres_no_active_timer)
+            if (timer != null) { CookTimers.cancel(timer.id); L10n.str(R.string.timer_cancelled) } else L10n.str(R.string.theres_no_active_timer)
         }
     }
 
@@ -390,12 +360,12 @@ fun CookModeOverlay(recipe: Recipe, ttsVoiceName: String?, onClose: () -> Unit, 
 
     fun cycleTextSize() {
         textSizeIndex = (textSizeIndex + 1) % TEXT_SIZES.size
-        cookPrefs(context).edit { putInt(KEY_TEXT_SIZE, textSizeIndex) }
+        cookPrefs.put(KEY_TEXT_SIZE, textSizeIndex)
     }
 
     fun toggleKeepScreenOn() {
         keepScreenOn = !keepScreenOn
-        cookPrefs(context).edit { putBoolean(KEY_KEEP_SCREEN_ON, keepScreenOn) }
+        cookPrefs.put(KEY_KEEP_SCREEN_ON, keepScreenOn)
     }
 
     fun close() {
@@ -405,7 +375,7 @@ fun CookModeOverlay(recipe: Recipe, ttsVoiceName: String?, onClose: () -> Unit, 
 
     // Full-screen layer inside the app window rather than a Dialog, so it gets the real system bar
     // insets and never shows the screen underneath.
-    BackHandler(onBack = ::close)
+    BackPress(onBack = ::close)
     if (showNewTimer) {
         NewTimerDialog(
             onStart = { name, seconds -> showNewTimer = false; startTimer(name, seconds, null) },
@@ -527,20 +497,14 @@ fun CookModeOverlay(recipe: Recipe, ttsVoiceName: String?, onClose: () -> Unit, 
                             TimerBanner(
                                 name = timer.name,
                                 secondsLeft = timer.secondsLeft(now),
-                                onCancel = { CookTimers.cancel(context, timer.id) },
+                                onCancel = { CookTimers.cancel(timer.id) },
                                 onOpenStep = timer.stepIndex?.takeIf { it in steps.indices }?.let { index ->
                                     { goToPage(index + if (hasIngredients) 1 else 0) }
                                 }
                             )
                         }
-                        if (!CookTimers.canBeExact(context)) {
-                            TextButton(onClick = {
-                                bestEffort {
-                                    context.startActivity(
-                                        Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:${context.packageName}".toUri())
-                                    )
-                                }
-                            }) { Text(L10n.str(R.string.cook_allow_exact_alarms), style = MaterialTheme.typography.bodySmall) }
+                        if (!TimerAlarms.areExact()) {
+                            TextButton(onClick = { TimerAlarms.askToBeExact() }) { Text(L10n.str(R.string.cook_allow_exact_alarms), style = MaterialTheme.typography.bodySmall) }
                         }
                     }
                     Spacer(modifier = Modifier.height(10.dp))
@@ -575,11 +539,11 @@ fun CookModeOverlay(recipe: Recipe, ttsVoiceName: String?, onClose: () -> Unit, 
                             timerRunningHere = timerOfStep(stepIndex) != null,
                             onListen = {
                                 val engine = tts
-                                if (engine != null && engine.isSpeaking) engine.stop() else speak(step.instruction, "cook_step")
+                                if (engine != null && engine.isSpeaking) engine.stop() else speak(step.instruction)
                             },
                             onTimer = {
                                 val running = timerOfStep(stepIndex)
-                                if (running != null) CookTimers.cancel(context, running.id)
+                                if (running != null) CookTimers.cancel(running.id)
                                 else if (detectedSeconds != null) startStepTimer(stepIndex, detectedSeconds)
                             }
                         )

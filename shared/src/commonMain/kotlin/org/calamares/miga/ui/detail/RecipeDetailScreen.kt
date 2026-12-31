@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.detail
 
+import org.calamares.miga.ui.common.showNotice
 import org.calamares.miga.ui.common.iconPainter
 
 
@@ -33,7 +34,6 @@ import org.calamares.miga.data.tips.tipsForRecipe
 import org.calamares.miga.ui.tips.RecipeTipsContent
 import org.calamares.miga.ui.components.AiContentNotice
 import org.calamares.miga.ui.components.rememberAiReady
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -83,7 +83,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import org.calamares.miga.data.export.FileExports
 import org.calamares.miga.ui.components.ShareSheet
@@ -129,7 +128,6 @@ fun RecipeDetailScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val aiEnabled = rememberAiReady()
-    val context = LocalContext.current
     var showMenu by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     /** Choosing a book to move (false) or copy (true) the recipe to; null when not asked. */
@@ -166,7 +164,7 @@ fun RecipeDetailScreen(
 
     fun addToShoppingList() {
         viewModel.addIngredientsToShoppingList()
-        Toast.makeText(context, L10n.str(R.string.added_shopping_list), Toast.LENGTH_SHORT).show()
+        showNotice(L10n.str(R.string.added_shopping_list))
     }
 
     AdaptiveScaffold(
@@ -230,7 +228,7 @@ fun RecipeDetailScreen(
                             listOf(
                                 L10n.str(R.string.save_copy_in_my_book) to { bookDialogCopies = true },
                                 L10n.str(R.string.download_the_book) to {
-                                    viewModel.downloadOnlineBook() { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+                                    viewModel.downloadOnlineBook() { showNotice(it) }
                                 }
                             )
                         )
@@ -352,7 +350,7 @@ fun RecipeDetailScreen(
                                 onClick = {
                                     showMenu = false
                                     viewModel.setOnlinePinned(!onlinePinned)
-                                    Toast.makeText(context, L10n.str(if (onlinePinned) R.string.online_unpinned else R.string.online_pinned), Toast.LENGTH_SHORT).show()
+                                    showNotice(L10n.str(if (onlinePinned) R.string.online_unpinned else R.string.online_pinned))
                                 }
                             )
                         }
@@ -393,7 +391,7 @@ fun RecipeDetailScreen(
                 if (viewModel.isOnline) {
                     TextButton(onClick = {
                         showReadOnlyEdit = false
-                        viewModel.downloadOnlineBook() { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+                        viewModel.downloadOnlineBook() { showNotice(it) }
                     }) { Text(L10n.str(R.string.download_the_book)) }
                 } else {
                     TextButton(onClick = { showReadOnlyEdit = false }) { Text(L10n.str(R.string.cancel)) }
@@ -476,7 +474,7 @@ fun RecipeDetailScreen(
                 actions = ShareAction.entries.toList(),
                 onAction = { action ->
                     if (!FileExports.shareRecipeAs(current, action, accent)) {
-                        Toast.makeText(context, L10n.str(R.string.pdf_already_running), Toast.LENGTH_SHORT).show()
+                        showNotice(L10n.str(R.string.pdf_already_running))
                     }
                 },
                 onDismiss = { showShareSheet = false }
@@ -505,7 +503,7 @@ fun RecipeDetailScreen(
                                         bookDialogCopies = null
                                         if (copying) {
                                             viewModel.copyToBook(book.id)
-                                            Toast.makeText(context, L10n.str(R.string.recipe_copied_to_x, book.name), Toast.LENGTH_SHORT).show()
+                                            showNotice(L10n.str(R.string.recipe_copied_to_x, book.name))
                                         } else {
                                             viewModel.moveToBook(book.id)
                                         }

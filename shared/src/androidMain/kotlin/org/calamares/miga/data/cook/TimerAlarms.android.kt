@@ -10,57 +10,46 @@ import android.content.Intent
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
+import android.provider.Settings
+import androidx.core.net.toUri
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.update
 import org.calamares.miga.L10n
 import org.calamares.miga.R
-import org.calamares.miga.android.R as AndroidR
+import org.calamares.miga.bestEffort
+import org.calamares.miga.data.local.AppContext
+import org.calamares.miga.resourceId
 
 /**
- * A cooking timer: [name] says what it is for ("Step 3", "Rice"...), [stepIndex] the cook mode
- * step it was started from, if any. [endsAt] is wall-clock time, as the alarm uses.
+ * A system alarm that posts a notification. Exact alarms are used when Android allows them;
+ * otherwise the system may deliver the alarm a little late.
  */
-data class CookTimer(val id: Int, val name: String, val stepIndex: Int?, val totalSeconds: Int, val endsAt: Long) {
-    fun secondsLeft(now: Long): Int = ((endsAt - now + 999) / 1000).coerceAtLeast(0).toInt()
-}
-
-/**
- * The running cooking timers, several at once. Each one also sets a system alarm that posts a
- * notification when it ends, so the user hears it after leaving the app or with the screen off.
- * Exact alarms are used when Android allows them (see [canBeExact]); otherwise the system may
- * deliver the alarm a little late.
- */
-object CookTimers {
+actual object TimerAlarms {
     private const val CHANNEL_ID = "cook_timers"
     internal const val EXTRA_ID = "timer_id"
     internal const val EXTRA_NAME = "timer_name"
 
-    private val _timers = MutableStateFlow<List<CookTimer>>(emptyList())
-    val timers: StateFlow<List<CookTimer>> = _timers
+    actual fun set(timer: CookTimer) = scheduleAlarm(AppContext.app, timer)
 
-    private var nextId = 1
-
-    fun start(context: Context, name: String, seconds: Int, stepIndex: Int? = null, now: Long = System.currentTimeMillis()): CookTimer {
-        val timer = CookTimer(nextId++, name.trim(), stepIndex, seconds, now + seconds * 1000L)
-        _timers.update { it + timer }
-        scheduleAlarm(context.applicationContext, timer)
-        return timer
-    }
-
-    /** Stops a timer, or clears it once finished, with its alarm and notification. */
-    fun cancel(context: Context, id: Int) {
-        _timers.update { list -> list.filterNot { it.id == id } }
-        val app = context.applicationContext
+    actual fun remove(id: Int) {
+        val app = AppContext.app
         alarmManager(app)?.cancel(alarmIntent(app, id, ""))
         NotificationManagerCompat.from(app).cancel(notificationId(id))
     }
 
-    /** Whether alarms go off on time; from Android 12 the user can deny exact alarms. */
-    fun canBeExact(context: Context): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager(context)?.canScheduleExactAlarms() == true
+    /** From Android 12 the user can deny exact alarms. */
+    actual fun areExact(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager(AppContext.app)?.canScheduleExactAlarms() == true
+
+    actual fun askToBeExact() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        bestEffort {
+            AppContext.app.startActivity(
+                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:${AppContext.app.packageName}".toUri())
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
+    }
 
     private fun alarmManager(context: Context) = context.getSystemService(AlarmManager::class.java)
 
@@ -78,7 +67,7 @@ object CookTimers {
         val manager = alarmManager(context) ?: return
         val intent = alarmIntent(context, timer.id, timer.name)
         try {
-            if (canBeExact(context)) manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, timer.endsAt, intent)
+            if (areExact()) manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, timer.endsAt, intent)
             else manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, timer.endsAt, intent)
         } catch (e: SecurityException) {
             manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, timer.endsAt, intent)
@@ -86,7 +75,7 @@ object CookTimers {
     }
 
     /** Posts "<name> is ready" with the alarm sound; tapping it opens the app. */
-    internal fun notifyFinished(context: Context, id: Int, name: String) {
+    fun notifyFinished(context: Context, id: Int, name: String) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         val channel = NotificationChannel(CHANNEL_ID, L10n.str(R.string.cook_timers_channel), NotificationManager.IMPORTANCE_HIGH).apply {
             setSound(
@@ -100,7 +89,7 @@ object CookTimers {
             PendingIntent.getActivity(context, id, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         }
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(AndroidR.drawable.ic_notification_timer)
+            .setSmallIcon(R.drawable.ic_notification_timer.resourceId)
             .setContentTitle(L10n.str(R.string.cook_timer_done_x, name.ifBlank { L10n.str(R.string.cook_timer) }))
             .setContentText(L10n.str(R.string.cook_timer_done_body))
             .setCategory(NotificationCompat.CATEGORY_ALARM)
@@ -119,7 +108,7 @@ object CookTimers {
 /** Receives the alarm of a finished timer (see CookTimers). */
 class CookTimerReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val id = intent.getIntExtra(CookTimers.EXTRA_ID, 0)
-        CookTimers.notifyFinished(context, id, intent.getStringExtra(CookTimers.EXTRA_NAME).orEmpty())
+        val id = intent.getIntExtra(TimerAlarms.EXTRA_ID, 0)
+        TimerAlarms.notifyFinished(context, id, intent.getStringExtra(TimerAlarms.EXTRA_NAME).orEmpty())
     }
 }

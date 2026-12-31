@@ -87,7 +87,7 @@ import org.calamares.miga.MigaApp
 import org.calamares.miga.data.repository.RecipeRepository
 import org.calamares.miga.ui.books.RecipeBooksScreen
 import org.calamares.miga.ui.components.FileExportHost
-import org.calamares.miga.data.share.BookFileIntents
+import org.calamares.miga.data.share.BookFiles
 import kotlinx.coroutines.flow.filterNotNull
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.Lifecycle
@@ -293,7 +293,7 @@ fun MigaNavHost(initialRoute: String? = null) {
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            BookFileIntents.event.filterNotNull().collect {
+            BookFiles.event.filterNotNull().collect {
                 navController.navigate(Destinations.BOOKS_ROUTE) {
                     popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                     launchSingleTop = true
