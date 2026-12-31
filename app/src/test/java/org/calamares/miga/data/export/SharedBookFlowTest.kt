@@ -194,7 +194,7 @@ class SharedBookFlowTest {
         repo.moveRecipeToBook(recipeId, mine)
         assertEquals(pack, repo.observeRecipe(recipeId).first()!!.recipeBookId)
 
-        val copyId = repo.copyRecipeToBook(context, repo.observeRecipe(recipeId).first()!!, mine)
+        val copyId = repo.copyRecipeToBook(repo.observeRecipe(recipeId).first()!!, mine)
         assertEquals(mine, repo.observeRecipe(copyId).first()!!.recipeBookId)
         assertEquals(pack, repo.observeRecipe(recipeId).first()!!.recipeBookId)
     }

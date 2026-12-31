@@ -1,5 +1,6 @@
 package org.calamares.miga.data.search
 
+import org.calamares.miga.data.io.textOfCodePoint
 import org.calamares.miga.data.io.send
 import org.calamares.miga.data.io.resolveAgainst
 import org.calamares.miga.data.io.decodeText
@@ -124,15 +125,6 @@ object RecipeUrlFetcher {
             else -> NAMED_ENTITIES[entity]
         }
         codePoint?.let(::textOfCodePoint) ?: match.value
-    }
-
-    /** The character of a Unicode number, in two parts from U+10000 on; null when there is none. */
-    private fun textOfCodePoint(codePoint: Int): String? = when (codePoint) {
-        in 0..0xFFFF -> codePoint.toChar().toString()
-        in 0x10000..0x10FFFF -> charArrayOf(
-            (0xD800 + ((codePoint - 0x10000) shr 10)).toChar(), (0xDC00 + ((codePoint - 0x10000) and 0x3FF)).toChar()
-        ).concatToString()
-        else -> null
     }
 
     /** Tags that start or end a line of the page. */

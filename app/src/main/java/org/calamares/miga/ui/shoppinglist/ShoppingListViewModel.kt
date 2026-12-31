@@ -149,9 +149,9 @@ class ShoppingListViewModel(
     }
 
     /** Syncs the connection that shares the lists, if any. The screen repeats it while visible. */
-    suspend fun syncSharedListsOnce(context: Context) {
+    suspend fun syncSharedListsOnce() {
         val connectionId = repository.shopping.getShoppingSyncConnectionId() ?: return
-        syncEngine.syncConnection(context, connectionId)
+        syncEngine.syncConnection(connectionId)
     }
 
     /**

@@ -2,7 +2,6 @@ package org.calamares.miga.ui.books
 
 import org.calamares.miga.L10n
 import org.calamares.miga.R
-import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -183,7 +182,7 @@ class RecipeBookEditorViewModel(
         }
     }
 
-    fun syncNow(context: Context) {
+    fun syncNow() {
         val connectionId = syncConnectionId ?: return
         viewModelScope.launch {
             isSyncingNow = true
@@ -191,7 +190,7 @@ class RecipeBookEditorViewModel(
             repository.sync.resetSyncCursor(connectionId) // manual repair: download everything again to recover lost photos
             // A locked book only downloads: the server refuses its changes.
             if (!isReadOnly) repository.sync.enqueueFullBookResync(bookId, connectionId)
-            when (val outcome = syncEngine.syncConnection(context, connectionId)) {
+            when (val outcome = syncEngine.syncConnection(connectionId)) {
                 is SyncOutcome.Error -> syncNowError = outcome.reason
                 is SyncOutcome.Success -> repository.books.observeRecipeBook(bookId).first()?.let { book ->
                     load(book)

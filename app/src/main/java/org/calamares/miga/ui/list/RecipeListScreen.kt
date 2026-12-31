@@ -640,7 +640,7 @@ fun RecipeListScreen(
             onSource = { viewModel.bulkSetSource(it, showMessage) },
             onFavorite = { viewModel.bulkSetFavorite(it, showMessage) },
             onMove = { viewModel.bulkMoveTo(it, showMessage) },
-            onCopy = { viewModel.bulkCopyTo(context, it, showMessage) },
+            onCopy = { viewModel.bulkCopyTo(it, showMessage) },
             onShopping = { viewModel.bulkAddToShoppingList(showMessage) },
             onRecalculateAi = { viewModel.bulkRecalculateAi(showMessage) },
             readOnly = uiState.isLockedBook,

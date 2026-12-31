@@ -36,6 +36,8 @@ kotlin {
     if (providers.gradleProperty("miga.ios").orNull == "true") {
         iosArm64()
         iosSimulatorArm64()
+        // Apple's own SQLite comes without the extensions Room asks for.
+        sourceSets.iosTest.dependencies { implementation(libs.sqlite.bundled) }
     }
 
     sourceSets {

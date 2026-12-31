@@ -177,9 +177,9 @@ fun RecipeBooksScreen(
     }
     val context = LocalContext.current
     val copyToClipboard = rememberCopyToClipboard()
-    val availableServerBooks by remember(viewModel) { viewModel.availableServerBooks(context) }.collectAsStateWithLifecycle(emptyList())
+    val availableServerBooks by remember(viewModel) { viewModel.availableServerBooks() }.collectAsStateWithLifecycle(emptyList())
     val busyServerBooks by viewModel.busyServerBooks.collectAsStateWithLifecycle()
-    val personPrompt by remember(viewModel) { viewModel.personPrompt(context) }.collectAsStateWithLifecycle(null)
+    val personPrompt by remember(viewModel) { viewModel.personPrompt() }.collectAsStateWithLifecycle(null)
     var availableExpanded by rememberSaveable { mutableStateOf(false) }
     var addingServerBook by remember { mutableStateOf<AvailableServerBook?>(null) }
     // The connection a "Manage" link opens: the only one, or the subgroup's.
@@ -190,7 +190,7 @@ fun RecipeBooksScreen(
     }
 
     LaunchedEffect(Unit) {
-        viewModel.syncAllOnOpen(context)
+        viewModel.syncAllOnOpen()
         viewModel.checkForUpdate(context)
         viewModel.checkTesterThanks(context)
         viewModel.checkPackUpdates()
@@ -284,7 +284,7 @@ fun RecipeBooksScreen(
                                         DropdownMenuItem(
                                             text = { Text(L10n.str(R.string.download_to_phone)) },
                                             leadingIcon = { Icon(Icons.Filled.CloudDownload, contentDescription = null) },
-                                            onClick = { showSelectionMenu = false; viewModel.downloadServerBook(context, serverBook.id) }
+                                            onClick = { showSelectionMenu = false; viewModel.downloadServerBook(serverBook.id) }
                                         )
                                     } else {
                                         val bytes by produceState<Long?>(null, serverBook.id) { value = viewModel.localBytes(serverBook.id) }
@@ -296,7 +296,7 @@ fun RecipeBooksScreen(
                                                 )
                                             },
                                             leadingIcon = { Icon(Icons.Filled.Cloud, contentDescription = null) },
-                                            onClick = { showSelectionMenu = false; viewModel.keepServerBookOnline(context, serverBook.id) }
+                                            onClick = { showSelectionMenu = false; viewModel.keepServerBookOnline(serverBook.id) }
                                         )
                                     }
                                     DropdownMenuItem(
@@ -377,7 +377,7 @@ fun RecipeBooksScreen(
                     text = { Text(L10n.str(R.string.add_pack)) }
                 )
                 filter == BookFilter.SERVER -> ExtendedFloatingActionButton(
-                    onClick = { viewModel.syncNow(context) },
+                    onClick = { viewModel.syncNow() },
                     icon = {
                         if (syncing) CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
                         else Icon(Icons.Filled.Sync, null)
@@ -541,7 +541,7 @@ fun RecipeBooksScreen(
     addingServerBook?.let { book ->
         AddServerBookDialog(
             book,
-            onAdd = { online -> addingServerBook = null; viewModel.addServerBook(context, book, online) },
+            onAdd = { online -> addingServerBook = null; viewModel.addServerBook(book, online) },
             onDismiss = { addingServerBook = null }
         )
     }
@@ -550,8 +550,8 @@ fun RecipeBooksScreen(
     personPrompt?.takeIf { changelogAnnouncement == null && incomingBook == null && incomingRecipe == null }?.let { connection ->
         PersonNameDialog(
             serverLabel = connection.label,
-            onSave = { name -> viewModel.savePersonName(context, connection, name) },
-            onSkip = { viewModel.skipPersonName(context, connection) }
+            onSave = { name -> viewModel.savePersonName(connection, name) },
+            onSkip = { viewModel.skipPersonName(connection) }
         )
     }
 

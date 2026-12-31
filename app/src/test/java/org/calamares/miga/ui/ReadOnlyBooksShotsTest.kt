@@ -133,8 +133,8 @@ class ReadOnlyBooksShotsTest {
             )
         )
         val onlineId = app.repository.online.addOnlineBook(connectionId, catalog[1])
-        OnlineBookPrefs.storeCatalog(app, connectionId, catalog)
-        OnlineBookPrefs.addKnown(app, connectionId, catalog.map { it.uid })
+        OnlineBookPrefs.storeCatalog(connectionId, catalog)
+        OnlineBookPrefs.addKnown(connectionId, catalog.map { it.uid })
         Triple(connectionId, bookId, onlineId)
     }
 
@@ -183,8 +183,8 @@ class ReadOnlyBooksShotsTest {
     fun libraryAndName() {
         assumeTrue(out != null)
         val (connectionId, _, _) = setUp()
-        ServerIdentityPrefs.store(app, connectionId, SyncMeDto("t1", "Móvil", null, "1.12.0"))
-        ServerIdentityPrefs.markAsked(app, connectionId)
+        ServerIdentityPrefs.store(connectionId, SyncMeDto("t1", "Móvil", null, "1.12.0"))
+        ServerIdentityPrefs.markAsked(connectionId)
         val viewModel = RecipeBooksViewModel(app.repository, app.settingsRepository)
         compose.setContent {
             MigaTheme(darkTheme = false) {

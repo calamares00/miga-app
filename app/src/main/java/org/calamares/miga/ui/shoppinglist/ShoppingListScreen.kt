@@ -258,7 +258,7 @@ fun ShoppingListScreen(viewModel: ShoppingListViewModel) {
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
-                viewModel.syncSharedListsOnce(context)
+                viewModel.syncSharedListsOnce()
                 delay(SHARED_SYNC_INTERVAL_MILLIS)
             }
         }

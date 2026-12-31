@@ -1,5 +1,6 @@
 package org.calamares.miga
 
+import org.calamares.miga.data.local.AppContext
 import org.calamares.miga.android.BuildConfig
 import org.calamares.miga.widget.ShoppingWidgets
 import android.content.Context
@@ -53,6 +54,7 @@ open class MigaApp : Application() {
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
         AppLocale.init(base)
+        AppContext.app = this
         AppInfo.version = BuildConfig.VERSION_NAME
     }
 
@@ -113,6 +115,6 @@ open class MigaApp : Application() {
      * on-start or periodic sync.
      */
     private fun triggerBackgroundSync(connectionId: Long) {
-        applicationScope.launch { syncEngine.syncConnection(this@MigaApp, connectionId) }
+        applicationScope.launch { syncEngine.syncConnection(connectionId) }
     }
 }

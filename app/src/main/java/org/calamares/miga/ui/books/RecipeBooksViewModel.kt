@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.books
 
+import org.calamares.miga.data.local.AppFiles
 import org.calamares.miga.android.BuildConfig
 import org.calamares.miga.data.remote.AppUpdateClient
 import org.calamares.miga.data.remote.AppInstallSource
@@ -12,7 +13,6 @@ import org.calamares.miga.data.export.ShareAction
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.combine
 import android.content.Context
-import org.calamares.miga.data.local.PhotoStorage
 import org.calamares.miga.data.model.RecipePhoto
 import org.calamares.miga.data.export.SharedRecipeImportResult
 import org.calamares.miga.data.export.RecipeExportDto
@@ -108,12 +108,11 @@ class RecipeBooksViewModel(
      * Books of the servers this phone does not have, as the last sync saw them ("Available on the
      * server", see OnlineBookPrefs.catalog), each with its connection.
      */
-    fun availableServerBooks(context: Context): Flow<List<AvailableServerBook>> {
-        val appContext = context.applicationContext
+    fun availableServerBooks(): Flow<List<AvailableServerBook>> {
         return combine(repository.books.observeRecipeBooks(), repository.sync.observeSyncConnections()) { _, connections ->
             connections.flatMap { connection ->
                 val here = repository.sync.syncedBooks(connection.id).keys
-                OnlineBookPrefs.catalog(appContext, connection.id).filter { it.uid !in here }
+                OnlineBookPrefs.catalog(connection.id).filter { it.uid !in here }
                     .sortedBy { it.name.lowercase() }
                     .map { AvailableServerBook(connection.id, connection.label, it) }
             }
@@ -142,33 +141,30 @@ class RecipeBooksViewModel(
     }
 
     /** "Add" a server book this phone does not have: downloaded ([online] false) or online. */
-    fun addServerBook(context: Context, book: AvailableServerBook, online: Boolean) {
-        val appContext = context.applicationContext
+    fun addServerBook(book: AvailableServerBook, online: Boolean) {
         runBookAction(book.dto.uid, L10n.str(R.string.server_book_added_x, book.dto.name)) {
-            if (online) bookActions.keepOnline(appContext, book.connectionId, book.dto.uid)
-            else bookActions.download(appContext, book.connectionId, book.dto.uid)
+            if (online) bookActions.keepOnline(book.connectionId, book.dto.uid)
+            else bookActions.download(book.connectionId, book.dto.uid)
         }
     }
 
     /** "Download to the phone" an online book of the library. */
-    fun downloadServerBook(context: Context, bookId: Long) {
-        val appContext = context.applicationContext
+    fun downloadServerBook(bookId: Long) {
         viewModelScope.launch {
             val book = repository.books.getRecipeBookOnce(bookId) ?: return@launch
             val connectionId = book.syncConnectionId ?: return@launch
             clearSelection()
-            runBookAction(book.uid, L10n.str(R.string.server_book_downloaded_x, book.name)) { bookActions.download(appContext, connectionId, book.uid) }
+            runBookAction(book.uid, L10n.str(R.string.server_book_downloaded_x, book.name)) { bookActions.download(connectionId, book.uid) }
         }
     }
 
     /** "Keep online" a downloaded server book: its recipes and photos leave the phone. */
-    fun keepServerBookOnline(context: Context, bookId: Long) {
-        val appContext = context.applicationContext
+    fun keepServerBookOnline(bookId: Long) {
         viewModelScope.launch {
             val book = repository.books.getRecipeBookOnce(bookId) ?: return@launch
             val connectionId = book.syncConnectionId ?: return@launch
             clearSelection()
-            runBookAction(book.uid, L10n.str(R.string.server_book_online_x, book.name)) { bookActions.keepOnline(appContext, connectionId, book.uid) }
+            runBookAction(book.uid, L10n.str(R.string.server_book_online_x, book.name)) { bookActions.keepOnline(connectionId, book.uid) }
         }
     }
 
@@ -182,30 +178,28 @@ class RecipeBooksViewModel(
      * The connection to ask "What's your name?" for, once (see ServerIdentityPrefs): its server
      * knows people (miga-server 1.12.0) and nobody asked here yet. Checked after every sync.
      */
-    fun personPrompt(context: Context): Flow<SyncConnection?> {
-        val appContext = context.applicationContext
+    fun personPrompt(): Flow<SyncConnection?> {
         return combine(repository.sync.observeSyncConnections(), answeredPerson) { connections, answered ->
-            connections.firstOrNull { it.id !in answered && ServerIdentityPrefs.shouldAsk(appContext, it.id) }
+            connections.firstOrNull { it.id !in answered && ServerIdentityPrefs.shouldAsk(it.id) }
         }
     }
 
     /** "Not now": the name is not asked again for [connection] (it can be set from the server settings). */
-    fun skipPersonName(context: Context, connection: SyncConnection) {
-        ServerIdentityPrefs.markAsked(context, connection.id)
+    fun skipPersonName(connection: SyncConnection) {
+        ServerIdentityPrefs.markAsked(connection.id)
         answeredPerson.update { it + connection.id }
     }
 
-    fun savePersonName(context: Context, connection: SyncConnection, name: String) {
-        val appContext = context.applicationContext
+    fun savePersonName(connection: SyncConnection, name: String) {
         answeredPerson.update { it + connection.id }
         viewModelScope.launch {
             when (val result = SyncClient.setPersonName(connection, name)) {
                 is SyncMeResult.Success -> {
-                    ServerIdentityPrefs.store(appContext, connection.id, result.me)
-                    ServerIdentityPrefs.markAsked(appContext, connection.id)
+                    ServerIdentityPrefs.store(connection.id, result.me)
+                    ServerIdentityPrefs.markAsked(connection.id)
                     _syncMessage.value = L10n.str(R.string.server_name_saved_x, result.me.person?.name ?: name.trim())
                 }
-                SyncMeResult.Unsupported -> ServerIdentityPrefs.markAsked(appContext, connection.id)
+                SyncMeResult.Unsupported -> ServerIdentityPrefs.markAsked(connection.id)
                 // Asked again after the next sync.
                 is SyncMeResult.Error -> {
                     answeredPerson.update { it - connection.id }
@@ -281,14 +275,13 @@ class RecipeBooksViewModel(
     val syncMessage: StateFlow<String?> = _syncMessage
 
     /** Syncs every connection now, on request (the button of the server filter). */
-    fun syncNow(context: Context) {
+    fun syncNow() {
         if (_syncing.value) return
         _syncing.value = true
-        val appContext = context.applicationContext
         viewModelScope.launch {
             try {
                 val errors = repository.sync.observeSyncConnections().first().mapNotNull { connection ->
-                    (syncEngine.syncConnection(appContext, connection.id) as? SyncOutcome.Error)?.reason
+                    (syncEngine.syncConnection(connection.id) as? SyncOutcome.Error)?.reason
                 }
                 _syncMessage.value = if (errors.isEmpty()) L10n.str(R.string.sync_finished) else L10n.str(R.string.sync_failed_x, errors.first())
             } finally {
@@ -444,7 +437,7 @@ class RecipeBooksViewModel(
 
     /** Not imported: the photos already copied for it are deleted. */
     fun dismissIncomingRecipe() {
-        _incomingRecipe.value?.photos?.forEach { PhotoStorage.deleteFile(it.uri) }
+        _incomingRecipe.value?.photos?.forEach { AppFiles.delete(it.uri) }
         _incomingRecipe.value = null
     }
 
@@ -616,12 +609,12 @@ class RecipeBooksViewModel(
      * same namespace arrive without a manual sync. Runs once per ViewModel instance (which lives as
      * long as the books tab) to avoid syncing on every recomposition or tab switch.
      */
-    fun syncAllOnOpen(context: Context) {
+    fun syncAllOnOpen() {
         if (autoSyncStarted) return
         autoSyncStarted = true
         viewModelScope.launch {
             repository.sync.observeSyncConnections().first().forEach { connection ->
-                syncEngine.syncConnection(context, connection.id)
+                syncEngine.syncConnection(connection.id)
             }
         }
     }

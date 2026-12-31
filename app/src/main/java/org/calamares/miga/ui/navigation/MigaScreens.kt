@@ -375,7 +375,7 @@ internal fun NavGraphBuilder.screens(
                 viewModel(
                     key = "online_detail_$uid",
                     factory = viewModelFactory {
-                        initializer { RecipeDetailViewModel(repository, id, settingsRepository, OnlineRecipeSource(repository, bookId, uid, context)) }
+                        initializer { RecipeDetailViewModel(repository, id, settingsRepository, OnlineRecipeSource(repository, bookId, uid)) }
                     }
                 )
             },
@@ -588,7 +588,7 @@ internal fun NavGraphBuilder.screens(
         val connectionId = backStackEntry.arguments?.getLong(Destinations.ARG_CONNECTION_ID) ?: return@screen
         val viewModel: ServerBooksViewModel = viewModel(
             key = "server_books_$connectionId",
-            factory = viewModelFactory { initializer { ServerBooksViewModel(repository, connectionId, firstTime = false, context) } }
+            factory = viewModelFactory { initializer { ServerBooksViewModel(repository, connectionId, firstTime = false) } }
         )
         ServerBooksScreen(viewModel = viewModel, onBack = { navController.popBackStack() })
     }

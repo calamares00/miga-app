@@ -30,7 +30,6 @@ import org.calamares.miga.data.model.RecipeDraft
 import org.calamares.miga.data.model.RecipePhoto
 import org.calamares.miga.data.model.toDraft
 import org.calamares.miga.data.repository.copyRecipeToBook
-import org.calamares.miga.data.local.PhotoStorage
 import org.calamares.miga.data.ai.AiKeepAlive
 import org.calamares.miga.data.ai.aiCandidates
 import org.calamares.miga.data.ai.runAi
@@ -279,10 +278,10 @@ class RecipeListViewModel(
      * Copies the recipes to another book as new recipes with their own photo copies, so deleting
      * one never leaves the other without a photo.
      */
-    fun bulkCopyTo(context: Context, targetBookId: Long, onMessage: (String) -> Unit) {
+    fun bulkCopyTo(targetBookId: Long, onMessage: (String) -> Unit) {
         viewModelScope.launch {
             val recipes = takeSelectedRecipes()
-            recipes.forEach { repository.copyRecipeToBook(context, it, targetBookId) }
+            recipes.forEach { repository.copyRecipeToBook(it, targetBookId) }
             onMessage(L10n.plural(R.plurals.bulk_copied_n, recipes.size))
         }
     }

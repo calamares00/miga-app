@@ -95,7 +95,7 @@ class OnlineBooksSyncTest {
         val bookId = syncedBook(connectionId, "Postres", listOf("Flan", "Natillas"))
         // Linking starts a sync in the background; waiting for it (one sync at a time) keeps its
         // catalogue, where this book is missing, from removing the book once it is online.
-        SyncEngine(repository).syncConnection(app, connectionId)
+        SyncEngine(repository).syncConnection(connectionId)
         val flan = repository.getRecipesForBookOnce(bookId).single { it.name == "Flan" }
         repository.toggleFavorite(flan.id, true)
         repository.setRating(flan.id, 4)
@@ -135,7 +135,7 @@ class OnlineBooksSyncTest {
         )
         books = listOf(book("grande", recipes = 2851))
 
-        SyncEngine(repository).syncConnection(app, connectionId)
+        SyncEngine(repository).syncConnection(connectionId)
 
         val summary = repository.books.observeRecipeBooks().first().single { it.name == "Grande" }
         assertTrue(summary.isOnline)
@@ -145,7 +145,7 @@ class OnlineBooksSyncTest {
 
         // The book left the server: it leaves the library.
         books = emptyList()
-        SyncEngine(repository).syncConnection(app, connectionId)
+        SyncEngine(repository).syncConnection(connectionId)
         assertTrue(repository.books.observeRecipeBooks().first().none { it.name == "Grande" })
     }
 
@@ -153,14 +153,14 @@ class OnlineBooksSyncTest {
     fun `a new book meant to stay on the server is added once as online`() = runBlocking {
         val connectionId = connection()
         books = listOf(book("grande", onlineByDefault = true, recipes = 10), book("normal"))
-        SyncEngine(repository).syncConnection(app, connectionId)
+        SyncEngine(repository).syncConnection(connectionId)
 
         val online = repository.online.onlineBooks(connectionId)
         assertEquals(setOf("grande"), online.keys)
 
         // Removed by the user: not added again.
         repository.books.deleteRecipeBook(online.getValue("grande").id)
-        SyncEngine(repository).syncConnection(app, connectionId)
+        SyncEngine(repository).syncConnection(connectionId)
         assertTrue(repository.online.onlineBooks(connectionId).isEmpty())
     }
 
@@ -170,12 +170,12 @@ class OnlineBooksSyncTest {
         val bookId = syncedBook(connectionId, "Grande", listOf("Cocido"))
         val uid = repository.books.getRecipeBookOnce(bookId)!!.uid
         books = listOf(book(uid, followed = true, onlineByDefault = true, autoFollowed = true), book("otro", followed = true, onlineByDefault = true))
-        SyncEngine(repository).syncConnection(app, connectionId)
-        assertEquals(setOf(uid), OnlineBookPrefs.offers(app, connectionId))
+        SyncEngine(repository).syncConnection(connectionId)
+        assertEquals(setOf(uid), OnlineBookPrefs.offers(connectionId))
 
-        OnlineBookPrefs.markOffered(app, connectionId, setOf(uid))
-        SyncEngine(repository).syncConnection(app, connectionId)
-        assertTrue(OnlineBookPrefs.offers(app, connectionId).isEmpty())
+        OnlineBookPrefs.markOffered(connectionId, setOf(uid))
+        SyncEngine(repository).syncConnection(connectionId)
+        assertTrue(OnlineBookPrefs.offers(connectionId).isEmpty())
     }
 
     @Test
@@ -184,7 +184,7 @@ class OnlineBooksSyncTest {
         books = listOf(book("grande"))
         repository.online.addOnlineBook(connectionId, books.single())
         val connection = repository.sync.getSyncConnectionOnce(connectionId)!!
-        val recipes = OnlineRecipes(repository, app)
+        val recipes = OnlineRecipes(repository)
 
         val fresh = recipes.open(connection, "r1") as OnlineOpenResult.Fresh
         val photo = fresh.recipe.photos.single()

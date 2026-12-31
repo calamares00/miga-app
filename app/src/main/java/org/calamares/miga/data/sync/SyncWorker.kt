@@ -29,7 +29,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val repository = app.repository
         val syncEngine = SyncEngine(repository)
         repository.sync.observeSyncConnections().first().forEach { connection ->
-            syncEngine.syncConnection(applicationContext, connection.id)
+            syncEngine.syncConnection(connection.id)
         }
         return Result.success()
     }

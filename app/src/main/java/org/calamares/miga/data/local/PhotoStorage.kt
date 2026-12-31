@@ -1,7 +1,6 @@
 package org.calamares.miga.data.local
 
 import androidx.core.graphics.scale
-import androidx.core.net.toUri
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -17,7 +16,6 @@ import java.io.FileOutputStream
 import java.io.InputStream
 import java.util.UUID
 import kotlin.math.roundToInt
-import org.calamares.miga.bestEffort
 import org.calamares.miga.data.io.TooLargeException
 
 /**
@@ -43,7 +41,10 @@ private const val OPTIMIZED_JPEG_QUALITY = 85
 private const val MAX_VISION_DIMENSION = 1280
 private const val VISION_JPEG_QUALITY = 80
 
-/** Stores and reads the photos kept by the app in internal storage (`files/photos`). */
+/**
+ * Stores the photos kept by the app in internal storage (`files/photos`) and prepares them; plain
+ * reading, writing and deleting is in [AppFiles].
+ */
 object PhotoStorage {
 
     fun copyToInternalStorage(context: Context, source: Uri): String? {
@@ -59,19 +60,7 @@ object PhotoStorage {
         }
     }
 
-    /** Same as [copyToInternalStorage] for bytes already in memory. */
-    fun copyBytesToInternalStorage(context: Context, bytes: ByteArray): String? {
-        return try {
-            val dir = File(context.filesDir, "photos").apply { mkdirs() }
-            val destination = File(dir, "${UUID.randomUUID()}.jpg")
-            destination.writeBytes(bytes)
-            "file://${destination.absolutePath}"
-        } catch (e: Exception) {
-            null
-        }
-    }
-
-    /** Same as [copyBytesToInternalStorage] but streaming from [input], for large ZIP entries. */
+    /** Same as [copyToInternalStorage] but streaming from [input], for large ZIP entries. */
     fun copyStreamToInternalStorage(context: Context, input: InputStream): String? {
         val dir = File(context.filesDir, "photos").apply { mkdirs() }
         val destination = File(dir, "${UUID.randomUUID()}.jpg")
@@ -241,18 +230,4 @@ object PhotoStorage {
     } catch (e: Exception) {
         null
     }
-
-    /**
-     * Deletes the file behind a "file://..." uri stored by the app. Does nothing if it no longer
-     * exists.
-     */
-    fun deleteFile(uri: String) {
-        bestEffort { File(uri.toUri().path ?: return@bestEffort).delete() }
-    }
-
-    /**
-     * Raw bytes of a photo stored by the app ("file://..."), used to upload it to the sync server.
-     */
-    fun readBytes(uri: String): ByteArray? =
-        runCatching { File(uri.toUri().path ?: return null).readBytes() }.getOrNull()
 }

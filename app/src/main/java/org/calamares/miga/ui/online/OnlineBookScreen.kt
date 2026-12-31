@@ -129,11 +129,11 @@ fun OnlineBookScreen(
     var showMenu by remember { mutableStateOf(false) }
     var confirmRemove by remember { mutableStateOf(false) }
     // Explained once: what "Online" means next to "On the phone".
-    var explained by remember { mutableStateOf(OnlineBookPrefs.explained(context)) }
+    var explained by remember { mutableStateOf(OnlineBookPrefs.explained()) }
     val book = state.book
     // What downloading it takes, as the last sync saw the server's books.
     val downloadBytes = remember(book) {
-        book?.syncConnectionId?.let { id -> OnlineBookPrefs.catalog(context, id).firstOrNull { it.uid == book.uid }?.bytes }
+        book?.syncConnectionId?.let { id -> OnlineBookPrefs.catalog(id).firstOrNull { it.uid == book.uid }?.bytes }
     }
 
     // Near the end of the list, the next page is asked for.
@@ -191,7 +191,7 @@ fun OnlineBookScreen(
                                 enabled = !busy && book != null,
                                 onClick = {
                                     showMenu = false
-                                    viewModel.download(context) { message, done ->
+                                    viewModel.download() { message, done ->
                                         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                                         if (done) onBack()
                                     }
@@ -222,12 +222,12 @@ fun OnlineBookScreen(
                 OnlineExplanationCard(
                     readOnly = book?.readOnly == true,
                     onDownload = {
-                        viewModel.download(context) { message, done ->
+                        viewModel.download() { message, done ->
                             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                             if (done) onBack()
                         }
                     }.takeIf { !busy },
-                    onDismiss = { OnlineBookPrefs.markExplained(context); explained = true }
+                    onDismiss = { OnlineBookPrefs.markExplained(); explained = true }
                 )
             }
             OutlinedTextField(
