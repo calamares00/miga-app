@@ -182,7 +182,7 @@ fun RecipeListScreen(
 
     val importRecipeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            viewModel.importRecipeFile(context, uri) { message ->
+            viewModel.importRecipeFile(uri.toString()) { message ->
                 scope.launch { snackbarHostState.showSnackbar(message) }
             }
         }
@@ -476,7 +476,7 @@ fun RecipeListScreen(
             title = title,
             actions = actions,
             onAction = { action ->
-                if (selectionOnly) viewModel.shareSelectedAs(context, action, accent) else viewModel.shareBookAs(context, action)
+                if (selectionOnly) viewModel.shareSelectedAs(action, accent) else viewModel.shareBookAs(context, action)
             },
             onDismiss = { shareSelectionOnly = null }
         )
@@ -489,7 +489,7 @@ fun RecipeListScreen(
             books = listOf(viewModel.bookId to uiState.bookName) + targetBooks.map { it.id to it.name },
             initialTarget = viewModel.bookId,
             onConfirm = { target ->
-                viewModel.confirmCollectionImport(context, target) { message -> scope.launch { snackbarHostState.showSnackbar(message) } }
+                viewModel.confirmCollectionImport(target) { message -> scope.launch { snackbarHostState.showSnackbar(message) } }
             },
             onDismiss = { viewModel.dismissCollectionImport() }
         )

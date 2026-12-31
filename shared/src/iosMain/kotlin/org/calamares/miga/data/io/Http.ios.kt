@@ -1,5 +1,8 @@
 package org.calamares.miga.data.io
 
+import okio.BufferedSink
+import okio.buffer
+import org.calamares.miga.data.local.AppFiles
 import kotlinx.cinterop.reinterpret
 import platform.Foundation.NSString
 import platform.Foundation.CFBridgingRetain
@@ -57,7 +60,8 @@ actual suspend fun send(request: HttpRequest): HttpResponse {
         val session = NSURLSession.sessionWithConfiguration(
             NSURLSessionConfiguration.ephemeralSessionConfiguration, Receiver(request, continuation), null
         )
-        val task = session.dataTaskWithRequest(call)
+        val file = request.bodyFile?.let(AppFiles::path)
+        val task = if (file != null) session.uploadTaskWithRequest(call, fromFile = NSURL.fileURLWithPath(file)) else session.dataTaskWithRequest(call)
         continuation.invokeOnCancellation { task.cancel() }
         task.resume()
         session.finishTasksAndInvalidate()
@@ -72,6 +76,11 @@ private class Receiver(
     private val received = NSMutableData()
     private var tooLarge = false
 
+    /** Where the answer goes when it is not kept in memory, and what is already there. */
+    private var file: BufferedSink? = null
+    private var written = 0L
+    private var failed = false
+
     /** The answer was cut on purpose: the error of stopping it is not one. */
     private var complete = false
 
@@ -82,15 +91,20 @@ private class Receiver(
         completionHandler: (NSURLSessionResponseDisposition) -> Unit
     ) {
         tooLarge = !request.cutAtMaxBytes && didReceiveResponse.expectedContentLength > request.maxBytes
+        val code = (didReceiveResponse as? NSHTTPURLResponse)?.statusCode?.toInt()
+        if (code in 200..299) file = request.saveTo?.let(AppFiles::sink)?.buffer()
         completionHandler(if (tooLarge) NSURLSessionResponseCancel else NSURLSessionResponseAllow)
     }
 
     @OptIn(ExperimentalForeignApi::class)
     override fun URLSession(session: NSURLSession, dataTask: NSURLSessionDataTask, didReceiveData: NSData) {
-        val room = request.maxBytes - received.length.toLong()
+        val room = request.maxBytes - written - received.length.toLong()
         when {
             tooLarge || complete -> return
-            didReceiveData.length.toLong() <= room -> received.appendData(didReceiveData)
+            didReceiveData.length.toLong() <= room -> file?.let {
+                written += didReceiveData.length.toLong()
+                runCatching { it.write(didReceiveData.toByteArray()) }.onFailure { failed = true }
+            } ?: received.appendData(didReceiveData)
             request.cutAtMaxBytes -> {
                 received.appendData(didReceiveData.subdataWithRange(NSMakeRange(0u, room.convert())))
                 complete = true
@@ -115,11 +129,22 @@ private class Receiver(
         completionHandler(newRequest.takeIf { same && request.followRedirects })
     }
 
+    override fun URLSession(
+        session: NSURLSession,
+        task: NSURLSessionTask,
+        didSendBodyData: Long,
+        totalBytesSent: Long,
+        totalBytesExpectedToSend: Long
+    ) = request.onSent(totalBytesSent)
+
     override fun URLSession(session: NSURLSession, task: NSURLSessionTask, didCompleteWithError: NSError?) {
+        runCatching { file?.close() }.onFailure { failed = true }
         if (!continuation.isActive) return
         val answer = task.response as? NSHTTPURLResponse
         when {
             tooLarge -> continuation.resumeWithException(TooLargeException(request.maxBytes))
+            failed || (request.saveTo != null && file == null && answer?.statusCode?.toInt() in 200..299) ->
+                continuation.resumeWithException(IOException("The file could not be written"))
             didCompleteWithError != null && !complete -> continuation.resumeWithException(IOException(didCompleteWithError.localizedDescription))
             answer == null -> continuation.resumeWithException(IOException("No answer"))
             else -> continuation.resume(

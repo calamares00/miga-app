@@ -22,6 +22,7 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
+import org.calamares.miga.data.local.AppFiles
 import platform.posix.AF_INET
 import platform.posix.SOCK_STREAM
 import platform.posix.accept
@@ -124,6 +125,25 @@ class HttpTest {
             assertEquals(302, response.code)
             assertEquals("/other", response.location)
         }
+    }
+
+    @Test
+    fun `files are sent and received without loading them`() {
+        val file = AppFiles.cached("exports", "sent.txt")
+        AppFiles.write(file, "hola".encodeToByteArray())
+        var sent = 0L
+        val received = exchange("HTTP/1.1 201 Created\r\nContent-Length: 6\r\nConnection: close\r\n\r\nadiós") { url ->
+            val request = HttpRequest(url, "POST", bodyFile = file, onSent = { sent = it }, saveTo = "$file.back", connectTimeoutMillis = 5000, maxBytes = 10)
+            assertEquals(201, send(request).code)
+        }
+        assertTrue(received.endsWith("\r\n\r\nhola"), received)
+        assertEquals(4, sent)
+        assertEquals("adiós", AppFiles.read("$file.back")?.decodeToString())
+        exchange("HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n" + "x".repeat(20)) { url ->
+            assertFailsWith<TooLargeException> { send(HttpRequest(url, saveTo = "$file.back", connectTimeoutMillis = 5000, maxBytes = 10)) }
+        }
+        AppFiles.delete(file)
+        AppFiles.delete("$file.back")
     }
 
     @Test

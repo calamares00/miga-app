@@ -11,3 +11,6 @@ expect fun timeAgo(millis: Long): String
 
 /** "19 Mar", with the year when it is not this one. */
 expect fun shortDate(millis: Long): String
+
+/** "19 March 2018". */
+expect fun longDate(millis: Long): String

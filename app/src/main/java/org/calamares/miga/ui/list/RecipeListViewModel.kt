@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.list
 
+import org.calamares.miga.ui.common.showNotice
 import org.calamares.miga.data.ai.recipeIngredientsText
 import org.calamares.miga.data.ai.recipeStepsText
 import org.calamares.miga.data.health.withHealthDefaults
@@ -8,12 +9,10 @@ import org.calamares.miga.data.allergens.Allergen
 import org.calamares.miga.L10n
 import org.calamares.miga.R
 import android.content.Context
-import android.widget.Toast
 import org.calamares.miga.data.export.ExportFormat
 import org.calamares.miga.data.export.FileExports
 import org.calamares.miga.data.export.ShareAction
 import org.calamares.miga.data.export.LibraryImportResult
-import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import org.calamares.miga.data.export.RecipeExporter
@@ -27,7 +26,6 @@ import org.calamares.miga.data.model.Recipe
 import org.calamares.miga.data.model.Difficulty
 import org.calamares.miga.data.model.RecipeBookSummary
 import org.calamares.miga.data.model.RecipeDraft
-import org.calamares.miga.data.model.RecipePhoto
 import org.calamares.miga.data.model.toDraft
 import org.calamares.miga.data.repository.copyRecipeToBook
 import org.calamares.miga.data.ai.AiKeepAlive
@@ -50,8 +48,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -170,20 +166,20 @@ class RecipeListViewModel(
      * A "Share" option for the selection: one recipe offers every option (see
      * FileExports.shareRecipeAs); several, a PDF or a copy.
      */
-    fun shareSelectedAs(context: Context, action: ShareAction, accent: Int) {
+    fun shareSelectedAs(action: ShareAction, accent: Int) {
         viewModelScope.launch {
             val ids = _selectedIds.value
             val book = repository.books.getRecipeBookOnce(bookId)
             val recipes = repository.getRecipesForBookOnce(bookId).filter { it.id in ids }
             if (recipes.isEmpty()) return@launch
             val started = when {
-                recipes.size == 1 -> FileExports.shareRecipeAs(context, recipes.single(), action, accent)
-                action == ShareAction.PDF -> FileExports.exportSelection(context, L10n.str(R.string.file_name_selected_recipes), book, recipes, ExportFormat.PDF)
-                action == ShareAction.SAVE_COPY -> FileExports.exportSelection(context, L10n.str(R.string.file_name_selected_recipes), book, recipes, ExportFormat.MIGA_FILE)
+                recipes.size == 1 -> FileExports.shareRecipeAs(recipes.single(), action, accent)
+                action == ShareAction.PDF -> FileExports.exportSelection(L10n.str(R.string.file_name_selected_recipes), book, recipes, ExportFormat.PDF)
+                action == ShareAction.SAVE_COPY -> FileExports.exportSelection(L10n.str(R.string.file_name_selected_recipes), book, recipes, ExportFormat.MIGA_FILE)
                 else -> return@launch
             }
             if (!started) {
-                Toast.makeText(context, L10n.str(R.string.pdf_already_running), Toast.LENGTH_SHORT).show()
+                showNotice(L10n.str(R.string.pdf_already_running))
                 return@launch
             }
             _selectedIds.value = emptySet()
@@ -363,9 +359,9 @@ class RecipeListViewModel(
      * Imports a Miga file: one recipe goes straight into this book; an exported book or selection
      * asks first whether to add its recipes here, to another book or as a new book.
      */
-    fun importRecipeFile(context: Context, uri: Uri, onMessage: (String) -> Unit) {
+    fun importRecipeFile(uri: String, onMessage: (String) -> Unit) {
         viewModelScope.launch {
-            when (val result = RecipeExporter.importRecipe(context, uri)) {
+            when (val result = RecipeExporter.importRecipe(uri)) {
                 is RecipeImportResult.Success -> {
                     val recipeId = repository.saveRecipe(result.recipe.toDraft(bookId, result.photos))
                     RecipeExporter.applyHealthFromImport(repository, recipeId, result.recipe.health)
@@ -375,7 +371,7 @@ class RecipeListViewModel(
                 }
                 is RecipeImportResult.Collection -> {
                     if (result.parsed.dto.recipes.size == 1) {
-                        importCollection(context, result, bookId, onMessage)
+                        importCollection(result, bookId, onMessage)
                     } else {
                         _pendingCollection.value = result
                     }
@@ -386,10 +382,10 @@ class RecipeListViewModel(
     }
 
     /** [targetBookId] null imports the recipes as their own book. */
-    fun confirmCollectionImport(context: Context, targetBookId: Long?, onMessage: (String) -> Unit) {
+    fun confirmCollectionImport(targetBookId: Long?, onMessage: (String) -> Unit) {
         val collection = _pendingCollection.value ?: return
         _pendingCollection.value = null
-        viewModelScope.launch { importCollection(context, collection, targetBookId, onMessage) }
+        viewModelScope.launch { importCollection(collection, targetBookId, onMessage) }
     }
 
     fun dismissCollectionImport() {
@@ -397,12 +393,11 @@ class RecipeListViewModel(
     }
 
     private suspend fun importCollection(
-        context: Context,
         collection: RecipeImportResult.Collection,
         targetBookId: Long?,
         onMessage: (String) -> Unit
     ) {
-        when (val result = RecipeExporter.importParsedLibrary(context, collection.parsed, repository, targetBookId)) {
+        when (val result = RecipeExporter.importParsedLibrary(collection.parsed, repository, targetBookId)) {
             is LibraryImportResult.Success -> onMessage(L10n.str(R.string.imported_n_recipes, result.count))
             is LibraryImportResult.Error -> onMessage(L10n.str(R.string.couldnt_import_x, result.reason))
         }
@@ -488,8 +483,8 @@ class RecipeListViewModel(
     fun shareBookAs(context: Context, action: ShareAction) {
         viewModelScope.launch {
             val book = repository.books.getRecipeBookOnce(bookId) ?: return@launch
-            if (!FileExports.shareBooksAs(context, listOf(book), action) { repository.getRecipesForBookOnce(bookId) }) {
-                Toast.makeText(context, L10n.str(R.string.pdf_already_running), Toast.LENGTH_SHORT).show()
+            if (!FileExports.shareBooksAs(listOf(book), action) { repository.getRecipesForBookOnce(bookId) }) {
+                showNotice(L10n.str(R.string.pdf_already_running))
             }
         }
     }

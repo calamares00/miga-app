@@ -3,12 +3,20 @@ package org.calamares.miga.data.local
 import kotlinx.cinterop.ExperimentalForeignApi
 import org.calamares.miga.data.io.toByteArray
 import org.calamares.miga.data.io.toNSData
+import okio.FileSystem
+import okio.Path.Companion.toPath
+import okio.SYSTEM
+import okio.Sink
+import okio.Source
+import platform.Foundation.NSCachesDirectory
 import platform.Foundation.NSData
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSFileSize
 import platform.Foundation.NSNumber
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
+import platform.Foundation.NSSearchPathDirectory
+import platform.Foundation.NSURL
 import platform.Foundation.NSUserDomainMask
 import platform.Foundation.dataWithContentsOfFile
 import platform.Foundation.writeToFile
@@ -20,16 +28,37 @@ import platform.Foundation.writeToFile
 @OptIn(ExperimentalForeignApi::class)
 actual object AppFiles {
     private const val SCHEME = "app:"
-    private val documents: String get() = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true).first().toString()
+    private const val CACHE_SCHEME = "cache:"
+    private val documents: String get() = folder(NSDocumentDirectory)
 
-    /** Where the file is now, to open it; null when [uri] is not one of these. */
-    fun path(uri: String): String? = if (uri.startsWith(SCHEME)) documents + "/" + uri.removePrefix(SCHEME) else null
+    private fun folder(id: NSSearchPathDirectory): String = NSSearchPathForDirectoriesInDomains(id, NSUserDomainMask, true).first().toString()
+
+    /** Where the file is now, to open it: one of these, or one the user picked ("file:"). Null for any other address. */
+    fun path(uri: String): String? = when {
+        uri.startsWith(SCHEME) -> documents + "/" + uri.removePrefix(SCHEME)
+        uri.startsWith(CACHE_SCHEME) -> folder(NSCachesDirectory) + "/" + uri.removePrefix(CACHE_SCHEME)
+        uri.startsWith("file:") -> NSURL.URLWithString(uri)?.path
+        else -> null
+    }
 
     actual fun uri(folder: String, name: String): String = "$SCHEME$folder/$name"
 
+    actual fun cached(folder: String, name: String): String = "$CACHE_SCHEME$folder/$name"
+
+    actual fun source(uri: String): Source? = path(uri)?.let { runCatching { FileSystem.SYSTEM.source(it.toPath()) }.getOrNull() }
+
+    actual fun sink(uri: String): Sink? = path(uri)?.let {
+        createFolder(it)
+        runCatching { FileSystem.SYSTEM.sink(it.toPath()) }.getOrNull()
+    }
+
+    private fun createFolder(path: String) {
+        NSFileManager.defaultManager.createDirectoryAtPath(path.substringBeforeLast('/'), withIntermediateDirectories = true, attributes = null, error = null)
+    }
+
     actual fun write(uri: String, bytes: ByteArray): Boolean {
         val path = path(uri) ?: return false
-        NSFileManager.defaultManager.createDirectoryAtPath(path.substringBeforeLast('/'), withIntermediateDirectories = true, attributes = null, error = null)
+        createFolder(path)
         return bytes.toNSData().writeToFile(path, atomically = true)
     }
 

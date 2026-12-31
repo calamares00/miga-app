@@ -46,6 +46,7 @@ kotlin {
                 implementation("androidx.annotation:annotation:1.10.0")
                 implementation(libs.room.runtime)
                 implementation(libs.datastore.preferences.core)
+                implementation(libs.okio)
                 implementation(libs.sqlite.bundled)
                 implementation(libs.shared.coil.compose)
                 implementation(libs.shared.coil.network)

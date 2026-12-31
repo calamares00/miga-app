@@ -1,5 +1,9 @@
 package org.calamares.miga.data.io
 
+import okio.sink
+import okio.source
+import okio.use
+import org.calamares.miga.data.local.AppFiles
 import java.nio.charset.Charset
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
@@ -41,9 +45,20 @@ private fun HttpURLConnection.exchange(request: HttpRequest): HttpResponse {
         if (body.size >= STREAMED_BODY_BYTES) setFixedLengthStreamingMode(body.size)
         outputStream.use { it.write(body) }
     }
+    request.bodyFile?.let { file ->
+        doOutput = true
+        setFixedLengthStreamingMode(AppFiles.size(file))
+        val source = CountedSource(AppFiles.source(file) ?: throw IOException("No file"), request.onSent)
+        source.use { from -> outputStream.sink().use { from.copyTo(it) } }
+    }
     val code = responseCode
     if (!request.cutAtMaxBytes && contentLengthLong > request.maxBytes) throw TooLargeException(request.maxBytes)
     val stream = if (code in 200..299) inputStream else errorStream
+    if (request.saveTo != null && code in 200..299) {
+        val sink = AppFiles.sink(request.saveTo) ?: throw IOException("No file")
+        sink.use { to -> inputStream.source().use { it.limitedTo(request.maxBytes).copyTo(to) } }
+        return HttpResponse(code, ByteArray(0), ::getHeaderField)
+    }
     val bytes = stream?.use { if (request.cutAtMaxBytes) it.readUpTo(request.maxBytes) else it.readBytesAtMost(request.maxBytes) }
     return HttpResponse(code, bytes ?: ByteArray(0), ::getHeaderField)
 }

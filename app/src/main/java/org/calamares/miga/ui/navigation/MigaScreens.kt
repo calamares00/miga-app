@@ -542,7 +542,7 @@ internal fun NavGraphBuilder.screens(
 
     screen(Destinations.STATS_ROUTE) {
         val viewModel: StatsViewModel = viewModel(
-            factory = viewModelFactory { initializer { StatsViewModel(repository, context.applicationContext) } }
+            factory = viewModelFactory { initializer { StatsViewModel(repository) } }
         )
         StatsScreen(
             viewModel = viewModel,

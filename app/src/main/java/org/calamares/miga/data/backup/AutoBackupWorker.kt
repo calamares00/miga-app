@@ -68,7 +68,7 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
             val parent = DocumentsContract.buildDocumentUriUsingTree(folder, DocumentsContract.getTreeDocumentId(folder))
             val mime = if (password != null) "application/octet-stream" else "application/zip"
             created = DocumentsContract.createDocument(resolver, parent, mime, name) ?: throw IllegalStateException("The folder did not create the file")
-            LibraryBackup.write(applicationContext, created, config.contents, password)
+            LibraryBackup.write(created.toString(), config.contents, password)
             settings.recordAutoBackupSuccess(name, System.currentTimeMillis())
             deleteOld(folder, config.keep)
             Result.success()

@@ -15,8 +15,6 @@ import android.content.Context
 import org.calamares.miga.data.export.SharedRecipeImportResult
 import org.calamares.miga.data.export.RecipeImportResult
 import org.calamares.miga.data.remote.ShareLinkClient
-import java.io.File
-import android.net.Uri
 import org.calamares.miga.data.export.FileExports
 import org.calamares.miga.data.export.LibraryImportParseResult
 import org.calamares.miga.data.export.RecipeExporter
@@ -233,14 +231,13 @@ class RecipeBooksViewModel(
     }
 
     /** Downloads and installs every found update; [onDone] gets the message to show. */
-    fun installPackUpdates(context: Context, onDone: (String) -> Unit) {
+    fun installPackUpdates(onDone: (String) -> Unit) {
         val updates = _packUpdates.value
         if (updates.isEmpty() || _updatingPacks.value) return
         _packUpdates.value = emptyList()
         _updatingPacks.value = true
-        val appContext = context.applicationContext
         viewModelScope.launch {
-            val failed = PackInstaller.installAll(appContext, repository, settingsRepository, updates)
+            val failed = PackInstaller.installAll(repository, settingsRepository, updates)
             _updatingPacks.value = false
             onDone(
                 if (failed.isEmpty()) L10n.plural(R.plurals.x_packs_updated, updates.size)
@@ -316,17 +313,15 @@ class RecipeBooksViewModel(
     val downloadingBook: StateFlow<Boolean> = _downloadingBook
 
     /** A Miga file opened from another app: reads it and asks before importing anything. */
-    fun onIncomingFile(context: Context, event: IncomingBookFile) {
+    fun onIncomingFile(event: IncomingBookFile) {
         BookFileIntents.consume()
-        val appContext = context.applicationContext
         viewModelScope.launch {
             var password: CharArray? = null
             val file = when (event) {
                 is IncomingBookFile.Ready -> event.file
                 is IncomingBookFile.Link -> {
                     _downloadingBook.value = true
-                    val dir = File(appContext.cacheDir, "incoming").apply { mkdirs() }
-                    val target = File(dir, "${event.link.id}.miga")
+                    val target = AppFiles.cached("incoming", "${event.link.id}.miga")
                     val ok = try { ShareLinkClient.download(event.link, target) } finally { _downloadingBook.value = false }
                     if (!ok) {
                         _syncMessage.value = L10n.str(R.string.share_link_expired)
@@ -342,7 +337,7 @@ class RecipeBooksViewModel(
                 return@launch
             }
             // A shared book (library format) or a single shared recipe.
-            when (val result = RecipeExporter.importRecipe(appContext, Uri.fromFile(file), password)) {
+            when (val result = RecipeExporter.importRecipe(file, password)) {
                 is RecipeImportResult.Collection -> {
                     val parsed = result.parsed
                     val book = parsed.dto.books.firstOrNull()
@@ -371,14 +366,13 @@ class RecipeBooksViewModel(
         }
     }
 
-    fun importIncomingBook(context: Context) {
+    fun importIncomingBook() {
         val prompt = _incomingBook.value ?: return
         _incomingBook.value = null
-        val appContext = context.applicationContext
         _importingBook.value = true
         viewModelScope.launch {
             try {
-                _syncMessage.value = when (val result = RecipeExporter.importSharedBook(appContext, prompt.parsed, repository)) {
+                _syncMessage.value = when (val result = RecipeExporter.importSharedBook(prompt.parsed, repository)) {
                     is SharedBookImportResult.Success ->
                         if (result.bookCount > 1) L10n.plural(R.plurals.shared_books_imported_x_x_x, result.bookCount, result.bookCount, L10n.plural(R.plurals.new_recipes_n, result.added), L10n.plural(R.plurals.updated_recipes_n, result.updated))
                         else L10n.str(R.string.shared_book_imported_x_x_x, result.bookName, L10n.plural(R.plurals.new_recipes_n, result.added), L10n.plural(R.plurals.updated_recipes_n, result.updated))
@@ -491,12 +485,12 @@ class RecipeBooksViewModel(
     }
 
     /** A "Share" option for the selected books (see FileExports.shareBooksAs); packs are not sent. */
-    fun shareSelectedAs(context: Context, action: ShareAction) {
+    fun shareSelectedAs(action: ShareAction) {
         val ids = selectedBooks().filter { it.canBeShared }.map { it.id }
         if (ids.isEmpty()) return
         viewModelScope.launch {
             val books = ids.mapNotNull { repository.books.getRecipeBookOnce(it) }
-            val started = FileExports.shareBooksAs(context, books, action) { ids.flatMap { repository.getRecipesForBookOnce(it) } }
+            val started = FileExports.shareBooksAs(books, action) { ids.flatMap { repository.getRecipesForBookOnce(it) } }
             if (started) clearSelection() else _syncMessage.value = L10n.str(R.string.pdf_already_running)
         }
     }
@@ -524,9 +518,8 @@ class RecipeBooksViewModel(
     fun checkForUpdate(context: Context) {
         if (updateCheckStarted) return
         updateCheckStarted = true
-        val appContext = context.applicationContext
         viewModelScope.launch {
-            val update = UpdateSource.check(appContext) ?: return@launch
+            val update = UpdateSource.check(context.applicationContext) ?: return@launch
             if (update.key != settingsRepository.dismissedUpdateVersion()) _availableUpdate.value = update
         }
     }

@@ -1,6 +1,5 @@
 package org.calamares.miga.ui.settings
 
-import org.calamares.miga.android.BuildConfig
 import org.calamares.miga.data.backup.BackupContents
 import org.calamares.miga.data.backup.LibraryBackup
 import kotlinx.coroutines.flow.map
@@ -8,9 +7,6 @@ import kotlinx.coroutines.flow.combine
 import org.calamares.miga.data.model.ContentKind
 import org.calamares.miga.L10n
 import org.calamares.miga.R
-import kotlinx.coroutines.flow.first
-import android.content.Context
-import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import org.calamares.miga.data.export.LibraryImportParseResult
@@ -33,7 +29,6 @@ import org.calamares.miga.data.repository.RecipeRepository
 import org.calamares.miga.data.ai.ProviderModels
 import org.calamares.miga.data.ai.defaultModelFor
 import org.calamares.miga.data.ai.AiProvider
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -94,10 +89,10 @@ class SettingsViewModel(
      * Writes the full backup to [destination] with what [contents] includes, encrypted when
      * [password] is given; the password is wiped from memory afterwards. [onDone] reports the outcome.
      */
-    fun exportLibrary(context: Context, destination: Uri, password: CharArray?, contents: BackupContents, onDone: (String) -> Unit) {
+    fun exportLibrary(destination: String, password: CharArray?, contents: BackupContents, onDone: (String) -> Unit) {
         viewModelScope.launch {
             val message = try {
-                LibraryBackup.write(context, destination, contents, password)
+                LibraryBackup.write(destination, contents, password)
                 L10n.str(if (password != null) R.string.backup_exported_encrypted else R.string.backup_exported)
             } catch (e: CancellationException) {
                 throw e
@@ -114,8 +109,8 @@ class SettingsViewModel(
      * Reads and validates the chosen file without writing anything. The result decides whether the
      * "delete before importing" dialog or an error is shown, with the database untouched.
      */
-    suspend fun validateLibraryImport(context: Context, source: Uri, password: CharArray? = null): LibraryImportParseResult {
-        val result = RecipeExporter.parseLibraryImport(context, source, password)
+    suspend fun validateLibraryImport(source: String, password: CharArray? = null): LibraryImportParseResult {
+        val result = RecipeExporter.parseLibraryImport(source, password)
         // Kept only by a successful result, which uses it to read the photos during the import.
         if (result !is LibraryImportParseResult.Success) password?.fill('\u0000')
         return result
@@ -126,14 +121,14 @@ class SettingsViewModel(
         parsed.password?.fill('\u0000')
     }
 
-    fun confirmLibraryImport(context: Context, parsed: LibraryImportParseResult.Success, wipeFirst: Boolean, onMessage: (String) -> Unit) {
+    fun confirmLibraryImport(parsed: LibraryImportParseResult.Success, wipeFirst: Boolean, onMessage: (String) -> Unit) {
         viewModelScope.launch {
             val wipeMessage = if (wipeFirst) {
                 val result = repository.books.wipeUserRecipesAndBooks()
                 L10n.str(R.string.deleted_x_book_x_recipe, result.bookCount, result.recipeCount)
             } else ""
             val result = try {
-                RecipeExporter.importParsedLibrary(context, parsed, repository, restorePacks = true).also { result ->
+                RecipeExporter.importParsedLibrary(parsed, repository, restorePacks = true).also { result ->
                     val settings = parsed.dto.settings
                     if (result is LibraryImportResult.Success && settings != null) settingsRepository.restoreFromBackup(settings)
                 }
@@ -273,13 +268,13 @@ class SettingsViewModel(
         viewModelScope.launch { settingsRepository.setTtsVoiceName(name) }
     }
 
-    suspend fun parseRecipeJson(context: Context, source: Uri): RecipeImportResult =
-        RecipeExporter.importRecipe(context, source)
+    suspend fun parseRecipeJson(source: String): RecipeImportResult =
+        RecipeExporter.importRecipe(source)
 
     /** Imports an exported book or selection into [targetBookId], or as its own book when null. */
-    fun importCollection(context: Context, collection: RecipeImportResult.Collection, targetBookId: Long?, onMessage: (String) -> Unit) {
+    fun importCollection(collection: RecipeImportResult.Collection, targetBookId: Long?, onMessage: (String) -> Unit) {
         viewModelScope.launch {
-            when (val result = RecipeExporter.importParsedLibrary(context, collection.parsed, repository, targetBookId)) {
+            when (val result = RecipeExporter.importParsedLibrary(collection.parsed, repository, targetBookId)) {
                 is LibraryImportResult.Success -> onMessage(L10n.str(R.string.imported_n_recipes, result.count))
                 is LibraryImportResult.Error -> onMessage(L10n.str(R.string.couldnt_import_x, result.reason))
             }

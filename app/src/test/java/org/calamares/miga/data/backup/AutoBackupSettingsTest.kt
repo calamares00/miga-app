@@ -56,8 +56,8 @@ class AutoBackupSettingsTest {
         val bookId = app.database.recipeBookDao().insert(RecipeBookEntity(uid = "auto-book", name = "Familia", coverPhotoUri = null, createdAt = 0L))
         app.repository.saveRecipe(emptyRecipeDraft(bookId).copy(name = "Paella"))
         val file = File(app.cacheDir, "miga-auto-test.zip")
-        LibraryBackup.write(app, Uri.fromFile(file), BackupContents(), password = null)
-        val parsed = RecipeExporter.parseLibraryImport(app, Uri.fromFile(file))
+        LibraryBackup.write(Uri.fromFile(file).toString(), BackupContents(), password = null)
+        val parsed = RecipeExporter.parseLibraryImport(Uri.fromFile(file).toString())
         assertTrue("parse: $parsed", parsed is LibraryImportParseResult.Success)
         parsed as LibraryImportParseResult.Success
         assertTrue(parsed.dto.recipes.any { it.name == "Paella" })

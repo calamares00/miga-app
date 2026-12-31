@@ -475,7 +475,7 @@ fun RecipeDetailScreen(
                 title = current.name,
                 actions = ShareAction.entries.toList(),
                 onAction = { action ->
-                    if (!FileExports.shareRecipeAs(context, current, action, accent)) {
+                    if (!FileExports.shareRecipeAs(current, action, accent)) {
                         Toast.makeText(context, L10n.str(R.string.pdf_already_running), Toast.LENGTH_SHORT).show()
                     }
                 },

@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.common
 
+import org.calamares.miga.data.local.AppFiles
 import platform.UIKit.popoverPresentationController
 import platform.UIKit.UIActivityViewController
 import kotlin.time.Duration.Companion.seconds
@@ -30,8 +31,14 @@ actual fun copyText(text: String, notice: String?) {
 
 actual fun pasteText(): String? = UIPasteboard.generalPasteboard.string
 
-actual fun shareText(text: String, subject: String, title: String) {
-    val panel = UIActivityViewController(listOf(text), null)
+actual fun shareText(text: String, subject: String, title: String) = share(text)
+
+actual fun shareFile(uri: String, mimeType: String, title: String) {
+    AppFiles.path(uri)?.let { share(NSURL.fileURLWithPath(it)) }
+}
+
+private fun share(item: Any) {
+    val panel = UIActivityViewController(listOf(item), null)
     // On iPad the panel is a bubble that has to come out of somewhere.
     val screen = topController() ?: return
     panel.popoverPresentationController?.sourceView = screen.view

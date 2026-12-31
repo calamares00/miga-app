@@ -90,7 +90,7 @@ abstract class StoreShotsTest(
     private fun installPack(id: String): Long = runBlocking {
         val zip = File(dist!!).listFiles()!!.filter { it.name.startsWith("$id-v") }.maxBy { it.name }
         val version = zip.name.removePrefix("$id-v").removeSuffix(".zip").toInt()
-        RecipeExporter.importPackFromBytes(app, zip.readBytes(), app.repository, id, version, null)
+        RecipeExporter.importPackFromBytes(zip.readBytes(), app.repository, id, version, null)
         app.repository.books.findRecipeBookByPackId(id)!!.id
     }
 
