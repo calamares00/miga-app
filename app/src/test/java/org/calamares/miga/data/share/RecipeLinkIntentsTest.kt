@@ -23,6 +23,12 @@ class RecipeLinkIntentsTest {
     }
 
     @Test
+    fun `a youtube link shared with text`() {
+        assertEquals("https://youtu.be/Qx3v_Lk-9aB?si=abc", RecipeLinkIntents.recipeLinkIn("Mira esta receta https://youtu.be/Qx3v_Lk-9aB?si=abc"))
+        assertEquals("https://www.youtube.com/shorts/Qx3v_Lk-9aB", RecipeLinkIntents.recipeLinkIn("https://www.youtube.com/shorts/Qx3v_Lk-9aB"))
+    }
+
+    @Test
     fun `lists and notes stay shopping items`() {
         assertNull(RecipeLinkIntents.recipeLinkIn("leche\n2 kg de tomates\nhuevos"))
         assertNull(RecipeLinkIntents.recipeLinkIn("https://a.example/1 y https://b.example/2"))

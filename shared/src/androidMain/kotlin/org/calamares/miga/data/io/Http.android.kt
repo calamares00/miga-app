@@ -1,5 +1,6 @@
 package org.calamares.miga.data.io
 
+import java.nio.charset.Charset
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.net.HttpURLConnection
@@ -33,6 +34,7 @@ private fun HttpURLConnection.exchange(request: HttpRequest): HttpResponse {
     requestMethod = request.method
     connectTimeout = request.connectTimeoutMillis
     readTimeout = request.readTimeoutMillis
+    instanceFollowRedirects = request.followRedirects
     request.headers.forEach { (name, value) -> setRequestProperty(name, value) }
     request.body?.let { body ->
         doOutput = true
@@ -40,9 +42,25 @@ private fun HttpURLConnection.exchange(request: HttpRequest): HttpResponse {
         outputStream.use { it.write(body) }
     }
     val code = responseCode
-    if (contentLengthLong > request.maxBytes) throw TooLargeException(request.maxBytes)
+    if (!request.cutAtMaxBytes && contentLengthLong > request.maxBytes) throw TooLargeException(request.maxBytes)
     val stream = if (code in 200..299) inputStream else errorStream
-    return HttpResponse(code, stream?.use { it.readBytesAtMost(request.maxBytes) } ?: ByteArray(0), getHeaderField("Retry-After"))
+    val bytes = stream?.use { if (request.cutAtMaxBytes) it.readUpTo(request.maxBytes) else it.readBytesAtMost(request.maxBytes) }
+    return HttpResponse(code, bytes ?: ByteArray(0), ::getHeaderField)
+}
+
+actual fun decodeText(bytes: ByteArray, charset: String): String? =
+    runCatching { Charset.forName(charset) }.getOrNull()?.let { String(bytes, it) }
+
+/** Reads the first [limit] bytes, or the whole stream when it is shorter. */
+private fun InputStream.readUpTo(limit: Long): ByteArray {
+    val out = ByteArrayOutputStream()
+    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+    while (out.size() < limit) {
+        val read = read(buffer, 0, minOf(buffer.size.toLong(), limit - out.size()).toInt())
+        if (read < 0) break
+        out.write(buffer, 0, read)
+    }
+    return out.toByteArray()
 }
 
 /** Reads the whole stream, throwing [TooLargeException] when it is longer than [limit] bytes. */

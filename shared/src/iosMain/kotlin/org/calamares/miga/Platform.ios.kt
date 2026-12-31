@@ -1,5 +1,6 @@
 package org.calamares.miga
 
+import platform.Foundation.currentLocale
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.convert
@@ -25,6 +26,8 @@ actual fun String.decomposed(): String = (this as NSString).decomposedStringWith
 
 actual fun systemLanguage(): String =
     NSLocale.preferredLanguages.firstOrNull()?.toString()?.substringBefore('-') ?: "en"
+
+actual fun systemCountry(): String? = NSLocale.currentLocale.objectForKey(NSLocaleCountryCode)?.toString()?.ifBlank { null }
 
 actual fun countryCodes(): Set<String> = NSLocale.ISOCountryCodes.map { it.toString() }.toSet()
 
