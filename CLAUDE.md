@@ -6,6 +6,10 @@ Android recipe and shopping list app (`org.calamares.miga`): Kotlin, Jetpack Com
 Android app on top of it and `ios/` the iPhone one (for now a proof in the simulator, see its
 README). Code moves from `app/` to `shared/` step by step, keeping its packages.
 
+The iPhone work is gathered in the `iphone` branch: its pull requests go there, without raising the
+version, and `iphone` goes to `main` when everything works, with one version and its release notes.
+Bring `main` into it often.
+
 ## Conventions
 
 - `shared/src/commonMain` has no Java or Android classes. The Android builds do not notice one, so
