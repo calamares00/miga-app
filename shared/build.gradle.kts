@@ -86,6 +86,11 @@ kotlin {
     }
 }
 
+// Why a test failed, also in the log of CI.
+tasks.withType<AbstractTestTask>().configureEach {
+    testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+}
+
 /**
  * Room's Gradle plugin exports the schema of every database version to schemas/ (committed): CI
  * checks they are, and the migration tests open old versions from them. Unlike the plain
