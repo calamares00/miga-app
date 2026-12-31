@@ -11,10 +11,11 @@ struct MigaApp: App {
 }
 
 /// The whole interface is Compose, shared with Android (see shared/src/commonMain/kotlin/app).
+/// Self.Context: Shared has a Context of its own.
 struct MigaView: UIViewControllerRepresentable {
-    func makeUIViewController(context: Context) -> UIViewController {
+    func makeUIViewController(context: Self.Context) -> UIViewController {
         MigaIosAppKt.MainViewController()
     }
 
-    func updateUIViewController(_ controller: UIViewController, context: Context) {}
+    func updateUIViewController(_ controller: UIViewController, context: Self.Context) {}
 }
