@@ -61,6 +61,13 @@ Miga has no accounts, no server of its own, no analytics and no ads. See
 [PRIVACY.md](PRIVACY.md) for the details of which data the app handles and the
 network connections it makes (all optional).
 
+## Code
+
+- `app/`: the Android app.
+- `shared/`: Kotlin Multiplatform code without Android, for Android and iPhone.
+- `ios/`: a proof of the app on iPhone, in the simulator (see its [README](ios/README.md)). Not
+  published.
+
 ## Building locally
 
 ```bash
@@ -70,7 +77,7 @@ network connections it makes (all optional).
 ### Tests
 
 ```bash
-./gradlew :app:testPlayDebugUnitTest
+./gradlew :shared:testAndroidHostTest :app:testPlayDebugUnitTest
 ```
 
 Unit tests (JVM, no emulator) of the domain logic and, with Robolectric, of
@@ -89,6 +96,7 @@ docs and the store listing. Then, in parallel:
 | Job | When | What |
 |---|---|---|
 | Tests | the app or the workflows changed | Unit tests (`play`) and compilation of `fdroid` |
+| Shared code for iPhone | the app changed | Compiles `shared/` for iPhone |
 | Lint | the app changed | Lint of each flavor, one runner each |
 | Build | the app changed | R8 release APK (`fdroid`) and AAB (`play`) as checks; on `main` with a new version, the signed build |
 | Publish | new version on `main`, after the three above | GitHub Release (*pre-release*) with the APKs per architecture (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`, universal), the AAB and `SHA256SUMS.txt`, and upload to the Google Play open beta |

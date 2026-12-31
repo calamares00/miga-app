@@ -7,6 +7,7 @@ on:
       - main
     paths:
       - "ios/**"
+      - "shared/**"
       - ".github/workflows/ios-proof.yml"
   workflow_dispatch: {}
 
@@ -36,6 +37,9 @@ jobs:
 
       - name: Gradle
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Tests of the shared code
+        run: ./gradlew -Pmiga.ios=true :shared:iosSimulatorArm64Test --console=plain
 
       - name: Texts, icons and recipe packs
         run: |

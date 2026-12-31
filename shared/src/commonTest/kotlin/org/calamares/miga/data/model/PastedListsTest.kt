@@ -1,8 +1,8 @@
 package org.calamares.miga.data.model
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class PastedListsTest {
 
@@ -20,7 +20,7 @@ class PastedListsTest {
     }
 
     @Test
-    fun `ingredient lines are split into quantity, unit and name`() {
+    fun `ingredient lines are split into quantity unit and name`() {
         assertEquals(ParsedShoppingEntry("harina", 200.0, "g"), PastedLists.ingredient("200 g de harina"))
         assertEquals(ParsedShoppingEntry("huevos", 3.0, null), PastedLists.ingredient("3 huevos"))
         assertEquals(ParsedShoppingEntry("Sal al gusto", null, null), PastedLists.ingredient("Sal al gusto"))

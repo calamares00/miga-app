@@ -2,8 +2,10 @@
 
 Shows whether the Android app's code runs on iPhone. It opens in the simulator with the book list,
 the recipes of a book and the recipe page, on the real database. It is not published anywhere, and
-it is a separate Gradle build: the Android app does not know about it.
+it is a separate Gradle build, so the Android builds never touch it.
 
+- `../shared/`: the code both apps already share. Everything ends up there; until then, the rest
+  comes from:
 - `shared/`: Kotlin Multiplatform with Compose. `app-sources.txt` lists the files of `../app` that
   are compiled as they are, copied at build time, so there is no second copy to keep in step.
   - `kotlin/app`: what is written for iPhone (texts, database, the frame around the screens).

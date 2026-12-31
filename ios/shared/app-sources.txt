@@ -1,6 +1,5 @@
 # Files of the Android app compiled as they are for iPhone, relative to
 # app/src/main/java/org/calamares/miga. Files that need only a part are in build.gradle.kts.
-BestEffort.kt
 data/allergens/Allergen.kt
 data/allergens/AllergenAnalysis.kt
 data/allergens/AllergenRules.kt
@@ -57,9 +56,7 @@ data/model/BookColor.kt
 data/model/ColorTheme.kt
 data/model/CookModeText.kt
 data/model/Enums.kt
-data/model/HealthRating.kt
 data/model/KitchenEquipment.kt
-data/model/NutritionInfo.kt
 data/model/PhotoFrame.kt
 data/model/ProductInfo.kt
 data/model/QuantityFormatting.kt
@@ -70,14 +67,11 @@ data/model/RecipeExtras.kt
 data/model/RecipeFilter.kt
 data/model/RecipeFiltering.kt
 data/model/RecipeListViewMode.kt
-data/model/RecipeNote.kt
 data/model/RecipeOrigin.kt
 data/model/RichText.kt
-data/model/ShoppingEntryParsing.kt
 data/model/ShoppingListItem.kt
 data/model/ShoppingTemplate.kt
 data/model/SourceText.kt
-data/model/SyncConnection.kt
 data/model/UnitInflection.kt
 data/repository/RecipeMappers.kt
 data/tips/CookingTips.kt

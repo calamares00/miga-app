@@ -1,0 +1,3 @@
+What's new in version 1.3.11:
+• Internal changes that prepare future improvements. Everything should work as before.
+• If anything looks odd in the shopping list, the timers or cook mode, please tell us.

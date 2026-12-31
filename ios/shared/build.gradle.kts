@@ -223,6 +223,8 @@ kotlin {
 
     sourceSets {
         commonMain {
+            // What the Android app already shares (see ../../shared).
+            kotlin.srcDir(rootDir.resolve("../shared/src/commonMain/kotlin"))
             kotlin.srcDir(copyAppSources)
             kotlin.srcDir(copyIcons)
             kotlin.srcDir(convertResources.flatMap { it.code })
