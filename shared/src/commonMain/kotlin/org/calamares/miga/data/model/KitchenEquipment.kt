@@ -104,7 +104,7 @@ object KitchenEquipment {
 
     /** [key] without sizes, models, adjectives and the part named ("vaso de la thermomix tm6" -> "thermomix"). */
     private fun core(key: String): String {
-        var text = key.replace(SIZE, " ").replace(MODEL, " ").replace(QUALIFIERS, " ").replace(Regex("""[^\p{L}\p{N}/ -]"""), " ")
+        var text = key.replace(SIZE, " ").replace(MODEL, " ").replace(QUALIFIERS, " ").replace(Regex("""(?![/ -])[^\p{L}\p{N}]"""), " ")
             .replace(Regex("""\s+"""), " ").trim()
         PART_PREFIX.find(text)?.let { match -> text.substring(match.range.last + 1).takeIf { it.isNotBlank() }?.let { text = it } }
         PART_SUFFIX.find(text)?.let { match -> text.substring(0, match.range.first).takeIf { it.isNotBlank() }?.let { text = it } }
@@ -138,7 +138,7 @@ object KitchenEquipment {
         val full = key(name)
         if (full in OBVIOUS) return true
         if (deviceOf(name) != null) return false
-        val words = full.replace(Regex("""[^\p{L}\p{N} ]"""), " ").split(' ').filter { it.isNotEmpty() }
+        val words = full.replace(Regex("""[^\p{L}\p{N}]"""), " ").split(' ').filter { it.isNotEmpty() }
         if (words.isEmpty()) return false
         // "Máquina de pan" is Spanish, where the last word is no head.
         val spanish = words.any { it in setOf("de", "del", "para", "con", "al", "a") }

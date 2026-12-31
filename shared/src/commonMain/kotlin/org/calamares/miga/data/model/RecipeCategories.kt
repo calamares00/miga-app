@@ -430,7 +430,8 @@ object RecipeCategories {
     internal fun normalize(name: String): String =
         name.trim().lowercase().decomposed()
             .replace(Regex("""\p{Mn}+"""), "")
-            .replace(Regex("""[^\p{L}\p{N},&/+]+"""), " ")
+            // Not [^\p{L}\p{N},&/+]: on iPhone Kotlin forgets what follows a \p in a negated class.
+            .replace(Regex("""(?:(?![,&/+])[^\p{L}\p{N}])+"""), " ")
             .trim()
 
     /** Same words, allowing singular and plural ("tarta"/"tartas", "pastel"/"pasteles"). */

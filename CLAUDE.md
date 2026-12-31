@@ -16,6 +16,8 @@ Bring `main` into it often.
   `Platform.kt` (`expect`/`actual`). The Android builds do not notice a Java class there, so check with
   `./gradlew -Pmiga.ios=true :shared:compileKotlinIosSimulatorArm64` (needs no Mac; CI
   does it on every branch). Its tests are in `commonTest`, with `kotlin.test`, no commas in names.
+  In a regex there, put nothing after `\p{..}` in a negated class (`[^\p{L},]`): on iPhone the comma
+  is ignored. Use `(?!,)[^\p{L}]`.
 - Commits, pull requests, code comments and technical docs are written in **English**. App texts
   exist in Spanish and English (`strings.xml` in `shared/src/androidMain/res/values-es` and
   `values`), read through `L10n.str`. `org.calamares.miga.R` is not Android's: it has only the
