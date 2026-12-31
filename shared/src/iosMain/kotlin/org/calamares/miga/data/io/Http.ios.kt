@@ -147,9 +147,11 @@ private class Receiver(
                 continuation.resumeWithException(IOException("The file could not be written"))
             didCompleteWithError != null && !complete -> continuation.resumeWithException(IOException(didCompleteWithError.localizedDescription))
             answer == null -> continuation.resumeWithException(IOException("No answer"))
-            else -> continuation.resume(
-                HttpResponse(answer.statusCode.toInt(), received.toByteArray(), answer::valueForHTTPHeaderField)
-            )
+            else -> {
+                // A small file may be sent without the system having told it.
+                request.bodyFile?.let { request.onSent(AppFiles.size(it)) }
+                continuation.resume(HttpResponse(answer.statusCode.toInt(), received.toByteArray(), answer::valueForHTTPHeaderField))
+            }
         }
     }
 }
