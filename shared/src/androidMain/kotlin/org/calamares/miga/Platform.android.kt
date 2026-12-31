@@ -1,9 +1,12 @@
 package org.calamares.miga
 
+import android.os.Build
 import java.security.MessageDigest
 import java.text.Normalizer
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 
 actual fun String.decomposed(): String = Normalizer.normalize(this, Normalizer.Form.NFD)
 
@@ -14,6 +17,13 @@ actual fun countryCodes(): Set<String> = Locale.getISOCountries().toSet()
 actual fun countryDisplayName(countryCode: String, language: String): String? =
     runCatching { Locale.Builder().setRegion(countryCode).build() }.getOrNull()
         ?.getDisplayCountry(Locale.forLanguageTag(language))?.ifBlank { null }
+
+actual fun nowMillis(): Long = System.currentTimeMillis()
+
+actual val phoneMaker: String get() = Build.MANUFACTURER.orEmpty()
+actual val phoneModel: String get() = Build.MODEL.orEmpty()
+
+internal actual val ioDispatcher: CoroutineDispatcher get() = Dispatchers.IO
 
 actual fun sha256Hex(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).toHexString()
 

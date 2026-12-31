@@ -418,9 +418,9 @@ class SyncRepository internal constructor(
     }
 
     suspend fun applyRemoteBookDeletion(dto: BookSyncDto) = db.withTransaction {
-        if (dto.deletedAt == null) return@withTransaction
+        val deletedAt = dto.deletedAt ?: return@withTransaction
         val existing = recipeBookDao.findByUid(dto.uid) ?: return@withTransaction
-        if (existing.updatedAt > dto.deletedAt && !existing.readOnly) return@withTransaction
+        if (existing.updatedAt > deletedAt && !existing.readOnly) return@withTransaction
         recipeDao.deleteAllForBook(existing.id)
         recipeBookDao.delete(existing.id)
     }
@@ -431,9 +431,9 @@ class SyncRepository internal constructor(
      * normal editable local book no longer managed by [SyncEngine].
      */
     suspend fun applyRemoteBookUnlink(dto: BookSyncDto) = db.withTransaction {
-        if (dto.deletedAt == null) return@withTransaction
+        val deletedAt = dto.deletedAt ?: return@withTransaction
         val existing = recipeBookDao.findByUid(dto.uid) ?: return@withTransaction
-        if (existing.updatedAt > dto.deletedAt) return@withTransaction
+        if (existing.updatedAt > deletedAt) return@withTransaction
         recipeBookDao.update(existing.copy(syncConnectionId = null))
     }
 
@@ -597,9 +597,9 @@ class SyncRepository internal constructor(
     }
 
     suspend fun applyRemoteRecipeDeletion(dto: RecipeSyncDto) = db.withTransaction {
-        if (dto.deletedAt == null) return@withTransaction
+        val deletedAt = dto.deletedAt ?: return@withTransaction
         val existing = recipeDao.findByUid(dto.uid) ?: return@withTransaction
-        if (existing.updatedAt > dto.deletedAt && recipeBookDao.getOnce(existing.recipeBookId)?.readOnly != true) return@withTransaction
+        if (existing.updatedAt > deletedAt && recipeBookDao.getOnce(existing.recipeBookId)?.readOnly != true) return@withTransaction
         recipeDao.deleteRecipe(existing.id)
     }
 

@@ -1,5 +1,6 @@
 package org.calamares.miga
 
+import org.calamares.miga.android.BuildConfig
 import org.calamares.miga.widget.ShoppingWidgets
 import android.content.Context
 import android.app.Application
@@ -52,6 +53,7 @@ open class MigaApp : Application() {
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
         AppLocale.init(base)
+        AppInfo.version = BuildConfig.VERSION_NAME
     }
 
     override fun onCreate() {
