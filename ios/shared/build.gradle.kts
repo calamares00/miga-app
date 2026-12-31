@@ -134,6 +134,7 @@ kotlin {
     }
 
     sourceSets {
+        iosMain { kotlin.srcDir(rootDir.resolve("../shared/src/iosMain/kotlin")) }
         commonMain {
             // What the Android app already shares (see ../../shared).
             kotlin.srcDir(rootDir.resolve("../shared/src/commonMain/kotlin"))

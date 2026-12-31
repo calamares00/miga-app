@@ -15,12 +15,6 @@ object Math {
     fun floorMod(value: Int, by: Int): Int = value.mod(by)
 }
 
-object Character {
-    fun toChars(codePoint: Int): CharArray =
-        if (codePoint < 0x10000) charArrayOf(codePoint.toChar())
-        else (codePoint - 0x10000).let { charArrayOf((0xD800 + (it shr 10)).toChar(), (0xDC00 + (it and 0x3FF)).toChar()) }
-}
-
 object System {
     fun currentTimeMillis(): Long = (NSDate().timeIntervalSince1970 * 1000).toLong()
 }
@@ -30,12 +24,6 @@ fun String(chars: CharArray): String = chars.concatToString()
 
 /** Classes are asked for as Class on Android and as KClass here. */
 val <T : Any> kotlin.reflect.KClass<T>.java: kotlin.reflect.KClass<T> get() = this
-
-fun <K, V : Any> MutableMap<K, V>.merge(key: K, value: V, combine: (V, V) -> V): V {
-    val merged = this[key]?.let { combine(it, value) } ?: value
-    this[key] = merged
-    return merged
-}
 
 /** Only language-independent case changes are needed in Spanish and English. */
 fun String.lowercase(@Suppress("UNUSED_PARAMETER") locale: java.util.Locale): String = lowercase()

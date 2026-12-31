@@ -1,17 +1,5 @@
 # Files of the Android app compiled as they are for iPhone, relative to
 # app/src/main/java/org/calamares/miga. Files that need only a part are in build.gradle.kts.
-data/allergens/Allergen.kt
-data/allergens/AllergenAnalysis.kt
-data/allergens/AllergenRules.kt
-data/carbs/CarbAnalysis.kt
-data/carbs/CarbFoods.kt
-data/carbs/FoodGroups.kt
-data/export/ExportDto.kt
-data/export/ExportMapper.kt
-data/health/HealthPrefs.kt
-data/health/IngredientWarning.kt
-data/health/MealFit.kt
-data/health/PortionPlan.kt
 data/local/dao/CategoryDao.kt
 data/local/dao/ContentDao.kt
 data/local/dao/FollowDao.kt
@@ -52,27 +40,6 @@ data/local/entity/StepEntity.kt
 data/local/entity/SyncConnectionEntity.kt
 data/local/entity/TagEntity.kt
 data/local/entity/UtensilEntity.kt
-data/model/BookColor.kt
-data/model/ColorTheme.kt
-data/model/CookModeText.kt
-data/model/Enums.kt
-data/model/KitchenEquipment.kt
-data/model/PhotoFrame.kt
-data/model/ProductInfo.kt
-data/model/QuantityFormatting.kt
-data/model/Recipe.kt
-data/model/RecipeBook.kt
-data/model/RecipeDraft.kt
-data/model/RecipeExtras.kt
-data/model/RecipeFilter.kt
-data/model/RecipeFiltering.kt
-data/model/RecipeListViewMode.kt
-data/model/RecipeOrigin.kt
-data/model/RichText.kt
-data/model/ShoppingListItem.kt
-data/model/ShoppingTemplate.kt
-data/model/SourceText.kt
-data/model/UnitInflection.kt
 data/repository/RecipeMappers.kt
 data/tips/CookingTips.kt
 ui/books/BookCover.kt

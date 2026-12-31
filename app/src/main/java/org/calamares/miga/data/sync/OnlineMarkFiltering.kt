@@ -31,7 +31,7 @@ fun OnlineMarkedRecipe.matches(filter: RecipeFilter): Boolean {
         (filter.tags.isEmpty() || filter.tags.all { wanted -> s.tags.any { it.equals(wanted, ignoreCase = true) } }) &&
         (filter.origins.isEmpty() || RecipeOrigin.normalizeCountry(s.originCountry) in filter.origins) &&
         (filter.bookNames.isEmpty() || bookName in filter.bookNames) &&
-        (filter.maxMinutes == null || minutes?.let { it in 1..filter.maxMinutes } == true) &&
+        filter.maxMinutes.let { max -> max == null || minutes?.let { it in 1..max } == true } &&
         matchesAllergens(filter)
 }
 

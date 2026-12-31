@@ -56,7 +56,7 @@ object AppLocale {
         startedWith = language(context)
         forcedLocale = language(context).tag?.let { Locale.forLanguageTag(it) }
         forcedResources = forcedLocale?.let { localized(context, it).resources }
-        L10n.source = AndroidTexts(::resources)
+        L10n.source = AndroidTexts({ locale().language }, ::resources)
     }
 
     fun language(context: Context): AppLanguage =

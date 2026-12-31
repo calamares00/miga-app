@@ -12,8 +12,9 @@ Bring `main` into it often.
 
 ## Conventions
 
-- `shared/src/commonMain` has no Java or Android classes. The Android builds do not notice one, so
-  check with `./gradlew -Pmiga.ios=true :shared:compileKotlinIosSimulatorArm64` (needs no Mac; CI
+- `shared/src/commonMain` has no Java or Android classes; what differs in each system goes in
+  `Platform.kt` (`expect`/`actual`). The Android builds do not notice a Java class there, so check with
+  `./gradlew -Pmiga.ios=true :shared:compileKotlinIosSimulatorArm64` (needs no Mac; CI
   does it on every branch). Its tests are in `commonTest`, with `kotlin.test`, no commas in names.
 - Commits, pull requests, code comments and technical docs are written in **English**. App texts
   exist in Spanish and English (`strings.xml` in `shared/src/androidMain/res/values-es` and

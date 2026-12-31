@@ -18,8 +18,10 @@ val PluralId.resourceId: Int get() = PLURAL_IDS[index]
 @get:DrawableRes
 val IconId.resourceId: Int get() = ICON_IDS[index]
 
-/** The texts in Android's resources. [resources] is asked every time: its language can change. */
-class AndroidTexts(private val resources: () -> Resources) : TextSource {
+/** The texts in Android's resources. [resources] and [chosenLanguage] are asked every time: they can change. */
+class AndroidTexts(private val chosenLanguage: () -> String, private val resources: () -> Resources) : TextSource {
+    override val language: String get() = chosenLanguage()
+
     override fun text(id: TextId, args: Array<out Any?>): String =
         if (args.isEmpty()) resources().getString(id.resourceId) else resources().getString(id.resourceId, *args)
 

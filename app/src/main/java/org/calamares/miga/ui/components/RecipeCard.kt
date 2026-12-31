@@ -138,7 +138,7 @@ fun RecipeCard(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    if (recipe.totalTimeMinutes != null) {
+                    recipe.totalTimeMinutes?.let { minutes ->
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                             Icon(
                                 imageVector = Icons.Outlined.Schedule,
@@ -147,7 +147,7 @@ fun RecipeCard(
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                text = formatDuration(recipe.totalTimeMinutes),
+                                text = formatDuration(minutes),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -253,9 +253,9 @@ fun RecipeGridCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    if (recipe.totalTimeMinutes != null) {
+                    recipe.totalTimeMinutes?.let { minutes ->
                         Text(
-                            text = formatDuration(recipe.totalTimeMinutes),
+                            text = formatDuration(minutes),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

@@ -752,7 +752,7 @@ private fun RecipeDetailContent(
                 // Each ingredient as written ("50 g de panceta"), the amount in the theme colour;
                 // compact rows without per-row buttons.
                 recipe.ingredientGroups.filter { it.ingredients.isNotEmpty() }.forEach { group ->
-                    if (group.name != null) GroupTitle(group.name)
+                    group.name?.let { GroupTitle(it) }
                     RoundedGroup(contentPadding = 6.dp) {
                         Column {
                             group.ingredients.forEachIndexed { index, ingredient ->
@@ -790,7 +790,7 @@ private fun RecipeDetailContent(
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(L10n.str(R.string.method), style = MaterialTheme.typography.titleLarge)
                     recipe.stepGroups.filter { it.instructions.isNotEmpty() }.forEach { group ->
-                        if (group.name != null) GroupTitle(group.name)
+                        group.name?.let { GroupTitle(it) }
                         group.instructions.forEachIndexed { index, instruction ->
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 4.dp)) {
                                 Box(
