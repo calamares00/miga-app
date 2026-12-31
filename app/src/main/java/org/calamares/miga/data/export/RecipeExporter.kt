@@ -2,13 +2,8 @@ package org.calamares.miga.data.export
 
 import org.calamares.miga.data.local.AppFiles
 import org.calamares.miga.TextId
-import org.calamares.miga.data.share.ShareSignature
 import androidx.core.net.toUri
-import org.calamares.miga.data.model.formatDuration
 import org.calamares.miga.data.model.BookDetails
-import org.calamares.miga.data.model.SourceText
-import org.calamares.miga.data.model.displayText
-import org.calamares.miga.data.model.RichText
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -29,16 +24,11 @@ import org.calamares.miga.R
 import org.calamares.miga.data.local.PhotoStorage
 import org.calamares.miga.data.model.HealthColorLevel
 import org.calamares.miga.data.model.Recipe
-import org.calamares.miga.data.model.RecipeOrigin
 import org.calamares.miga.data.model.RecipeBook
 import org.calamares.miga.data.model.RecipePhoto
 import org.calamares.miga.data.model.RecipeBookDraft
-import org.calamares.miga.data.model.ShoppingListGroup
 import org.calamares.miga.data.model.ShoppingStore
 import org.calamares.miga.data.model.ShoppingTemplate
-import org.calamares.miga.data.model.displayCategoryName
-import org.calamares.miga.data.model.formatIngredientText
-import org.calamares.miga.data.model.formatQuantity
 import org.calamares.miga.data.io.LimitedInputStream
 import org.calamares.miga.data.io.ReadLimits
 import org.calamares.miga.data.io.TooLargeException
@@ -154,24 +144,6 @@ object RecipeExporter {
             version++
         }
         return JsonObject(obj + ("version" to JsonPrimitive(version)))
-    }
-
-    fun shareAsText(context: Context, recipe: Recipe) {
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, recipe.name)
-            putExtra(Intent.EXTRA_TEXT, formatRecipeAsText(recipe))
-        }
-        context.startActivity(Intent.createChooser(intent, L10n.str(R.string.share_recipe)))
-    }
-
-    fun shareShoppingListAsText(context: Context, groups: List<ShoppingListGroup>) {
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, L10n.str(R.string.shopping_list_2))
-            putExtra(Intent.EXTRA_TEXT, formatShoppingListAsText(groups))
-        }
-        context.startActivity(Intent.createChooser(intent, L10n.str(R.string.share_list)))
     }
 
     /**
@@ -843,58 +815,6 @@ object RecipeExporter {
             .replace(" ", "_")
             .take(60)
             .ifBlank { L10n.str(R.string.file_name_recipe) }
-
-    private fun formatShoppingListAsText(groups: List<ShoppingListGroup>): String = buildString {
-        appendLine(L10n.str(R.string.shopping_list))
-        groups.forEach { group ->
-            appendLine()
-            appendLine(displayCategoryName(group.categoryName).uppercase())
-            group.items.forEach { item ->
-                append(if (item.checked) "[x] " else "[ ] ")
-                appendLine(listOfNotNull(item.quantity?.let { formatQuantity(it) }, item.unit, item.name).joinToString(" "))
-            }
-        }
-        appendLine()
-        append(ShareSignature.text("list"))
-    }
-
-    private fun formatRecipeAsText(recipe: Recipe): String = buildString {
-        appendLine(recipe.name)
-        appendLine("—".repeat(recipe.name.length.coerceAtMost(40)))
-        append(recipe.difficulty.label)
-        recipe.categoryName?.let { append(" · ").append(it) }
-        RecipeOrigin.label(recipe.origin, recipe.originCountry)?.let { append(" · ").append(it) }
-        recipe.totalTimeMinutes?.let { append(" · ").append(formatDuration(it)) }
-        appendLine(L10n.str(R.string.servings_x, recipe.servings))
-        if (recipe.utensils.isNotEmpty()) appendLine(L10n.str(R.string.utensils) + ": " + recipe.utensils.joinToString(", "))
-        appendLine()
-        appendLine(L10n.str(R.string.ingredients).uppercase())
-        recipe.ingredientGroups.forEach { group ->
-            if (group.ingredients.isNotEmpty()) {
-                group.name?.let { appendLine(it.uppercase()) }
-                group.ingredients.forEach { appendLine("- " + it.displayText()) }
-            }
-        }
-        appendLine()
-        appendLine(L10n.str(R.string.method).uppercase())
-        recipe.stepGroups.forEach { group ->
-            if (group.instructions.isNotEmpty()) {
-                group.name?.let { appendLine(it.uppercase()) }
-                group.instructions.forEachIndexed { index, instruction -> appendLine("${index + 1}. ${RichText.toPlainText(instruction)}") }
-            }
-        }
-        if (recipe.notes.isNotBlank()) {
-            appendLine()
-            appendLine(L10n.str(R.string.notes).uppercase())
-            appendLine(RichText.toPlainText(recipe.notes))
-        }
-        if (recipe.source.isNotBlank()) {
-            appendLine()
-            appendLine(L10n.str(R.string.source) + ": " + SourceText.plain(recipe.source))
-        }
-        appendLine()
-        append(ShareSignature.text("recipe"))
-    }
 }
 
 /** Result of merging a shared book file, see [RecipeExporter.importSharedBook]. */

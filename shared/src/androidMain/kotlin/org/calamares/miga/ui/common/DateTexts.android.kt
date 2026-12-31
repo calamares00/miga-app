@@ -24,4 +24,4 @@ actual fun shortDate(millis: Long): String =
     DateUtils.formatDateTime(AppContext.app, millis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH)
 
 /** The phone's own (Spanish of Mexico...) while it speaks the app's language, which can be another. */
-private fun appLocale(): Locale = Locale.getDefault().takeIf { it.language == L10n.language } ?: Locale.forLanguageTag(L10n.language)
+internal fun appLocale(): Locale = Locale.getDefault().takeIf { it.language == L10n.language } ?: Locale.forLanguageTag(L10n.language)

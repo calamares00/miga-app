@@ -1,5 +1,7 @@
 package org.calamares.miga.ui.navigation
 
+import org.calamares.miga.data.share.RecipeLinks
+import org.calamares.miga.data.share.ShoppingEvents
 import org.calamares.miga.android.BuildConfig
 import org.calamares.miga.bestEffort
 import org.calamares.miga.ui.favorites.LinkImportHost
@@ -93,8 +95,6 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.calamares.miga.data.share.AppShortcuts
-import org.calamares.miga.data.share.RecipeLinkIntents
-import org.calamares.miga.data.share.ShoppingIntents
 
 private fun repositoryOf(context: android.content.Context): RecipeRepository =
     (context.applicationContext as MigaApp).repository
@@ -195,7 +195,7 @@ fun MigaNavHost(initialRoute: String? = null) {
     /**
      * Text shared to Miga or the widget button: go to the shopping tab, which consumes the event.
      */
-    val shoppingEvent by ShoppingIntents.event.collectAsStateWithLifecycle()
+    val shoppingEvent by ShoppingEvents.event.collectAsStateWithLifecycle()
     LaunchedEffect(shoppingEvent) {
         if (shoppingEvent != null) {
             navController.navigate(Destinations.SHOPPING_LIST_ROUTE) {
@@ -207,7 +207,7 @@ fun MigaNavHost(initialRoute: String? = null) {
     }
 
     /** A recipe link shared to Miga (Instagram, the browser): import it in the book the user picks. */
-    val sharedLink by RecipeLinkIntents.event.collectAsStateWithLifecycle()
+    val sharedLink by RecipeLinks.event.collectAsStateWithLifecycle()
     val linkScope = rememberCoroutineScope()
     val social = sharedLink?.let { SocialFeeds.parse(it.url) }
     // A channel or profile: follow it in Favourites.
@@ -234,10 +234,10 @@ fun MigaNavHost(initialRoute: String? = null) {
         FollowSharedDialog(
             link = social,
             onFollow = {
-                RecipeLinkIntents.consume()
+                RecipeLinks.consume()
                 followShared(social, emptySet())
             },
-            onDismiss = { RecipeLinkIntents.consume() }
+            onDismiss = { RecipeLinks.consume() }
         )
     } else sharedLink?.let { link ->
         val books by remember { repository.books.observeRecipeBooks() }.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -246,7 +246,7 @@ fun MigaNavHost(initialRoute: String? = null) {
             books = books.filter { it.acceptsRecipes },
             // A video or reel can also be kept in Favourites to cook it later.
             onSave = if (social != null) ({
-                RecipeLinkIntents.consume()
+                RecipeLinks.consume()
                 linkScope.launch {
                     val post = repository.follows.postFromLink(social)
                     if (post != null) repository.follows.save(post)
@@ -254,7 +254,7 @@ fun MigaNavHost(initialRoute: String? = null) {
                 }
             }) else null,
             onImport = { bookId ->
-                RecipeLinkIntents.consume()
+                RecipeLinks.consume()
                 navController.navigate(Destinations.BOOKS_ROUTE) {
                     popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                     launchSingleTop = true
@@ -262,10 +262,10 @@ fun MigaNavHost(initialRoute: String? = null) {
                 navController.navigate(Destinations.editor(bookId = bookId, sourceRecipeUrl = link.url)) { launchSingleTop = true }
             },
             onShoppingList = {
-                RecipeLinkIntents.consume()
-                ShoppingIntents.shareText(link.text)
+                RecipeLinks.consume()
+                ShoppingEvents.postText(link.text)
             },
-            onDismiss = { RecipeLinkIntents.consume() }
+            onDismiss = { RecipeLinks.consume() }
         )
     }
 

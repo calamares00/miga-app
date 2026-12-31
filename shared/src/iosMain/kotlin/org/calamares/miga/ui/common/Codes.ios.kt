@@ -1,0 +1,49 @@
+package org.calamares.miga.ui.common
+
+import kotlinx.cinterop.useContents
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.usePinned
+import org.calamares.miga.L10n
+import org.calamares.miga.R
+import org.jetbrains.skia.Image
+import platform.CoreGraphics.CGAffineTransformMakeScale
+import platform.CoreImage.CIContext
+import platform.CoreImage.CIFilter
+import platform.CoreImage.createCGImage
+import platform.CoreImage.filterWithName
+import platform.Foundation.NSData
+import platform.Foundation.NSString
+import platform.Foundation.NSUTF8StringEncoding
+import platform.Foundation.dataUsingEncoding
+import platform.Foundation.setValue
+import platform.UIKit.UIImage
+import platform.UIKit.UIImagePNGRepresentation
+import platform.posix.memcpy
+
+/** Reading codes with the camera is not on iPhone yet. */
+@Composable
+actual fun rememberCodeScanner(kind: CodeKind, prompt: String, onCode: (String) -> Unit): () -> Unit =
+    { showNotice(L10n.str(R.string.no_camera_app)) }
+
+@OptIn(ExperimentalForeignApi::class)
+@Suppress("CAST_NEVER_SUCCEEDS") // Kotlin/Native bridges String and NSString; the compiler does not know.
+actual fun qrImage(text: String, sizePx: Int): ImageBitmap? {
+    val filter = CIFilter.filterWithName("CIQRCodeGenerator") ?: return null
+    filter.setValue((text as NSString).dataUsingEncoding(NSUTF8StringEncoding), forKey = "inputMessage")
+    filter.setValue("M", forKey = "inputCorrectionLevel")
+    // One pixel per module, with its white margin; null when the text is too long.
+    val small = filter.outputImage ?: return null
+    val scale = sizePx / small.extent.useContents { size.width }
+    val large = small.imageByApplyingTransform(CGAffineTransformMakeScale(scale, scale))
+    val image = CIContext.context().createCGImage(large, large.extent) ?: return null
+    val png = UIImagePNGRepresentation(UIImage.imageWithCGImage(image)) ?: return null
+    return Image.makeFromEncoded(png.toByteArray()).toComposeImageBitmap()
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun NSData.toByteArray(): ByteArray =
+    ByteArray(length.toInt()).also { copy -> if (copy.isNotEmpty()) copy.usePinned { memcpy(it.addressOf(0), bytes, length) } }

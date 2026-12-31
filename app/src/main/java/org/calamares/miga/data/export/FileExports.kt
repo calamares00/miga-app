@@ -1,5 +1,7 @@
 package org.calamares.miga.data.export
 
+import org.calamares.miga.ui.common.shareText
+import org.calamares.miga.data.export.recipeText
 import org.calamares.miga.data.ai.WorkIcon
 import org.calamares.miga.AppLocale
 import org.calamares.miga.data.remote.ShareUploadResult
@@ -278,7 +280,7 @@ object FileExports {
         ShareAction.LINK -> shareRecipeLink(context, recipe)
         ShareAction.PDF -> exportRecipe(context, recipe, ExportFormat.PDF)
         ShareAction.IMAGE -> exportRecipe(context, recipe, ExportFormat.IMAGE, accent)
-        ShareAction.TEXT -> { RecipeExporter.shareAsText(context, recipe); true }
+        ShareAction.TEXT -> { shareText(recipeText(recipe), recipe.name, L10n.str(R.string.share_recipe)); true }
         ShareAction.SAVE_COPY -> exportRecipe(context, recipe, ExportFormat.MIGA_FILE)
     }
 

@@ -17,3 +17,9 @@ expect fun copyText(text: String, notice: String? = null)
 
 /** A short message over the app, which goes away on its own. */
 expect fun showNotice(text: String)
+
+/** The text in the clipboard; null without one. */
+expect fun pasteText(): String?
+
+/** Offers the apps [text] can be sent with. [subject] goes to those that have one (mail); [title] names the panel on Android. */
+expect fun shareText(text: String, subject: String, title: String)

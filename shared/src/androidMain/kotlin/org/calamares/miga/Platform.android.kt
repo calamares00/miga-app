@@ -24,6 +24,7 @@ actual fun nowMillis(): Long = System.currentTimeMillis()
 
 actual val phoneMaker: String get() = Build.MANUFACTURER.orEmpty()
 actual val phoneModel: String get() = Build.MODEL.orEmpty()
+actual val phoneArchitecture: String? get() = Build.SUPPORTED_ABIS.firstOrNull()
 
 internal actual val ioDispatcher: CoroutineDispatcher get() = Dispatchers.IO
 
@@ -36,5 +37,6 @@ actual class SharedCache<K : Any, V : Any> {
     actual operator fun set(key: K, value: V) {
         map[key] = value
     }
+    actual fun remove(key: K): V? = map.remove(key)
     actual fun clear() = map.clear()
 }

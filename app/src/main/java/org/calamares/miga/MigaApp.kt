@@ -60,6 +60,8 @@ open class MigaApp : Application(), AppServices {
         AppContext.app = this
         appServices = this
         AppInfo.version = BuildConfig.VERSION_NAME
+        AppInfo.versionCode = BuildConfig.VERSION_CODE
+        AppInfo.debug = BuildConfig.DEBUG
         AppInfo.fromPlayStore = BuildConfig.FLAVOR == "play"
     }
 

@@ -1,5 +1,7 @@
 package org.calamares.miga.ui.detail
 
+import org.calamares.miga.ui.common.rememberMicrophone
+import org.calamares.miga.data.voice.Listening
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import kotlin.math.roundToInt
@@ -31,7 +33,6 @@ import androidx.compose.material3.LocalContentColor
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
-import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
@@ -106,7 +107,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -176,9 +176,9 @@ fun CookModeOverlay(recipe: Recipe, ttsVoiceName: String?, onClose: () -> Unit, 
     var showNewTimer by remember { mutableStateOf(false) }
     var keepScreenOn by remember { mutableStateOf(cookPrefs(context).getBoolean(KEY_KEEP_SCREEN_ON, true)) }
 
-    val speechAvailable = remember { SpeechDictation.isAvailable(context) }
+    val speechAvailable = remember { SpeechDictation.isAvailable() }
     val dictationLanguage = org.calamares.miga.ui.components.rememberDictationLanguage()
-    var activeRecognizer by remember { mutableStateOf<SpeechRecognizer?>(null) }
+    var activeListening by remember { mutableStateOf<Listening?>(null) }
     var isListeningForCommand by remember { mutableStateOf(false) }
     var voiceFeedback by remember { mutableStateOf<String?>(null) }
     /** Hands-free: listens for commands continuously, so a dirty hand never has to touch the phone. */
@@ -252,7 +252,7 @@ fun CookModeOverlay(recipe: Recipe, ttsVoiceName: String?, onClose: () -> Unit, 
         onDispose {
             engine.stop()
             engine.shutdown()
-            activeRecognizer?.destroy()
+            activeListening?.close()
         }
     }
 
@@ -303,10 +303,10 @@ fun CookModeOverlay(recipe: Recipe, ttsVoiceName: String?, onClose: () -> Unit, 
     fun beginListeningForCommand() {
         voiceFeedback = null
         isListeningForCommand = true
-        activeRecognizer = SpeechDictation.startListening(context, dictationLanguage) { result ->
+        activeListening = SpeechDictation.startListening(dictationLanguage) { result ->
             isListeningForCommand = false
-            activeRecognizer?.destroy()
-            activeRecognizer = null
+            activeListening?.close()
+            activeListening = null
             voiceFeedback = when (result) {
                 is DictationResult.Success -> {
                     val command = CookModeVoiceCommands.parse(result.text)
@@ -319,15 +319,15 @@ fun CookModeOverlay(recipe: Recipe, ttsVoiceName: String?, onClose: () -> Unit, 
 
     /** One recognition, as a suspending call; cancelling it (leaving hands-free) stops the microphone. */
     suspend fun listenOnce(): DictationResult = suspendCancellableCoroutine { continuation ->
-        val recognizer = SpeechDictation.startListening(context, dictationLanguage) { result ->
-            activeRecognizer?.destroy()
-            activeRecognizer = null
+        val listeningNow = SpeechDictation.startListening(dictationLanguage) { result ->
+            activeListening?.close()
+            activeListening = null
             if (continuation.isActive) continuation.resume(result)
         }
-        activeRecognizer = recognizer
+        activeListening = listeningNow
         continuation.invokeOnCancellation {
-            recognizer.destroy()
-            if (activeRecognizer === recognizer) activeRecognizer = null
+            listeningNow.close()
+            if (activeListening === listeningNow) activeListening = null
         }
     }
 
@@ -358,25 +358,20 @@ fun CookModeOverlay(recipe: Recipe, ttsVoiceName: String?, onClose: () -> Unit, 
 
     /** What the microphone permission was asked for: a single command or hands-free. */
     var pendingVoiceStart by remember { mutableStateOf<Boolean?>(null) }
-    val voiceCommandPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    val askMicrophone = rememberMicrophone { granted ->
         if (granted) {
             if (pendingVoiceStart == true) handsFree = true else beginListeningForCommand()
         }
         pendingVoiceStart = null
     }
 
-    fun hasMicPermission() =
-        ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-
     fun onMicClick() {
         if (isListeningForCommand) {
-            activeRecognizer?.stopListening()
+            activeListening?.stop()
             return
         }
-        if (hasMicPermission()) beginListeningForCommand() else {
-            pendingVoiceStart = false
-            voiceCommandPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-        }
+        pendingVoiceStart = false
+        askMicrophone()
     }
 
     fun toggleHandsFree() {
@@ -386,10 +381,9 @@ fun CookModeOverlay(recipe: Recipe, ttsVoiceName: String?, onClose: () -> Unit, 
                 isListeningForCommand = false
                 voiceFeedback = L10n.str(R.string.hands_free_off)
             }
-            hasMicPermission() -> handsFree = true
             else -> {
                 pendingVoiceStart = true
-                voiceCommandPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                askMicrophone()
             }
         }
     }
