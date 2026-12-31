@@ -1,7 +1,7 @@
 package org.calamares.miga
 
 import androidx.room.Room
-import androidx.sqlite.driver.NativeSQLiteDriver
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
@@ -42,7 +42,8 @@ private class BundledPack(val id: String, val version: Int, val series: String? 
 class Library {
     private val documents = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true).first().toString()
     private val db = Room.databaseBuilder<AppDatabase>("$documents/${AppDatabase.DATABASE_NAME}")
-        .setDriver(NativeSQLiteDriver())
+        // Not the phone's SQLite: Apple builds it without extensions and androidx.sqlite can't open it.
+        .setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(Dispatchers.IO)
         .build()
     private val json = Json { ignoreUnknownKeys = true }
