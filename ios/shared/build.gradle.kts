@@ -36,15 +36,6 @@ abstract class CopyAppSources : DefaultTask() {
         list.get().asFile.readLines().filter { it.isNotBlank() && !it.startsWith("#") }
             .forEach { write(it, from.resolve(it).readText()) }
 
-        // Room creates the database through this object outside Android (there is no reflection).
-        val database = from.resolve("data/local/AppDatabase.kt").readText()
-        write(
-            "data/local/AppDatabase.kt",
-            database.replaceOnce("@Database(", "@androidx.room.ConstructedBy(AppDatabaseConstructor::class)\n@Database(") +
-                "\n@Suppress(\"KotlinNoActualForExpect\")\n" +
-                "expect object AppDatabaseConstructor : androidx.room.RoomDatabaseConstructor<AppDatabase> {\n" +
-                "    override fun initialize(): AppDatabase\n}\n"
-        )
         write("ui/books/RecipeBookCards.kt", part(from.resolve("ui/books/RecipeBookCards.kt").readText(), "/** Pin shown on the cover"))
         write(
             "ui/detail/RecipeDetailScreen.kt",

@@ -3,7 +3,7 @@ package org.calamares.miga.data.local.entity
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 /**
  * Additional shopping list (Home, Party...); the default list ("main") has no row. Same sync fields
@@ -13,7 +13,7 @@ import java.util.UUID
 @Entity(tableName = "shopping_lists", indices = [Index(value = ["uid"], unique = true)])
 data class ShoppingListEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val uid: String = UUID.randomUUID().toString(),
+    val uid: String = Uuid.random().toString(),
     val name: String,
     val createdAt: Long,
     val updatedAt: Long = createdAt,

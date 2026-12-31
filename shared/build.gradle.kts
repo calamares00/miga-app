@@ -6,6 +6,8 @@ plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kmp.library)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
 }
 
 apply(from = "../gradle/texts.gradle.kts")
@@ -42,6 +44,7 @@ kotlin {
             dependencies {
                 implementation(libs.kotlinx.coroutines.core)
                 implementation(libs.kotlinx.serialization.json)
+                api(libs.room.runtime)
             }
         }
         androidMain {
@@ -53,5 +56,22 @@ kotlin {
         commonTest.dependencies {
             implementation(kotlin("test"))
         }
+    }
+}
+
+/**
+ * Room's Gradle plugin exports the schema of every database version to schemas/ (committed): CI
+ * checks they are, and the migration tests open old versions from them. Unlike the plain
+ * room.schemaLocation KSP option, it writes per variant and copies afterwards, so building debug
+ * and release together no longer races on the same file.
+ */
+room {
+    schemaDirectory("$projectDir/schemas")
+}
+
+dependencies {
+    // One per target: kspAndroid, kspIosArm64...
+    kotlin.targets.configureEach {
+        if (name != "metadata") add("ksp" + name.replaceFirstChar { it.uppercase() }, libs.room.compiler)
     }
 }

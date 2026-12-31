@@ -1,7 +1,9 @@
 package org.calamares.miga.data.local
 
+import androidx.room.ConstructedBy
 import androidx.room.Database
 import androidx.room.RoomDatabase
+import androidx.room.RoomDatabaseConstructor
 import org.calamares.miga.data.local.dao.CategoryDao
 import org.calamares.miga.data.local.dao.FollowDao
 import org.calamares.miga.data.local.dao.ContentDao
@@ -46,6 +48,7 @@ import org.calamares.miga.data.local.entity.UtensilEntity
 import org.calamares.miga.data.local.entity.RecipeNoteEntity
 import org.calamares.miga.data.local.dao.RecipeNoteDao
 
+@ConstructedBy(AppDatabaseConstructor::class)
 @Database(
     entities = [
         RecipeEntity::class,
@@ -74,8 +77,8 @@ import org.calamares.miga.data.local.dao.RecipeNoteDao
         OnlineRecipeEntity::class,
         OnlineRecipeMarkEntity::class
     ],
-    // The schema of each version is exported to app/schemas by Room's Gradle plugin (see
-    // app/build.gradle.kts) for the migration tests; a new version needs its JSON committed.
+    // The schema of each version is exported to shared/schemas by Room's Gradle plugin (see
+    // shared/build.gradle.kts) for the migration tests; a new version needs its JSON committed.
     version = AppDatabase.VERSION,
     exportSchema = true
 )
@@ -105,4 +108,10 @@ abstract class AppDatabase : RoomDatabase() {
         /** Current schema version; a new one needs a migration in ALL_MIGRATIONS and its schema committed. */
         const val VERSION = 32
     }
+}
+
+/** How Room creates the database where there is no reflection (iPhone). It writes the other half. */
+@Suppress("KotlinNoActualForExpect")
+expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase> {
+    override fun initialize(): AppDatabase
 }
