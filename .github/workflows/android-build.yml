@@ -169,10 +169,21 @@ jobs:
           restore-keys: robolectric-
 
       # They take about 5 minutes: a test that hangs is stopped, and the results uploaded below show
-      # which classes had finished.
+      # which classes had finished. Before that, after 9 minutes, it prints where each thread is: it
+      # has hung now and then, only here.
       - name: Unit tests
         timeout-minutes: 15
-        run: ./gradlew :shared:testAndroidHostTest :app:testPlayDebugUnitTest :app:compileFdroidDebugUnitTestKotlin --stacktrace
+        run: |
+          (
+            sleep 540 > /dev/null 2>&1
+            for pid in $(pgrep -f GradleWorkerMain); do
+              echo "===== Threads of the test process $pid"
+              "$JAVA_HOME/bin/jstack" -l "$pid"
+            done
+          ) &
+          watcher=$!
+          trap 'kill $watcher 2>/dev/null || true' EXIT
+          ./gradlew :shared:testAndroidHostTest :app:testPlayDebugUnitTest :app:compileFdroidDebugUnitTestKotlin --stacktrace
 
       # Every database version needs its Room schema (shared/schemas) committed, or migrations to
       # later versions cannot be tested. The build exports it; a new or changed one fails here and
