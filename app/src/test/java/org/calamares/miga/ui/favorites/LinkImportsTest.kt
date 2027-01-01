@@ -98,7 +98,7 @@ class LinkImportsTest {
 
         val bookId = runBlocking { app.database.recipeBookDao().insert(RecipeBookEntity(uid = "fav${System.nanoTime()}", name = "Web", coverPhotoUri = null, createdAt = 0L)) }
         val editor = RecipeEditorViewModel(app.repository, app.settingsRepository, Destinations.NEW_RECIPE_ID, bookId)
-        editor.startUrlImport(app, "$base/receta", LinkImports.take(id))
+        editor.startUrlImport("$base/receta", LinkImports.take(id))
         val deadline = System.currentTimeMillis() + 15_000
         while (editor.visionState.value !is VisionState.Loaded && System.currentTimeMillis() < deadline) {
             shadowOf(Looper.getMainLooper()).idle()

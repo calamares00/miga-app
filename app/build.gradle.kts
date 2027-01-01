@@ -183,7 +183,6 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.datastore.preferences)
     implementation(libs.biometric)
-    implementation(libs.exifinterface)
     implementation(libs.work.runtime.ktx)
     implementation(libs.zxing.core)
     implementation(libs.zxing.embedded)

@@ -76,6 +76,7 @@ kotlin {
             dependencies {
                 implementation(libs.androidx.annotation)
                 implementation(libs.activity.compose)
+                implementation(libs.exifinterface)
                 implementation(libs.zxing.core)
                 implementation(libs.zxing.embedded)
             }

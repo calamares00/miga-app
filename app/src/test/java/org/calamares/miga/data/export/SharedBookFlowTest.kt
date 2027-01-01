@@ -18,6 +18,7 @@ import org.calamares.miga.data.local.AppDatabase
 import org.calamares.miga.data.local.entity.RecipeBookEntity
 import org.calamares.miga.data.repository.RecipeRepository
 import org.calamares.miga.data.repository.copyRecipeToBook
+import org.calamares.miga.data.share.BookFiles
 import org.calamares.miga.data.share.BookFileIntents
 import org.calamares.miga.data.share.IncomingBookFile
 import org.junit.After
@@ -70,13 +71,13 @@ class SharedBookFlowTest {
 
     /** What MainActivity does with "Open with Miga" from WhatsApp, then the books screen. */
     private suspend fun receive(file: String, type: String = "application/zip"): LibraryImportParseResult.Success {
-        BookFileIntents.consume()
+        BookFiles.consume()
         assertTrue(BookFileIntents.handle(context, Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(file), type)))
         val event = withTimeout(5000) {
-            while (BookFileIntents.event.value == null) delay(20)
-            BookFileIntents.event.value!!
+            while (BookFiles.event.value == null) delay(20)
+            BookFiles.event.value!!
         }
-        BookFileIntents.consume()
+        BookFiles.consume()
         val copy = (event as IncomingBookFile.Ready).file
         val parsed = RecipeExporter.parseLibraryImport(copy)
         assertTrue("parse: $parsed", parsed is LibraryImportParseResult.Success)
