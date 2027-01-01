@@ -10,6 +10,10 @@ updates:
       # 2.5 is planned for CodeQL 2.27.8 (github/codeql#23167): drop this once it ships.
       - dependency-name: "org.jetbrains.kotlin*"
         versions: [">= 2.5.0"]
+      # Coil 3.7.0 is built with Kotlin 2.5, which Kotlin 2.4 cannot link on iPhone. Drop this
+      # together with the rule above and set coilShared to the version of coil.
+      - dependency-name: "io.coil-kt.coil3:*"
+        versions: [">= 3.7.0"]
     groups:
       gradle:
         patterns: ["*"]
