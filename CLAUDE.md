@@ -3,7 +3,7 @@
 Android recipe and shopping list app (`org.calamares.miga`): Kotlin, Jetpack Compose, Room.
 
 `shared/` is a Kotlin Multiplatform module with the code that also runs on iPhone; `app/` is the
-Android app on top of it and `ios/` the iPhone one (for now a proof in the simulator, see its
+Android app on top of it and `ios/` the iPhone one (for now only in the simulator, see its
 README). Code moves from `app/` to `shared/` step by step, keeping its packages.
 
 The iPhone work is gathered in the `iphone` branch: its pull requests go there, without raising the

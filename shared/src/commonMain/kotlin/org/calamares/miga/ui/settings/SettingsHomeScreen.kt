@@ -1,6 +1,6 @@
 package org.calamares.miga.ui.settings
 
-import org.calamares.miga.android.BuildConfig
+import org.calamares.miga.AppInfo
 import org.calamares.miga.data.health.AllergenDisplay
 import androidx.compose.ui.graphics.Color
 import org.calamares.miga.ui.components.AdaptiveScaffold
@@ -179,7 +179,7 @@ fun SettingsHomeScreen(
                         add(HomeItem(Icons.Filled.NewReleases, L10n.str(R.string.whats_new), L10n.str(R.string.whats_new_each_version), onClick = onOpenChangelog))
                     }
                     add(HomeItem(Icons.AutoMirrored.Filled.HelpOutline, L10n.str(R.string.help_support), L10n.str(R.string.faq_contact), onClick = onHelp))
-                    add(HomeItem(Icons.Filled.Info, L10n.str(R.string.about), L10n.str(R.string.version_x_privacy_policy, BuildConfig.VERSION_NAME), onClick = onAbout))
+                    add(HomeItem(Icons.Filled.Info, L10n.str(R.string.about), L10n.str(R.string.version_x_privacy_policy, AppInfo.version), onClick = onAbout))
                 }
             )
         }

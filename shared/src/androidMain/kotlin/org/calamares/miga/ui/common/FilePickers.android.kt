@@ -37,6 +37,20 @@ actual fun rememberFileSaver(onDone: (saved: Boolean) -> Unit): (uri: String, na
 }
 
 @Composable
+actual fun rememberNewFile(
+    mimeType: String,
+    write: suspend (uri: String) -> String?,
+    onDone: (error: String?) -> Unit,
+    onCancel: () -> Unit
+): (name: String) -> Unit {
+    val scope = rememberCoroutineScope()
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(mimeType)) { uri ->
+        if (uri == null) onCancel() else scope.launch { onDone(write(uri.toString())) }
+    }
+    return { name -> launcher.launch(name) }
+}
+
+@Composable
 actual fun rememberFilePicker(onPicked: (uri: String) -> Unit): () -> Unit {
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { onPicked(it.toString()) } }
     return { launcher.launch(BACKUP_MIME_TYPES) }

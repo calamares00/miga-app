@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.common
 
+import platform.UIKit.UIApplicationOpenSettingsURLString
 import org.calamares.miga.data.local.AppFiles
 import platform.UIKit.popoverPresentationController
 import platform.UIKit.UIActivityViewController
@@ -61,4 +62,12 @@ internal fun topController(): UIViewController? {
     var top = UIApplication.sharedApplication.keyWindow?.rootViewController
     while (top?.presentedViewController != null) top = top.presentedViewController
     return top
+}
+
+actual fun clearClipboard() {
+    UIPasteboard.generalPasteboard.items = emptyList<Any>()
+}
+
+actual fun openAppSettings() {
+    openUrl(UIApplicationOpenSettingsURLString)
 }

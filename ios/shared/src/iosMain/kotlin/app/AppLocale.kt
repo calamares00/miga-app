@@ -3,10 +3,6 @@ package org.calamares.miga
 import org.calamares.miga.data.local.AppAssets
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import platform.Foundation.NSBundle
-import platform.Foundation.NSString
-import platform.Foundation.NSUTF8StringEncoding
-import platform.Foundation.stringWithContentsOfFile
 
 @Serializable
 private class Texts(val strings: List<String>, val plurals: List<Map<String, String>>)
@@ -24,9 +20,3 @@ object AppLocale : TextSource {
         return formatText(forms[if (count == 1) "one" else "other"] ?: forms.getValue("other"), args.toList())
     }
 }
-
-/** Folder of the app bundle with what build/bundle/content holds. */
-internal val bundleFolder: String get() = NSBundle.mainBundle.resourcePath + "/content"
-
-@OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
-internal fun readText(path: String): String? = NSString.stringWithContentsOfFile(path, NSUTF8StringEncoding, null)

@@ -1,22 +1,13 @@
 package org.calamares.miga.ui.welcome
 
+import org.calamares.miga.ui.common.PhonePermission
+import org.calamares.miga.ui.common.PHONE_PERMISSIONS
+import org.calamares.miga.ui.common.rememberPermissions
 import org.calamares.miga.ui.common.openWebLink
-import org.calamares.miga.AppLocale
 import org.calamares.miga.TextId
-import org.calamares.miga.bestEffort
 import org.calamares.miga.ui.components.AppVersionTag
-import android.annotation.SuppressLint
-import androidx.core.net.toUri
 import org.calamares.miga.L10n
 import org.calamares.miga.R
-import android.Manifest
-import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
-import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -71,7 +62,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -79,17 +69,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.launch
-import org.calamares.miga.data.cook.TimerAlarms
 
 /** One page of the tour: what Miga does in one area, in three key points, and where to read more. */
 private data class TourPage(
@@ -196,7 +183,6 @@ fun WelcomeScreen(
     val pages = remember { tourPages() }
     val pagerState = rememberPagerState(pageCount = { pages.size })
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
     val current = pages[pagerState.currentPage]
     val isLast = current.kind == TourPage.Kind.FINISH
 
@@ -269,7 +255,7 @@ private fun PageHeader(page: TourPage) {
         Icon(page.icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(46.dp))
     }
     Text(
-        page.kicker.uppercase(AppLocale.locale()),
+        page.kicker.uppercase(),
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(top = 24.dp)
@@ -326,30 +312,22 @@ private fun Dots(count: Int, current: Int) {
     }
 }
 
-/** A permission Miga may ask for, with what it is for. All of them are optional. */
-private enum class TourPermission(val icon: ImageVector, val title: TextId, val purpose: TextId, val permission: String?) {
-    // Only asked on Android 13+, where the permission exists (see isGranted).
-    @SuppressLint("InlinedApi")
-    NOTIFICATIONS(Icons.Filled.Notifications, R.string.permission_notifications, R.string.permission_notifications_purpose, Manifest.permission.POST_NOTIFICATIONS),
-    ALARMS(Icons.Filled.Alarm, R.string.permission_alarms, R.string.permission_alarms_purpose, null),
-    MICROPHONE(Icons.Filled.Mic, R.string.permission_microphone, R.string.permission_microphone_purpose, Manifest.permission.RECORD_AUDIO),
-    CAMERA(Icons.Filled.PhotoCamera, R.string.permission_camera, R.string.permission_camera_purpose, Manifest.permission.CAMERA);
+/** How the tour shows a permission: its icon, its name and what it is for. */
+private class TourPermission(val icon: ImageVector, val title: TextId, val purpose: TextId)
 
-    fun isGranted(context: Context): Boolean = when (this) {
-        NOTIFICATIONS -> Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        ALARMS -> TimerAlarms.areExact()
-        else -> ContextCompat.checkSelfPermission(context, permission!!) == PackageManager.PERMISSION_GRANTED
-    }
+private fun PhonePermission.shown(): TourPermission = when (this) {
+    PhonePermission.NOTIFICATIONS -> TourPermission(Icons.Filled.Notifications, R.string.permission_notifications, R.string.permission_notifications_purpose)
+    PhonePermission.ALARMS -> TourPermission(Icons.Filled.Alarm, R.string.permission_alarms, R.string.permission_alarms_purpose)
+    PhonePermission.MICROPHONE -> TourPermission(Icons.Filled.Mic, R.string.permission_microphone, R.string.permission_microphone_purpose)
+    PhonePermission.CAMERA -> TourPermission(Icons.Filled.PhotoCamera, R.string.permission_camera, R.string.permission_camera_purpose)
 }
 
 /**
  * The permissions, each with what it is for, whether it is granted and a button to allow it.
- * They are checked again when the user comes back from Android's settings.
+ * They are checked again when the user comes back from the phone's settings.
  */
 @Composable
 private fun PermissionList() {
-    val context = LocalContext.current
     var refresh by remember { mutableIntStateOf(0) }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -357,19 +335,14 @@ private fun PermissionList() {
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    // A permission denied after asking can only be given in Android's settings.
-    var askedOnce by remember { mutableStateOf(emptySet<TourPermission>()) }
-    var asking by remember { mutableStateOf<TourPermission?>(null) }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        asking?.let { askedOnce = askedOnce + it }
-        refresh++
-    }
+    val permissions = rememberPermissions { refresh++ }
     Column(
         modifier = Modifier.padding(top = 20.dp).widthIn(max = 440.dp).fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        TourPermission.entries.forEach { item ->
-            val granted = remember(refresh) { item.isGranted(context) }
+        PHONE_PERMISSIONS.forEach { permission ->
+            val item = permission.shown()
+            val granted = remember(refresh) { permissions.isGranted(permission) }
             Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
                 Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(item.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
@@ -387,18 +360,7 @@ private fun PermissionList() {
                             modifier = Modifier.size(28.dp)
                         )
                     } else {
-                        FilledTonalButton(onClick = {
-                            when {
-                                item == TourPermission.ALARMS && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
-                                    openSettings(context, Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:${context.packageName}".toUri()))
-                                item in askedOnce ->
-                                    openSettings(context, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri()))
-                                else -> {
-                                    asking = item
-                                    launcher.launch(item.permission!!)
-                                }
-                            }
-                        }) { Text(L10n.str(R.string.permission_allow)) }
+                        FilledTonalButton(onClick = { permissions.ask(permission) }) { Text(L10n.str(R.string.permission_allow)) }
                     }
                 }
             }
@@ -411,8 +373,4 @@ private fun PermissionList() {
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
         )
     }
-}
-
-private fun openSettings(context: Context, intent: Intent) {
-    bestEffort { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }

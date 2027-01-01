@@ -2260,4 +2260,6 @@
     <string name="connected_as_x_y">"Connected as %1$s · %2$s"</string>
     <string name="connected_from_x">"Connected from %1$s · no name"</string>
     <string name="online_remove_body">"“%1$s” leaves your books. It stays on the server and you can add it again from “Available on the server”."</string>
+    <string name="language_in_phone_settings">"Miga's language is chosen in the phone's settings, under Miga."</string>
+    <string name="open_phone_settings">"Open settings"</string>
 </resources>

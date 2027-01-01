@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.common
 
+import android.provider.Settings
 import org.calamares.miga.bestEffort
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -48,4 +49,21 @@ actual fun shareFile(uri: String, mimeType: String, title: String) {
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     bestEffort { app.startActivity(Intent.createChooser(intent, title).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
+}
+
+actual fun clearClipboard() {
+    bestEffort {
+        val clipboard = AppContext.app.getSystemService(ClipboardManager::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) clipboard?.clearPrimaryClip()
+        else clipboard?.setPrimaryClip(ClipData.newPlainText("", ""))
+    }
+}
+
+actual fun openAppSettings() {
+    bestEffort {
+        AppContext.app.startActivity(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${AppContext.app.packageName}".toUri())
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    }
 }

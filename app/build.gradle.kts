@@ -182,7 +182,6 @@ dependencies {
     implementation(libs.coil.network.okhttp)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.datastore.preferences)
-    implementation(libs.biometric)
     implementation(libs.work.runtime.ktx)
     implementation(libs.zxing.core)
     implementation(libs.zxing.embedded)
@@ -198,5 +197,7 @@ dependencies {
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.roborazzi)
+    // What reads the shared icons on iPhone.
+    testImplementation(libs.shared.compose.resources)
     debugImplementation(libs.compose.ui.test.manifest)
 }

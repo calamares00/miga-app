@@ -1,8 +1,10 @@
 package org.calamares.miga.ui.navigation
 
+import org.calamares.miga.ui.common.showNotice
+import org.calamares.miga.appServices
+import org.calamares.miga.AppInfo
 import org.calamares.miga.data.share.RecipeLinks
 import org.calamares.miga.data.share.ShoppingEvents
-import org.calamares.miga.android.BuildConfig
 import org.calamares.miga.bestEffort
 import org.calamares.miga.ui.favorites.LinkImportHost
 import kotlinx.coroutines.launch
@@ -14,7 +16,6 @@ import org.calamares.miga.data.update.ChangelogAnnouncement
 import org.calamares.miga.data.update.WhatsNew
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
-import android.widget.Toast
 import org.calamares.miga.data.follow.FollowCheck
 import org.calamares.miga.data.follow.FollowResult
 import org.calamares.miga.data.follow.SocialFeeds
@@ -76,15 +77,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import org.calamares.miga.MigaApp
-import org.calamares.miga.data.repository.RecipeRepository
 import org.calamares.miga.ui.books.RecipeBooksScreen
 import org.calamares.miga.ui.components.FileExportHost
 import org.calamares.miga.data.share.BookFiles
@@ -94,10 +92,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import org.calamares.miga.data.share.AppShortcuts
-
-private fun repositoryOf(context: android.content.Context): RecipeRepository =
-    (context.applicationContext as MigaApp).repository
+import org.calamares.miga.data.share.NewRecipeRequest
 
 private data class BottomTab(val route: String, val label: String, val icon: ImageVector)
 
@@ -147,7 +142,7 @@ private fun tabEnter(): EnterTransition =
 private fun tabExit(): ExitTransition = fadeOut(tween(FADE_OUT_MILLIS, easing = FastOutLinearInEasing))
 
 /** A destination; see [ScreenFrame]. */
-internal fun NavGraphBuilder.screen(
+fun NavGraphBuilder.screen(
     route: String,
     arguments: List<NamedNavArgument> = emptyList(),
     content: @Composable (NavBackStackEntry) -> Unit
@@ -182,13 +177,12 @@ fun MigaNavHost(initialRoute: String? = null) {
     LaunchedEffect(initialRoute) {
         if (initialRoute != null) bestEffort { navController.navigate(initialRoute) }
     }
-    val context = LocalContext.current
-    val repository = repositoryOf(context)
-    val settingsRepository = (context.applicationContext as MigaApp).settingsRepository
+    val repository = appServices.repository
+    val settingsRepository = appServices.settingsRepository
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
 
     // What's new after an update, over whichever screen Miga opens on (see WhatsNew).
-    LaunchedEffect(Unit) { WhatsNew.load(settingsRepository, BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME) }
+    LaunchedEffect(Unit) { WhatsNew.load(settingsRepository, AppInfo.versionCode, AppInfo.version) }
     val whatsNew by WhatsNew.pending.collectAsStateWithLifecycle()
     val whatsNewScope = rememberCoroutineScope()
 
@@ -219,7 +213,7 @@ fun MigaNavHost(initialRoute: String? = null) {
             is FollowResult.AlreadyFollowing -> navController.navigate(Destinations.source(result.sourceId))
             is FollowResult.SameSite -> navController.navigate(Destinations.source(result.sourceId))
             is FollowResult.NotAboutCooking -> notCooking = link to L10n.str(R.string.follow_not_cooking, result.name)
-            is FollowResult.Error -> Toast.makeText(context, result.reason, Toast.LENGTH_LONG).show()
+            is FollowResult.Error -> showNotice(result.reason)
         }
     }
     notCooking?.let { (link, question) ->
@@ -250,7 +244,7 @@ fun MigaNavHost(initialRoute: String? = null) {
                 linkScope.launch {
                     val post = repository.follows.postFromLink(social)
                     if (post != null) repository.follows.save(post)
-                    Toast.makeText(context, L10n.str(if (post != null) R.string.favorites_post_saved else R.string.follow_not_readable), Toast.LENGTH_SHORT).show()
+                    showNotice(L10n.str(if (post != null) R.string.favorites_post_saved else R.string.follow_not_readable))
                 }
             }) else null,
             onImport = { bookId ->
@@ -273,10 +267,10 @@ fun MigaNavHost(initialRoute: String? = null) {
      * "New recipe" app shortcut: the editor opens in the user's first book (pinned ones first), or
      * the books tab when there is none to write in yet.
      */
-    val newRecipeRequested by AppShortcuts.newRecipe.collectAsStateWithLifecycle()
+    val newRecipeRequested by NewRecipeRequest.pending.collectAsStateWithLifecycle()
     LaunchedEffect(newRecipeRequested) {
         if (newRecipeRequested) {
-            AppShortcuts.consume()
+            NewRecipeRequest.consume()
             val book = repository.books.getAllRecipeBooksOnce().filter { it.acceptsRecipes }.let { own ->
                 own.firstOrNull { it.isPinned } ?: own.firstOrNull()
             }
@@ -327,7 +321,7 @@ fun MigaNavHost(initialRoute: String? = null) {
             popEnterTransition = { if (isTabSwitch()) tabEnter() else pushEnter(forward = false) },
             popExitTransition = { if (isTabSwitch()) tabExit() else pushExit(forward = false) }
         ) {
-            screens(navController, repository, settingsRepository, context)
+            screens(navController, repository, settingsRepository)
         }
         AnimatedVisibility(
             visible = showBottomBar,

@@ -7,10 +7,16 @@ import platform.Foundation.NSString
 import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.stringWithContentsOfFile
 
-/** The build of ios/ puts them in content/app, inside the app. */
+/**
+ * The build of ios/ puts them inside the app: in content/app the texts and icons it writes, in
+ * content/assets the files the Android app has too.
+ */
 @OptIn(ExperimentalForeignApi::class)
 actual object AppAssets {
-    private fun path(name: String) = "${NSBundle.mainBundle.resourcePath}/content/app/$name"
+    private fun path(name: String): String {
+        val content = "${NSBundle.mainBundle.resourcePath}/content"
+        return "$content/app/$name".takeIf(NSFileManager.defaultManager::fileExistsAtPath) ?: "$content/assets/$name"
+    }
 
     actual fun read(path: String): String? = NSString.stringWithContentsOfFile(path(path), NSUTF8StringEncoding, null)
 

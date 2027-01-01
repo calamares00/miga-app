@@ -152,7 +152,7 @@ class AutoBackupViewModel(application: Application) : AndroidViewModel(applicati
 
 /** The automatic backup's options, under the manual backup in Settings > Backup. */
 @Composable
-fun AutoBackupSettings(onMessage: (String) -> Unit, viewModel: AutoBackupViewModel = viewModel()) {
+fun AutoBackupOptions(onMessage: (String) -> Unit, viewModel: AutoBackupViewModel = viewModel()) {
     val config = viewModel.config.collectAsStateWithLifecycle().value ?: return
     val status by viewModel.status.collectAsStateWithLifecycle()
     val running by viewModel.running.collectAsStateWithLifecycle()

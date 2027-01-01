@@ -1,12 +1,13 @@
 name: iPhone proof
 
-# Opens the iPhone proof (ios/) in a simulator and keeps screenshots and a video. Publishes nothing.
+# Opens the iPhone app (ios/) in a simulator, walks through it and keeps screenshots and a video. Publishes nothing.
 on:
   push:
     branches-ignore:
       - main
     paths:
       - "ios/**"
+      - "app/src/main/assets/tips/**"
       - "shared/**"
       - "gradle/*.gradle.kts"
       - ".github/workflows/ios-proof.yml"
@@ -42,10 +43,8 @@ jobs:
       - name: Tests of the shared code
         run: ./gradlew -Pmiga.ios=true :shared:iosSimulatorArm64Test --console=plain
 
-      - name: Texts, icons and recipe packs
-        run: |
-          ./gradlew -p ios :shared:convertTexts
-          ios/fetch-packs.sh
+      - name: Texts, icons and documents
+        run: ./gradlew -p ios :shared:bundleContent
 
       - name: Compile and link Kotlin
         timeout-minutes: 30
@@ -75,10 +74,18 @@ jobs:
           mkdir -p "$RUNNER_TEMP/out"
           xcrun simctl bootstatus "$SIMULATOR"
           xcrun simctl install "$SIMULATOR" "$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator/Miga.app"
+          # The tour installs a pack: whether the Mac gets to the catalogue, and how fast.
+          curl -sS -o /dev/null -w "Catalogue: %{http_code}, %{time_total} s, %{remote_ip}\n" https://miga.calamares.org/packs/catalog.json || true
           # Kotlin prints here the exception that closes the app, which the crash report leaves out.
           xcrun simctl launch --console "$SIMULATOR" org.calamares.miga -AppleLanguages "(es)" -AppleLocale es_ES > "$RUNNER_TEMP/out/console.txt" 2>&1 &
           sleep 40
           xcrun simctl io "$SIMULATOR" screenshot "$RUNNER_TEMP/out/first-start.png"
+          # The screen stays blank and the app closes minutes later, once it has written where it was.
+          if grep -q "Error was captured in composition" "$RUNNER_TEMP/out/console.txt"; then
+            for _ in $(seq 20); do grep -q "xception" "$RUNNER_TEMP/out/console.txt" && break; sleep 15; done
+            grep -v "^$" "$RUNNER_TEMP/out/console.txt" | head -60
+            exit 1
+          fi
           tail -60 "$RUNNER_TEMP/out/console.txt"
           xcrun simctl terminate "$SIMULATOR" org.calamares.miga || { echo "The app closed by itself"; exit 1; }
 

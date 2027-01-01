@@ -1,5 +1,7 @@
 package org.calamares.miga
 
+import androidx.compose.runtime.Composable
+import org.calamares.miga.ui.settings.AutoBackupOptions
 import org.calamares.miga.data.export.AndroidRecipePrinter
 import org.calamares.miga.data.export.RecipePrinter
 import org.calamares.miga.data.ai.AiWorkNotice
@@ -14,8 +16,6 @@ import org.calamares.miga.crash.CrashReporter
 import org.calamares.miga.data.local.ALL_MIGRATIONS
 import org.calamares.miga.data.local.AppDatabase
 import org.calamares.miga.data.local.SettingsRepository
-import org.calamares.miga.data.model.KitchenEquipment
-import org.calamares.miga.data.model.RecipeCategories
 import org.calamares.miga.data.repository.RecipeRepository
 import org.calamares.miga.data.repository.ShoppingContext
 import org.calamares.miga.data.support.AppDispatchers
@@ -59,6 +59,10 @@ open class MigaApp : Application(), AppServices {
     override val printer: RecipePrinter by lazy { AndroidRecipePrinter(this) }
     override val store: AppStore by lazy { AndroidAppStore(this) }
     override val crashReports: CrashReports get() = CrashReporter
+    override val languages: LanguageChoice by lazy { AndroidLanguages(this) }
+
+    @Composable
+    override fun AutoBackupSettings(onMessage: (String) -> Unit) = AutoBackupOptions(onMessage)
 
     private val syncEngine: SyncEngine by lazy { SyncEngine(repository) }
 
@@ -81,36 +85,7 @@ open class MigaApp : Application(), AppServices {
         AiWorkNotice.start(this)
         ShoppingWidgets.start(this, applicationScope)
         applicationScope.launch {
-            settingsRepository.encryptStoredApiKeys()
-            repository.sync.ensurePhotoUids()
-            val appLanguage = if (AppLocale.locale().language == "es") "es" else "en"
-            var seedLanguage = settingsRepository.seedLanguage(appLanguage)
-            // The default catalogue follows the app language: created in one language, it is
-            // translated when the user switches (only the names nobody has changed).
-            if (seedLanguage != appLanguage && settingsRepository.areDefaultsSetUp()) {
-                repository.relocalizeDefaults(from = seedLanguage, to = appLanguage)
-                settingsRepository.setSeedLanguage(appLanguage)
-                seedLanguage = appLanguage
-            }
-            // Only once: what the user deletes or renames afterwards stays that way.
-            if (!settingsRepository.areDefaultsSetUp()) {
-                repository.normalizeUtensils(seedLanguage)
-                repository.seedDefaultUtensils(seedLanguage)
-                repository.seedDefaultCategories(seedLanguage)
-                repository.seedIngredientCatalogDefaults(seedLanguage)
-                settingsRepository.setDefaultsSetUp()
-            }
-            // Categories added later (Repostería, Helados y sorbetes...), once: Clean up offers to
-            // move the user's similar ones into them.
-            if (!settingsRepository.areNewCategoriesSetUp()) {
-                repository.seedCategories(RecipeCategories.ADDED_LATER.map { it.name(seedLanguage) })
-                settingsRepository.setNewCategoriesSetUp()
-            }
-            // Kitchen equipment added later (Gofrera, Soplete...), once.
-            if (!settingsRepository.isNewEquipmentSetUp()) {
-                KitchenEquipment.addedLater(seedLanguage).forEach { repository.addUtensil(it) }
-                settingsRepository.setNewEquipmentSetUp()
-            }
+            prepareData()
         }
         schedulePeriodicSync()
     }

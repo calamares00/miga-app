@@ -67,6 +67,7 @@ kotlin {
                 if (!forIphone) implementation(libs.shared.compose.icons)
                 implementation(libs.shared.lifecycle.compose)
                 implementation(libs.shared.lifecycle.viewmodel)
+                implementation(libs.shared.navigation)
                 implementation(libs.shared.coil.compose)
                 implementation(libs.shared.coil.network)
             }
@@ -76,6 +77,8 @@ kotlin {
             dependencies {
                 implementation(libs.androidx.annotation)
                 implementation(libs.activity.compose)
+                // api: the app's activity has to be a FragmentActivity for it.
+                api(libs.biometric)
                 implementation(libs.exifinterface)
                 implementation(libs.zxing.core)
                 implementation(libs.zxing.embedded)

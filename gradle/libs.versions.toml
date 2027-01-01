@@ -18,6 +18,7 @@ composeMultiplatformIcons = "1.7.3"
 # Coil 3.7.0 is built with Kotlin 2.5, which 2.4 cannot link on iPhone. The Android app uses the version above.
 coilShared = "3.6.3"
 lifecycleMultiplatform = "2.11.0"
+navigationMultiplatform = "2.10.0"
 glance = "1.2.0"
 kotlinxCoroutines = "1.10.2"
 kotlinxSerializationJson = "1.13.0"
@@ -70,6 +71,7 @@ shared-compose-icons-core = { group = "org.jetbrains.compose.material", name = "
 shared-compose-icons = { group = "org.jetbrains.compose.material", name = "material-icons-extended", version.ref = "composeMultiplatformIcons" }
 shared-lifecycle-compose = { group = "org.jetbrains.androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycleMultiplatform" }
 shared-lifecycle-viewmodel = { group = "org.jetbrains.androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "lifecycleMultiplatform" }
+shared-navigation = { group = "org.jetbrains.androidx.navigation", name = "navigation-compose", version.ref = "navigationMultiplatform" }
 shared-compose-resources = { group = "org.jetbrains.compose.components", name = "components-resources", version.ref = "composeMultiplatform" }
 shared-coil-network = { group = "io.coil-kt.coil3", name = "coil-network-core", version.ref = "coilShared" }
 shared-coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coilShared" }
