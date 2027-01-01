@@ -17,8 +17,10 @@ final class TourTests: XCTestCase {
         keep("01-welcome")
         tap("Explorar packs de recetas")
 
-        let search = app.textFields.firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: 60), "No catalogue")
+        // Compose shows its fields as text views.
+        let search = app.textViews.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 30), "No catalogue")
+        waitForCatalogue()
         pause(3)
         keep("02-catalogue")
         search.tap()
@@ -26,7 +28,7 @@ final class TourTests: XCTestCase {
         tap("Cocina del mundo: México")
         tap("Instalar")
         // Back in the catalogue once it is installed.
-        XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 120), "The pack was not installed")
+        XCTAssertTrue(app.textViews.firstMatch.waitForExistence(timeout: 120), "The pack was not installed")
         pause(3)
         keep("03-installed")
         tap("Volver")
@@ -67,7 +69,7 @@ final class TourTests: XCTestCase {
     /// The other tabs open.
     func test3Tabs() {
         tap("Compra", timeout: 60)
-        pause(2)
+        pause(5)
         keep("09-shopping")
         tap("Buscar")
         pause(2)
@@ -78,6 +80,17 @@ final class TourTests: XCTestCase {
         tap("Apariencia")
         pause(2)
         keep("12-appearance")
+    }
+
+    /// The first connection of a simulator that has just started may not get through.
+    private func waitForCatalogue() {
+        for attempt in 1...4 {
+            if element("Cocina").waitForExistence(timeout: 30) { return }
+            keep("catalogue-attempt-\(attempt)")
+            let retry = element("Reintentar")
+            if retry.exists { retry.tap() }
+        }
+        XCTFail("The catalogue does not load:\n\(app.debugDescription)")
     }
 
     private func element(_ text: String) -> XCUIElement {

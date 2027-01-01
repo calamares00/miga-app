@@ -74,6 +74,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/out"
           xcrun simctl bootstatus "$SIMULATOR"
           xcrun simctl install "$SIMULATOR" "$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator/Miga.app"
+          # The tour installs a pack: whether the Mac gets to the catalogue, and how fast.
+          curl -sS -o /dev/null -w "Catalogue: %{http_code}, %{time_total} s, %{remote_ip}\n" https://miga.calamares.org/packs/catalog.json || true
           # Kotlin prints here the exception that closes the app, which the crash report leaves out.
           xcrun simctl launch --console "$SIMULATOR" org.calamares.miga -AppleLanguages "(es)" -AppleLocale es_ES > "$RUNNER_TEMP/out/console.txt" 2>&1 &
           sleep 40

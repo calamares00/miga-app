@@ -12,7 +12,7 @@ import org.robolectric.annotation.Config
 
 /** iPhone reads the same icon files with another library, which knows nothing of `@color/x`. */
 @RunWith(AndroidJUnit4::class)
-@Config(application = Application::class)
+@Config(sdk = [34], application = Application::class)
 class SharedIconsTest {
     @Test
     fun `iPhone can read every shared icon`() {
