@@ -27,7 +27,7 @@ final class TourTests: XCTestCase {
         keep("02-catalogue")
         search.tap()
         search.typeText("México")
-        tap("Cocina del mundo: México")
+        openThePack("Cocina del mundo: México")
         tap("Instalar")
         // Back in the catalogue once it is installed.
         XCTAssertTrue(app.textViews.firstMatch.waitForExistence(timeout: 120), "The pack was not installed")
@@ -177,6 +177,18 @@ final class TourTests: XCTestCase {
             if retry.exists { retry.tap() }
         }
         XCTFail("The catalogue does not load:\n\(app.debugDescription)")
+    }
+
+    /// The page of a pack reads the catalogue again and gives up after eight seconds, with nothing
+    /// to retry on it: on a simulator that has just started (the iPad's) that is not always enough.
+    private func openThePack(_ name: String) {
+        for attempt in 1...4 {
+            tap(name)
+            if element("Instalar").waitForExistence(timeout: 20) { return }
+            keep("pack-attempt-\(attempt)")
+            tap("Volver")
+        }
+        XCTFail("The page of the pack does not load:\n\(app.debugDescription)")
     }
 
     private func element(_ text: String) -> XCUIElement {
