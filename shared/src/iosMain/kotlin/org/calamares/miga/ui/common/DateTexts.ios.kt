@@ -63,4 +63,4 @@ private fun relative() = NSRelativeDateTimeFormatter().apply {
 private fun date(millis: Long): NSDate = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
 
 /** The app's language with the phone's country, which decides the order of day and month. */
-private fun appLocale() = NSLocale(listOfNotNull(L10n.language, systemCountry()).joinToString("_"))
+internal fun appLocale() = NSLocale(listOfNotNull(L10n.language, systemCountry()).joinToString("_"))

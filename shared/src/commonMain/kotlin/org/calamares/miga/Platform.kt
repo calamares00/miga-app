@@ -26,6 +26,9 @@ expect fun nowMillis(): Long
 expect val phoneMaker: String
 expect val phoneModel: String
 
+/** The processor the app runs on ("arm64-v8a"); null when unknown. */
+expect val phoneArchitecture: String?
+
 /** Where disk and network work runs. */
 internal expect val ioDispatcher: CoroutineDispatcher
 
@@ -37,6 +40,7 @@ expect class SharedCache<K : Any, V : Any>() {
     val size: Int
     operator fun get(key: K): V?
     operator fun set(key: K, value: V)
+    fun remove(key: K): V?
     fun clear()
 }
 

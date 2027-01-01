@@ -8,14 +8,11 @@ import org.calamares.miga.data.update.TesterThanks
 import org.calamares.miga.data.update.WhatsNew
 import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
-import org.calamares.miga.data.repository.RecipeBookNotEmptyException
 import org.calamares.miga.data.export.ShareAction
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.combine
 import android.content.Context
-import org.calamares.miga.data.model.RecipePhoto
 import org.calamares.miga.data.export.SharedRecipeImportResult
-import org.calamares.miga.data.export.RecipeExportDto
 import org.calamares.miga.data.export.RecipeImportResult
 import org.calamares.miga.data.remote.ShareLinkClient
 import java.io.File
@@ -44,7 +41,6 @@ import org.calamares.miga.data.sync.SyncOutcome
 import org.calamares.miga.data.sync.OnlineBookPrefs
 import org.calamares.miga.data.sync.ServerBookActionResult
 import org.calamares.miga.data.sync.ServerBookActions
-import org.calamares.miga.data.sync.ServerBookDto
 import org.calamares.miga.data.sync.ServerIdentityPrefs
 import org.calamares.miga.data.sync.SyncClient
 import org.calamares.miga.data.sync.SyncMeResult
@@ -609,6 +605,3 @@ class RecipeBooksViewModel(
         }
     }
 }
-
-/** A server book this phone does not have, listed under "Available on the server". */
-data class AvailableServerBook(val connectionId: Long, val connectionLabel: String, val dto: ServerBookDto)

@@ -1,6 +1,5 @@
 package org.calamares.miga.ui.navigation
 
-import org.calamares.miga.MigaApp
 import org.calamares.miga.ui.favorites.LinkImports
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -172,7 +171,7 @@ internal fun NavGraphBuilder.screens(
             },
             onRecipeClick = { navController.navigate(Destinations.detail(it)) },
             onOpenSource = { navController.navigate(Destinations.source(it)) },
-            onImport = { bookId, url -> LinkImports.start(context.applicationContext as MigaApp, url, bookId) },
+            onImport = { bookId, url -> LinkImports.start(url, bookId) },
             onOnlineRecipeClick = { bookId, uid -> navController.navigate(Destinations.onlineRecipe(bookId, uid)) }
         )
     }
@@ -184,7 +183,7 @@ internal fun NavGraphBuilder.screens(
             viewModel = source,
             onBack = { navController.popBackStack() },
             onRecipeClick = { navController.navigate(Destinations.detail(it)) },
-            onImport = { bookId, url -> LinkImports.start(context.applicationContext as MigaApp, url, bookId) }
+            onImport = { bookId, url -> LinkImports.start(url, bookId) }
         )
     }
 

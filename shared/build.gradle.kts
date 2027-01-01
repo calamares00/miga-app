@@ -75,12 +75,19 @@ kotlin {
             dependencies {
                 implementation(libs.androidx.annotation)
                 implementation(libs.activity.compose)
+                implementation(libs.zxing.core)
+                implementation(libs.zxing.embedded)
             }
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
         }
     }
+}
+
+// Why a test failed, also in the log of CI.
+tasks.withType<AbstractTestTask>().configureEach {
+    testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }
 
 /**

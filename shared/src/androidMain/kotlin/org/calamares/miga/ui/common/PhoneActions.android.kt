@@ -1,5 +1,6 @@
 package org.calamares.miga.ui.common
 
+import org.calamares.miga.bestEffort
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -22,3 +23,16 @@ actual fun copyText(text: String, notice: String?) {
 }
 
 actual fun showNotice(text: String) = Toast.makeText(AppContext.app, text, Toast.LENGTH_SHORT).show()
+
+actual fun pasteText(): String? =
+    AppContext.app.getSystemService(ClipboardManager::class.java)?.primaryClip
+        ?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(AppContext.app)?.toString()
+
+actual fun shareText(text: String, subject: String, title: String) {
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_SUBJECT, subject)
+        putExtra(Intent.EXTRA_TEXT, text)
+    }
+    bestEffort { AppContext.app.startActivity(Intent.createChooser(intent, title).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+}

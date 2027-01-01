@@ -38,6 +38,7 @@ actual fun nowMillis(): Long = (NSDate().timeIntervalSince1970 * 1000).toLong()
 
 actual val phoneMaker: String get() = "Apple"
 actual val phoneModel: String get() = UIDevice.currentDevice.model
+actual val phoneArchitecture: String? get() = "arm64"
 
 internal actual val ioDispatcher: CoroutineDispatcher get() = Dispatchers.IO
 
@@ -66,5 +67,6 @@ actual class SharedCache<K : Any, V : Any> {
     actual val size: Int get() = locked { map.size }
     actual operator fun get(key: K): V? = locked { map[key] }
     actual operator fun set(key: K, value: V) = locked { map[key] = value }
+    actual fun remove(key: K): V? = locked { map.remove(key) }
     actual fun clear() = locked { map.clear() }
 }

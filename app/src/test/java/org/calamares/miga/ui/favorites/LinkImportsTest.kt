@@ -72,7 +72,7 @@ class LinkImportsTest {
     }
 
     private fun importAndWait(url: String): UrlImportOutcome {
-        LinkImports.start(app, url, bookId = 1L)
+        LinkImports.start(url, bookId = 1L)
         val deadline = System.currentTimeMillis() + 15_000
         while (System.currentTimeMillis() < deadline) {
             shadowOf(Looper.getMainLooper()).idle()

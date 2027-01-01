@@ -1,5 +1,7 @@
 package org.calamares.miga.ui.editor
 
+import org.calamares.miga.ui.common.rememberMicrophone
+import org.calamares.miga.data.voice.Listening
 import org.calamares.miga.data.model.formatIngredientText
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -35,11 +37,6 @@ import androidx.compose.foundation.layout.Box
 import org.calamares.miga.ui.components.RichTextField
 import org.calamares.miga.L10n
 import org.calamares.miga.R
-import android.Manifest
-import android.content.pm.PackageManager
-import android.speech.SpeechRecognizer
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -70,7 +67,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.calamares.miga.data.voice.DictationResult
 import org.calamares.miga.data.voice.SpeechDictation
@@ -341,13 +337,13 @@ private fun QuickAddIngredient(onAdd: (String) -> Unit) {
 @Composable
 fun StepsEditor(viewModel: RecipeEditorViewModel) {
     val context = LocalContext.current
-    val speechAvailable = remember { SpeechDictation.isAvailable(context) }
+    val speechAvailable = remember { SpeechDictation.isAvailable() }
     val dictationLanguage = org.calamares.miga.ui.components.rememberDictationLanguage()
     /**
-     * Only one recording can be active at a time (a single SpeechRecognizer). It is destroyed when
+     * Only one recording can be active at a time (a single microphone). It is destroyed when
      * finished (success, error or cancel) and also when the screen is left midway.
      */
-    var activeRecognizer by remember { mutableStateOf<SpeechRecognizer?>(null) }
+    var activeListening by remember { mutableStateOf<Listening?>(null) }
     var recordingRow by remember { mutableStateOf<StepRowUi?>(null) }
     var pendingPermissionRow by remember { mutableStateOf<StepRowUi?>(null) }
 
@@ -355,11 +351,11 @@ fun StepsEditor(viewModel: RecipeEditorViewModel) {
         row.dictationError = null
         row.isRecording = true
         recordingRow = row
-        activeRecognizer = SpeechDictation.startListening(context, dictationLanguage) { result ->
+        activeListening = SpeechDictation.startListening(dictationLanguage) { result ->
             row.isRecording = false
             recordingRow = null
-            activeRecognizer?.destroy()
-            activeRecognizer = null
+            activeListening?.close()
+            activeListening = null
             when (result) {
                 is DictationResult.Success -> viewModel.cleanUpDictatedText(row, result.text)
                 is DictationResult.Error -> row.dictationError = result.reason
@@ -367,7 +363,7 @@ fun StepsEditor(viewModel: RecipeEditorViewModel) {
         }
     }
 
-    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    val askMicrophone = rememberMicrophone { granted ->
         val row = pendingPermissionRow
         pendingPermissionRow = null
         if (granted && row != null) beginListening(row)
@@ -375,21 +371,16 @@ fun StepsEditor(viewModel: RecipeEditorViewModel) {
 
     fun onMicClick(row: StepRowUi) {
         if (row.isRecording) {
-            activeRecognizer?.stopListening()
+            activeListening?.stop()
             return
         }
         if (recordingRow != null || row.isTranscribing) return
-        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-        if (granted) {
-            beginListening(row)
-        } else {
-            pendingPermissionRow = row
-            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-        }
+        pendingPermissionRow = row
+        askMicrophone()
     }
 
     DisposableEffect(Unit) {
-        onDispose { activeRecognizer?.destroy() }
+        onDispose { activeListening?.close() }
     }
 
     var pasteInto by remember { mutableStateOf<Int?>(null) }

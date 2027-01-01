@@ -1,5 +1,10 @@
 package org.calamares.miga.data.support
 
+import org.calamares.miga.nowMillis
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.LocalDateTime
+import kotlin.time.Instant
 import kotlinx.datetime.format.DateTimeComponents
 import kotlinx.datetime.format.DateTimeFormat
 
@@ -15,3 +20,6 @@ private val NO_SECONDS = Regex("""T\d\d:\d\d(?=[Zz+-])""")
 
 private fun millis(text: String, format: DateTimeFormat<DateTimeComponents>): Long? =
     runCatching { format.parse(text).toInstantUsingOffset().toEpochMilliseconds() }.getOrNull()
+
+/** The date and time in this phone's time zone. */
+fun localNow(): LocalDateTime = Instant.fromEpochMilliseconds(nowMillis()).toLocalDateTime(TimeZoneContext.System.currentTimeZone())
