@@ -1,3 +1,4 @@
 "NSCameraUsageDescription" = "Para hacer fotos de tus platos y recetas.";
 "NSFaceIDUsageDescription" = "Para abrir Miga cuando tienes puesto el bloqueo.";
 "NSLocalNetworkUsageDescription" = "Para sincronizar con tu propio servidor de Miga cuando está en tu red.";
+"New recipe" = "Nueva receta";

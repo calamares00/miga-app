@@ -1,0 +1,5 @@
+// The version is the Android app's (app/build.gradle.kts): `./gradlew -p ios :shared:bundleContent`
+// writes it to the file below. Without that file the app says 0.
+MARKETING_VERSION = 0
+CURRENT_PROJECT_VERSION = 0
+#include? "../shared/build/Version.xcconfig"
