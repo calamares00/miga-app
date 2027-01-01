@@ -1,6 +1,6 @@
 # Política de privacidad de Miga
 
-Última actualización: 20 de diciembre de 2026.
+Última actualización: 1 de enero de 2027.
 
 Miga es una app de recetario familiar y lista de la compra. Este documento explica qué datos maneja la app, adónde van y qué control tienes sobre ellos.
 
@@ -68,6 +68,19 @@ Si proteges una copia de seguridad con contraseña, se cifra en tu dispositivo c
 Al compartir un libro o una receta como archivo («Compartir libro», «Compartir receta») no se incluyen tus favoritos, valoraciones ni notas del diario. Sí se incluye el nombre que pongas en Ajustes → Tu nombre (o el que escribas al compartir), para que quien lo reciba vea «Compartido por …»; puedes compartir sin nombre.
 
 Con «Compartir enlace», el libro o la receta (con ese nombre) se cifra en tu dispositivo (AES-256-GCM) con una clave aleatoria y se sube cifrado a miga-share.calamares.org, donde se guarda 7 días y después se borra solo. La clave va únicamente en el propio enlace, tras el símbolo #, que los navegadores no envían al servidor: ni el servidor ni el desarrollador pueden leer el libro, solo quien tenga el enlace completo. Para limitar el número de enlaces por día, el servidor guarda una huella cifrada de la fecha y la dirección IP que se borra cada día.
+
+## En iPhone y iPad
+
+La app para iPhone y iPad maneja los mismos datos y hace las mismas conexiones. Cambia lo que depende del sistema:
+
+- **Dictado**: el reconocimiento lo hace el servicio de voz de Apple. Cuando el idioma lo permite se hace en el propio dispositivo; si no, el audio se envía a Apple para convertirlo en texto. Miga recibe el texto, no guarda el audio y te pide permiso para el micrófono y para el reconocimiento de voz.
+- **Cámara**: los códigos de barras y QR se leen en el dispositivo; la imagen no se guarda ni se envía.
+- **Face ID o Touch ID**: si activas el bloqueo, la verificación la hace el sistema. Miga solo recibe un "sí" o un "no".
+- **Claves de API**: se cifran con una clave guardada en el llavero del dispositivo.
+- **Avisos**: solo los de los temporizadores del modo cocina.
+- **Copias del sistema**: la copia de iCloud o la que hagas en un ordenador puede incluir los datos de la app, como con cualquier otra. Miga no tiene acceso a esa copia.
+- **Copia automática y sincronización**: la carpeta de la copia la eliges tú en Archivos. El sistema decide cuándo deja trabajar a la app en segundo plano; Miga hace entonces la copia o sincroniza con tu servidor, o al abrirla.
+- **Informe de fallos**: Miga no guarda un informe propio. Los datos de diagnóstico los gestiona el sistema según tus ajustes.
 
 ## Conservación y borrado
 
