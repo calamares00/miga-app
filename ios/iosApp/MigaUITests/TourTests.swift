@@ -1,0 +1,122 @@
+import XCTest
+
+/// Walks through the app as a person would and keeps a screenshot of each step. The recipes are
+/// the pack of Mexican cooking, installed from the app's own catalogue.
+final class TourTests: XCTestCase {
+    private let app = XCUIApplication()
+
+    override func setUp() {
+        continueAfterFailure = false
+        app.launchArguments = ["-AppleLanguages", "(es)", "-AppleLocale", "es_ES"]
+        app.launch()
+    }
+
+    /// The first start: the welcome, the catalogue, a pack and one of its recipes, cooked.
+    func test1WelcomePackAndCookingMode() {
+        tap("Saltar", timeout: 60)
+        keep("01-welcome")
+        tap("Explorar packs de recetas")
+
+        // Compose shows its fields as text views.
+        let search = app.textViews.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 30), "No catalogue")
+        waitForCatalogue()
+        pause(3)
+        keep("02-catalogue")
+        search.tap()
+        search.typeText("México")
+        tap("Cocina del mundo: México")
+        tap("Instalar")
+        // Back in the catalogue once it is installed.
+        XCTAssertTrue(app.textViews.firstMatch.waitForExistence(timeout: 120), "The pack was not installed")
+        pause(3)
+        keep("03-installed")
+        tap("Volver")
+
+        tap("Cocina del mundo: México")
+        XCTAssertTrue(element("Birria de res").waitForExistence(timeout: 20), "The recipes are not shown")
+        pause(3)
+        keep("04-recipes")
+        tap("Birria de res")
+        XCTAssertTrue(element("Ingredientes").waitForExistence(timeout: 20), "The recipe is not shown")
+        pause(3)
+        keep("05-recipe")
+        app.swipeUp(velocity: .slow)
+        pause(1)
+        keep("06-recipe-scrolled")
+
+        tap("Modo cocina")
+        XCTAssertTrue(element("Cerrar modo cocina").waitForExistence(timeout: 20), "No cooking mode")
+        tap("Siguiente")
+        pause(2)
+        keep("07-cooking-mode")
+        tap("Cerrar modo cocina")
+    }
+
+    /// A favourite is written to the database and is still there after closing the app.
+    func test2FavouriteSurvivesARestart() {
+        tap("Cocina del mundo: México", timeout: 60)
+        // The first recipe of the list.
+        XCTAssertTrue(element("Guacamole").waitForExistence(timeout: 20), "The recipes are not shown")
+        tap("Favorita")
+        pause(2)
+        app.terminate()
+        app.launch()
+        tap("Favoritos", timeout: 60)
+        pause(3)
+        keep("08-favourites")
+        XCTAssertTrue(element("Guacamole").exists, "The favourite was lost")
+    }
+
+    /// The other tabs open.
+    func test3Tabs() {
+        tap("Compra", timeout: 60)
+        pause(5)
+        keep("09-shopping")
+        tap("Buscar")
+        pause(2)
+        keep("10-search")
+        tap("Ajustes")
+        pause(2)
+        keep("11-settings")
+        tap("Apariencia")
+        pause(2)
+        keep("12-appearance")
+    }
+
+    /// The first connection of a simulator that has just started may not get through.
+    private func waitForCatalogue() {
+        for attempt in 1...4 {
+            if element("Cocina").waitForExistence(timeout: 30) { return }
+            keep("catalogue-attempt-\(attempt)")
+            let retry = element("Reintentar")
+            if retry.exists { retry.tap() }
+        }
+        XCTFail("The catalogue does not load:\n\(app.debugDescription)")
+    }
+
+    private func element(_ text: String) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", text))
+            .firstMatch
+    }
+
+    private func tap(_ text: String, timeout: TimeInterval = 20) {
+        let found = element(text)
+        if !found.waitForExistence(timeout: timeout) {
+            keep("missing-\(text)")
+            XCTFail("\"\(text)\" is not shown:\n\(app.debugDescription)")
+        }
+        pause(2) // The start screen and the transitions: a tap during one gets lost.
+        found.tap()
+    }
+
+    private func pause(_ seconds: UInt32) { sleep(seconds) }
+
+    private func keep(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}

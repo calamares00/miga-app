@@ -1,5 +1,8 @@
 package org.calamares.miga.data.backup
 
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -23,7 +26,6 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
-import java.time.LocalDateTime
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
@@ -31,6 +33,7 @@ import org.calamares.miga.L10n
 import org.calamares.miga.MainActivity
 import org.calamares.miga.MigaApp
 import org.calamares.miga.R
+import org.calamares.miga.android.R as AndroidR
 import org.calamares.miga.bestEffort
 import org.calamares.miga.data.ai.AiJobs
 import org.calamares.miga.data.local.SettingsRepository
@@ -59,13 +62,13 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
             settings.autoBackupPassword() ?: return fail(settings, L10n.str(R.string.auto_backup_error_password), retry = false)
         } else null
         val resolver = applicationContext.contentResolver
-        val name = AutoBackupFiles.name(LocalDateTime.now(), encrypted = password != null)
+        val name = AutoBackupFiles.name(Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()), encrypted = password != null)
         var created: Uri? = null
         return try {
             val parent = DocumentsContract.buildDocumentUriUsingTree(folder, DocumentsContract.getTreeDocumentId(folder))
             val mime = if (password != null) "application/octet-stream" else "application/zip"
             created = DocumentsContract.createDocument(resolver, parent, mime, name) ?: throw IllegalStateException("The folder did not create the file")
-            LibraryBackup.write(applicationContext, created, config.contents, password)
+            LibraryBackup.write(created.toString(), config.contents, password)
             settings.recordAutoBackupSuccess(name, System.currentTimeMillis())
             deleteOld(folder, config.keep)
             Result.success()
@@ -126,7 +129,7 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification_backup)
+            .setSmallIcon(AndroidR.drawable.ic_notification_backup)
             .setContentTitle(L10n.str(R.string.auto_backup_failed))
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))

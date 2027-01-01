@@ -76,6 +76,7 @@ import org.calamares.miga.L10n
 import org.calamares.miga.MainActivity
 import org.calamares.miga.MigaApp
 import org.calamares.miga.R
+import org.calamares.miga.android.R as AndroidR
 import org.calamares.miga.data.model.ColorTheme
 import org.calamares.miga.data.model.ShoppingGrouping
 import org.calamares.miga.data.model.ShoppingListGroup
@@ -216,7 +217,7 @@ class ShoppingListWidget : GlanceAppWidget() {
                     }
                 }
                 HeaderButton(
-                    icon = R.drawable.ic_widget_settings,
+                    icon = AndroidR.drawable.ic_widget_settings,
                     description = L10n.str(R.string.widget_settings),
                     background = buttons.settings,
                     tint = GlanceTheme.colors.onSurfaceVariant,
@@ -224,7 +225,7 @@ class ShoppingListWidget : GlanceAppWidget() {
                 )
                 Spacer(GlanceModifier.width(8.dp))
                 HeaderButton(
-                    icon = R.drawable.ic_widget_add,
+                    icon = AndroidR.drawable.ic_widget_add,
                     description = L10n.str(R.string.widget_shopping_label),
                     background = buttons.add,
                     tint = GlanceTheme.colors.onPrimaryContainer,
@@ -335,7 +336,7 @@ class ShoppingListWidget : GlanceAppWidget() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Image(
-                    provider = ImageProvider(R.drawable.ic_widget_add),
+                    provider = ImageProvider(AndroidR.drawable.ic_widget_add),
                     contentDescription = null,
                     colorFilter = ColorFilter.tint(GlanceTheme.colors.onPrimaryContainer),
                     modifier = GlanceModifier.size(18.dp)

@@ -4,12 +4,13 @@ import android.content.Context
 import android.os.Build
 import android.os.Process
 import android.util.Log
-import org.calamares.miga.BuildConfig
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.system.exitProcess
+import org.calamares.miga.android.BuildConfig
+import org.calamares.miga.data.update.CrashReports
 
 /**
  * Fully local crash reporting.
@@ -18,7 +19,7 @@ import kotlin.system.exitProcess
  * user can view, copy or share it manually (see RecipeBooksScreen); nothing is ever sent
  * automatically. No third-party SDK, account or server is involved (see PRIVACY.md).
  */
-object CrashReporter {
+object CrashReporter : CrashReports {
 
     private const val FILE_NAME = "last_crash.txt"
     private lateinit var appContext: Context
@@ -54,14 +55,14 @@ object CrashReporter {
     }
 
     /** Report of the last uncaught crash, if there is one that has not been dismissed yet. */
-    fun pendingReport(): String? {
+    override fun pending(): String? {
         if (!::appContext.isInitialized) return null
         val file = File(appContext.filesDir, FILE_NAME)
         return if (file.exists()) file.readText() else null
     }
 
     /** Marks the report as reviewed by deleting it; called when it is closed, shared or not. */
-    fun dismiss() {
+    override fun dismiss() {
         if (::appContext.isInitialized) File(appContext.filesDir, FILE_NAME).delete()
     }
 }

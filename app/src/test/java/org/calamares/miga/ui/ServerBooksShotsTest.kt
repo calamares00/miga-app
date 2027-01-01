@@ -82,7 +82,7 @@ class ServerBooksShotsTest {
             }
             id
         }
-        val viewModel = ServerBooksViewModel(app.repository, connectionId, firstTime = false, context = app)
+        val viewModel = ServerBooksViewModel(app.repository, connectionId, firstTime = false)
         compose.setContent { MigaTheme(darkTheme = false) { Surface(Modifier.fillMaxSize()) { ServerBooksScreen(viewModel, onBack = {}) } } }
         compose.waitUntil(10_000) { !viewModel.state.value.loading }
         compose.waitForIdle()

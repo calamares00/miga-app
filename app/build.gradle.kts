@@ -2,13 +2,12 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.ksp)
-    alias(libs.plugins.room)
     alias(libs.plugins.roborazzi)
 }
 
 android {
-    namespace = "org.calamares.miga"
+    // Not the package of the code: org.calamares.miga.R is the shared one (gradle/texts.gradle.kts).
+    namespace = "org.calamares.miga.android"
     // Compiled against Android 16 QPR2 (API 37.2), which the current AndroidX libraries need;
     // targetSdk stays at 36, so the app's runtime behaviour does not change.
     compileSdk {
@@ -24,8 +23,8 @@ android {
         // versionCode goes up on every commit (Play requires it to always grow). versionName is the
         // public version and only changes when a new version is released (1.0.0, 1.0.1, 1.1.0...),
         // with release notes in assets/changelogs and fastlane/.../changelogs (<versionCode>.txt).
-        versionCode = 293
-        versionName = "1.3.10"
+        versionCode = 294
+        versionName = "1.3.11"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -121,8 +120,8 @@ android {
         buildConfig = true
     }
 
-    // Room schemas, one JSON per database version, read by the migration tests (see room {} below).
-    sourceSets.getByName("debug").assets.directories.add("$projectDir/schemas")
+    // Room schemas, one JSON per database version, read by the migration tests (see shared/build.gradle.kts).
+    sourceSets.getByName("debug").assets.directories.add(rootDir.resolve("shared/schemas").path)
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
@@ -149,17 +148,9 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
     }
 }
 
-/**
- * Room's Gradle plugin exports the schema of every database version to schemas/ (committed): CI
- * checks they are, and the migration tests open old versions from them. Unlike the plain
- * room.schemaLocation KSP option, it writes per variant and copies afterwards, so building debug
- * and release together no longer races on the same file.
- */
-room {
-    schemaDirectory("$projectDir/schemas")
-}
-
 dependencies {
+    implementation(project(":shared"))
+
     "playImplementation"(libs.play.app.update.ktx)
     "playImplementation"(libs.play.review.ktx)
     implementation(libs.core.ktx)
@@ -181,9 +172,7 @@ dependencies {
 
     implementation(libs.navigation.compose)
 
-    implementation(libs.room.runtime)
     implementation(libs.room.ktx)
-    ksp(libs.room.compiler)
 
     implementation(libs.coil.compose)
     // Home screen widget with the list (Jetpack Glance).
@@ -193,8 +182,6 @@ dependencies {
     implementation(libs.coil.network.okhttp)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.datastore.preferences)
-    implementation(libs.biometric)
-    implementation(libs.exifinterface)
     implementation(libs.work.runtime.ktx)
     implementation(libs.zxing.core)
     implementation(libs.zxing.embedded)
@@ -210,5 +197,7 @@ dependencies {
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.roborazzi)
+    // What reads the shared icons on iPhone.
+    testImplementation(libs.shared.compose.resources)
     debugImplementation(libs.compose.ui.test.manifest)
 }

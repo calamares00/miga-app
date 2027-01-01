@@ -3,6 +3,8 @@ package org.calamares.miga.ui
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasScrollToNodeAction
 import kotlinx.coroutines.flow.first
+import org.calamares.miga.AppLocale
+import org.calamares.miga.TextId
 import org.calamares.miga.bestEffort
 import org.calamares.miga.data.model.displayCategoryName
 import org.calamares.miga.data.model.ShoppingGrouping
@@ -88,7 +90,7 @@ abstract class StoreShotsTest(
     private fun installPack(id: String): Long = runBlocking {
         val zip = File(dist!!).listFiles()!!.filter { it.name.startsWith("$id-v") }.maxBy { it.name }
         val version = zip.name.removePrefix("$id-v").removeSuffix(".zip").toInt()
-        RecipeExporter.importPackFromBytes(app, zip.readBytes(), app.repository, id, version, null)
+        RecipeExporter.importPackFromBytes(zip.readBytes(), app.repository, id, version, null)
         app.repository.books.findRecipeBookByPackId(id)!!.id
     }
 
@@ -187,7 +189,7 @@ abstract class StoreShotsTest(
         // The settings outlive a test in the same process while the database does not: after
         // another test the defaults count as set up in an empty database. Set them up again.
         if (app.database.ingredientCategoryDao().observeAll().first().isEmpty()) {
-            val language = if (L10n.locale().language == "es") "es" else "en"
+            val language = if (AppLocale.locale().language == "es") "es" else "en"
             app.repository.seedDefaultUtensils(language)
             app.repository.seedDefaultCategories(language)
             app.repository.seedIngredientCatalogDefaults(language)
@@ -207,7 +209,7 @@ abstract class StoreShotsTest(
         val family = app.database.recipeBookDao().insert(
             RecipeBookEntity(uid = "abuela", name = familyBook, coverPhotoUri = null, createdAt = System.currentTimeMillis())
         )
-        familyRecipes.forEach { app.repository.copyRecipeToBook(app, recipeIn(source, it), family) }
+        familyRecipes.forEach { app.repository.copyRecipeToBook(recipeIn(source, it), family) }
         val cover = app.repository.getRecipesForBookOnce(family).first { it.name == familyRecipes.first() }.coverPhotoUri
         val dao = app.database.recipeBookDao()
         dao.update(dao.findByUid("abuela")!!.copy(coverPhotoUri = cover))
@@ -215,7 +217,7 @@ abstract class StoreShotsTest(
         log("library ready")
     }
 
-    private fun str(id: Int) = L10n.str(id)
+    private fun str(id: TextId) = L10n.str(id)
 
     private companion object {
         const val INSTAGRAM_LINK = "https://www.instagram.com/reel/DMigaRecetas/"

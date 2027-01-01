@@ -144,12 +144,12 @@ class RecipeListFlowsTest {
             listOf("Flan", "Natillas").forEach { repository.saveRecipe(emptyRecipeDraft(bookId).copy(name = it)) }
             val book = repository.books.getRecipeBookOnce(bookId)!!
             RecipeExporter.writeMigaFile(
-                app, book.name, listOf(book), repository.getRecipesForBookOnce(bookId),
+                book.name, listOf(book), repository.getRecipesForBookOnce(bookId),
                 singleRecipe = false, onPhoto = { _, _ -> }, forSharing = true, sharedBy = "Ana"
             ).also { sender.close() }
         }
 
-        viewModel.importRecipeFile(app, Uri.fromFile(file)) {}
+        viewModel.importRecipeFile(file) {}
         waitForText(L10n.plural(R.plurals.import_n_recipes_title, 2))
         snapshot("import_recipes_dialog")
 

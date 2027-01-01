@@ -17,7 +17,7 @@ import org.calamares.miga.MigaApp
 import org.calamares.miga.data.backup.AutoBackupConfig
 import org.calamares.miga.data.backup.BackupFrequency
 import org.calamares.miga.ui.list.TestMigaApp
-import org.calamares.miga.ui.settings.AutoBackupSettings
+import org.calamares.miga.ui.settings.AutoBackupOptions
 import org.calamares.miga.ui.settings.AutoBackupViewModel
 import org.calamares.miga.ui.theme.MigaTheme
 import org.junit.Assume.assumeTrue
@@ -50,7 +50,7 @@ class AutoBackupShotsTest {
         compose.setContent {
             MigaTheme(darkTheme = false) {
                 Surface(Modifier.fillMaxSize()) {
-                    Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) { AutoBackupSettings(onMessage = {}, viewModel = viewModel) }
+                    Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) { AutoBackupOptions(onMessage = {}, viewModel = viewModel) }
                 }
             }
         }

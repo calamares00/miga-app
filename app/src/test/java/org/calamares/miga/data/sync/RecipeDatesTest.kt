@@ -105,17 +105,17 @@ class RecipeDatesTest {
         repository.sync.applyRemoteBookUpsert(connectionId, BookSyncDto("postres", "Postres", updatedAt = 10))
         repository.sync.applyRemoteRecipeUpsert(flan(createdAt = 200))
         changes = ChangesResponseDto(latestRevision = 3, recipes = listOf(flan(createdAt = 800)))
-        assertTrue(SyncEngine(repository).syncConnection(app, connectionId) is SyncOutcome.Success)
+        assertTrue(SyncEngine(repository).syncConnection(connectionId) is SyncOutcome.Success)
         assertEquals(1, pushed.size)
         assertEquals(200L, pushed.single().createdAt)
         assertEquals(1000L, pushed.single().updatedAt)
         assertNull(pushed.single().editedAt)
 
         changes = ChangesResponseDto(latestRevision = 5, recipes = listOf(flan(createdAt = 200)))
-        SyncEngine(repository).syncConnection(app, connectionId)
+        SyncEngine(repository).syncConnection(connectionId)
         // An older server, without dates, is told nothing.
         changes = ChangesResponseDto(latestRevision = 6, recipes = listOf(flan(createdAt = null)))
-        SyncEngine(repository).syncConnection(app, connectionId)
+        SyncEngine(repository).syncConnection(connectionId)
         assertEquals(1, pushed.size)
     }
 
@@ -125,7 +125,7 @@ class RecipeDatesTest {
         repository.sync.applyRemoteBookUpsert(connectionId, BookSyncDto("postres", "Postres", updatedAt = 10, editable = false))
         repository.sync.applyRemoteRecipeUpsert(flan(createdAt = 200))
         changes = ChangesResponseDto(latestRevision = 3, recipes = listOf(flan(createdAt = 800)))
-        SyncEngine(repository).syncConnection(app, connectionId)
+        SyncEngine(repository).syncConnection(connectionId)
         assertEquals(800L, stored().createdAt)
         assertEquals(0, pushed.size)
     }

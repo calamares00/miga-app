@@ -18,3 +18,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Miga"
 include(":app")
+include(":shared")

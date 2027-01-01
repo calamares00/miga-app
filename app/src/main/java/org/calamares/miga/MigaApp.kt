@@ -1,20 +1,28 @@
 package org.calamares.miga
 
+import androidx.compose.runtime.Composable
+import org.calamares.miga.ui.settings.AutoBackupOptions
+import org.calamares.miga.data.export.AndroidRecipePrinter
+import org.calamares.miga.data.export.RecipePrinter
+import org.calamares.miga.data.ai.AiWorkNotice
+import androidx.datastore.preferences.preferencesDataStore
+import org.calamares.miga.data.local.AppContext
+import org.calamares.miga.android.BuildConfig
 import org.calamares.miga.widget.ShoppingWidgets
 import android.content.Context
 import android.app.Application
 import androidx.room.Room
 import org.calamares.miga.crash.CrashReporter
-import org.calamares.miga.data.ai.AiKeepAlive
 import org.calamares.miga.data.local.ALL_MIGRATIONS
 import org.calamares.miga.data.local.AppDatabase
 import org.calamares.miga.data.local.SettingsRepository
-import org.calamares.miga.data.model.KitchenEquipment
-import org.calamares.miga.data.model.RecipeCategories
 import org.calamares.miga.data.repository.RecipeRepository
 import org.calamares.miga.data.repository.ShoppingContext
 import org.calamares.miga.data.support.AppDispatchers
 import org.calamares.miga.data.sync.SyncEngine
+import org.calamares.miga.data.update.AndroidAppStore
+import org.calamares.miga.data.update.AppStore
+import org.calamares.miga.data.update.CrashReports
 import org.calamares.miga.data.sync.SyncWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -22,7 +30,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import org.calamares.miga.data.backup.AutoBackupWorker
 
-open class MigaApp : Application() {
+private val Context.settingsDataStore by preferencesDataStore(name = "settings")
+
+open class MigaApp : Application(), AppServices {
 
     private val applicationScope = CoroutineScope(SupervisorJob() + AppDispatchers.io)
 
@@ -39,59 +49,43 @@ open class MigaApp : Application() {
      * Every locally queued sync change triggers an immediate background upload, on top of the sync
      * on app start and the periodic SyncWorker, so changes reach other devices quickly.
      */
-    val repository: RecipeRepository by lazy {
+    override val repository: RecipeRepository by lazy {
         RecipeRepository(
             database,
             ShoppingContext(settingsRepository.observeShoppingListUid(), settingsRepository.observeShoppingAuthor())
         ) { connectionId -> triggerBackgroundSync(connectionId) }
     }
-    val settingsRepository: SettingsRepository by lazy { SettingsRepository(this) }
+    override val settingsRepository: SettingsRepository by lazy { SettingsRepository(settingsDataStore) }
+    override val printer: RecipePrinter by lazy { AndroidRecipePrinter(this) }
+    override val store: AppStore by lazy { AndroidAppStore(this) }
+    override val crashReports: CrashReports get() = CrashReporter
+    override val languages: LanguageChoice by lazy { AndroidLanguages(this) }
+
+    @Composable
+    override fun AutoBackupSettings(onMessage: (String) -> Unit) = AutoBackupOptions(onMessage)
 
     private val syncEngine: SyncEngine by lazy { SyncEngine(repository) }
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
-        L10n.init(base)
+        AppLocale.init(base)
+        AppContext.app = this
+        appServices = this
+        AppInfo.version = BuildConfig.VERSION_NAME
+        AppInfo.versionCode = BuildConfig.VERSION_CODE
+        AppInfo.debug = BuildConfig.DEBUG
+        AppInfo.fromPlayStore = BuildConfig.FLAVOR == "play"
     }
 
     override fun onCreate() {
         super.onCreate()
-        L10n.init(this)
+        AppLocale.init(this)
         // Installed first so that a crash during the rest of the startup is also captured.
         CrashReporter.install(this)
-        AiKeepAlive.init(this)
+        AiWorkNotice.start(this)
         ShoppingWidgets.start(this, applicationScope)
         applicationScope.launch {
-            settingsRepository.encryptStoredApiKeys()
-            repository.sync.ensurePhotoUids()
-            val appLanguage = if (L10n.locale().language == "es") "es" else "en"
-            var seedLanguage = settingsRepository.seedLanguage(appLanguage)
-            // The default catalogue follows the app language: created in one language, it is
-            // translated when the user switches (only the names nobody has changed).
-            if (seedLanguage != appLanguage && settingsRepository.areDefaultsSetUp()) {
-                repository.relocalizeDefaults(from = seedLanguage, to = appLanguage)
-                settingsRepository.setSeedLanguage(appLanguage)
-                seedLanguage = appLanguage
-            }
-            // Only once: what the user deletes or renames afterwards stays that way.
-            if (!settingsRepository.areDefaultsSetUp()) {
-                repository.normalizeUtensils(seedLanguage)
-                repository.seedDefaultUtensils(seedLanguage)
-                repository.seedDefaultCategories(seedLanguage)
-                repository.seedIngredientCatalogDefaults(seedLanguage)
-                settingsRepository.setDefaultsSetUp()
-            }
-            // Categories added later (Repostería, Helados y sorbetes...), once: Clean up offers to
-            // move the user's similar ones into them.
-            if (!settingsRepository.areNewCategoriesSetUp()) {
-                repository.seedCategories(RecipeCategories.ADDED_LATER.map { it.name(seedLanguage) })
-                settingsRepository.setNewCategoriesSetUp()
-            }
-            // Kitchen equipment added later (Gofrera, Soplete...), once.
-            if (!settingsRepository.isNewEquipmentSetUp()) {
-                KitchenEquipment.addedLater(seedLanguage).forEach { repository.addUtensil(it) }
-                settingsRepository.setNewEquipmentSetUp()
-            }
+            prepareData()
         }
         schedulePeriodicSync()
     }
@@ -111,6 +105,6 @@ open class MigaApp : Application() {
      * on-start or periodic sync.
      */
     private fun triggerBackgroundSync(connectionId: Long) {
-        applicationScope.launch { syncEngine.syncConnection(this@MigaApp, connectionId) }
+        applicationScope.launch { syncEngine.syncConnection(connectionId) }
     }
 }

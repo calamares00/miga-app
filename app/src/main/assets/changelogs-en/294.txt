@@ -1,0 +1,4 @@
+What's new in version 1.3.11:
+• Maintenance release: we have reorganised Miga on the inside so we can keep improving it.
+• Nothing changes in what you see or what you have saved: your recipes, lists, settings and backups stay the same.
+• If you notice anything odd after updating, let us know.

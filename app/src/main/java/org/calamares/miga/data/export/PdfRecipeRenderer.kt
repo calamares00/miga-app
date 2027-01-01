@@ -251,7 +251,7 @@ object PdfRecipeRenderer {
         items += Item.Text(L10n.str(R.string.ingredients), paints.header, 18f)
         recipe.ingredientGroups.forEach { group ->
             if (group.ingredients.isNotEmpty()) {
-                if (group.name != null) items += Item.Text(group.name, paints.subHeader, 10f)
+                group.name?.let { items += Item.Text(it, paints.subHeader, 10f) }
                 group.ingredients.forEach { ingredient ->
                     val line = "• " + ingredient.displayText()
                     items += Item.Text(line, paints.body, 4f)
@@ -262,7 +262,7 @@ object PdfRecipeRenderer {
         items += Item.Text(L10n.str(R.string.method), paints.header, 18f)
         recipe.stepGroups.forEach { group ->
             if (group.instructions.isNotEmpty()) {
-                if (group.name != null) items += Item.Text(group.name, paints.subHeader, 10f)
+                group.name?.let { items += Item.Text(it, paints.subHeader, 10f) }
                 group.instructions.forEachIndexed { index, instruction ->
                     items += Item.Text(SpannableStringBuilder("${index + 1}. ").append(richSpanned(instruction)), paints.body, 6f)
                 }
