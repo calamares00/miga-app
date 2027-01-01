@@ -3,9 +3,14 @@ package org.calamares.miga.ui.list
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,13 +52,16 @@ fun BookPanes(
             list(null)
             return@BoxWithConstraints
         }
+        val edges = WindowInsets.safeDrawing
         Row(modifier = Modifier.fillMaxSize()) {
-            Box(modifier = Modifier.width(LIST_PANE_WIDTH).fillMaxHeight()) {
+            // Each pane keeps clear of the screen's edge on its own side only (the notch of a phone on
+            // its side): the list does not touch the far edge, nor the recipe the near one.
+            Box(modifier = Modifier.width(LIST_PANE_WIDTH).fillMaxHeight().consumeWindowInsets(edges.only(WindowInsetsSides.End))) {
                 list { selectedId = it }
             }
             VerticalDivider()
             // Clipped: the recipe's photo header and its overlays must not draw over the list.
-            Box(modifier = Modifier.weight(1f).fillMaxHeight().clipToBounds()) {
+            Box(modifier = Modifier.weight(1f).fillMaxHeight().consumeWindowInsets(edges.only(WindowInsetsSides.Start)).clipToBounds()) {
                 val id = selectedId
                 if (id == null) {
                     Text(

@@ -1,0 +1,5 @@
+Novedades de la versión 1.4.0:
+• Con el móvil en horizontal, la lista de un libro ya no queda estrecha junto a la receta.
+• Con la letra grande, los nombres de las pestañas de abajo ya no se parten en dos líneas.
+• Los ajustes de la copia automática y el resto de la app comparten más código por dentro; no cambia nada de lo que tienes guardado.
+• Política de privacidad actualizada.

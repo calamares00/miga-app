@@ -1044,6 +1044,7 @@
     <string name="auto_backup">"Copia automática"</string>
     <string name="auto_backup_switch">"Hacer copias automáticas"</string>
     <string name="auto_backup_switch_desc">"Una copia completa en la carpeta que elijas, sin tener que acordarte. Elige una carpeta que sincronice tu app de la nube para tenerla también fuera del móvil."</string>
+    <string name="auto_backup_ios_note">"En el iPhone el sistema decide el momento: Miga hace la copia cuando toca al abrirla, o en segundo plano cuando el sistema le da paso."</string>
     <string name="auto_backup_folder">"Carpeta"</string>
     <string name="auto_backup_folder_unknown">"Carpeta no disponible"</string>
     <string name="auto_backup_change">"Cambiar"</string>

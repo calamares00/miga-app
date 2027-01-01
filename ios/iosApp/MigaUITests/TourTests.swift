@@ -19,6 +19,8 @@ final class TourTests: XCTestCase {
 
         // Compose shows its fields as text views.
         let search = app.textViews.firstMatch
+        // On a busy Mac the welcome is still sliding to its last page and the tap gets lost.
+        if !search.waitForExistence(timeout: 15) && element("Explorar packs de recetas").exists { tap("Explorar packs de recetas") }
         XCTAssertTrue(search.waitForExistence(timeout: 30), "No catalogue")
         waitForCatalogue()
         pause(3)
@@ -50,7 +52,14 @@ final class TourTests: XCTestCase {
         tap("Siguiente")
         pause(2)
         keep("07-cooking-mode")
-        tap("Cerrar modo cocina")
+
+        // "Back" on an iPhone is a swipe from the left edge: first out of the cooking mode, then out of the recipe.
+        swipeBack()
+        XCTAssertTrue(element("Cerrar modo cocina").waitForNonExistence(timeout: 10), "The swipe does not close the cooking mode")
+        XCTAssertTrue(element("Modo cocina").exists, "The swipe closed the recipe too")
+        swipeBack()
+        XCTAssertTrue(element("Guacamole").waitForExistence(timeout: 10), "The swipe does not go back to the recipes")
+        keep("08-back-with-a-swipe")
     }
 
     /// A favourite is written to the database and is still there after closing the app.
@@ -64,7 +73,7 @@ final class TourTests: XCTestCase {
         app.launch()
         tap("Favoritos", timeout: 60)
         pause(3)
-        keep("08-favourites")
+        keep("09-favourites")
         XCTAssertTrue(element("Guacamole").exists, "The favourite was lost")
     }
 
@@ -72,16 +81,91 @@ final class TourTests: XCTestCase {
     func test3Tabs() {
         tap("Compra", timeout: 60)
         pause(5)
-        keep("09-shopping")
+        keep("10-shopping")
         tap("Buscar")
         pause(2)
-        keep("10-search")
+        keep("11-search")
         tap("Ajustes")
         pause(2)
-        keep("11-settings")
+        keep("12-settings")
         tap("Apariencia")
         pause(2)
-        keep("12-appearance")
+        keep("13-appearance")
+    }
+
+    /// The icon on the home screen and the shortcut of a long press on it.
+    func test4IconAndItsShortcut() {
+        app.terminate()
+        let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        XCUIDevice.shared.press(.home)
+        let icon = home.icons["Miga"]
+        XCTAssertTrue(icon.waitForExistence(timeout: 20), "No icon on the home screen")
+        if !icon.isHittable { home.swipeLeft() }
+        pause(2)
+        keep("14-icon")
+        icon.press(forDuration: 1.5)
+        // The home screen speaks the language of the phone, not the one the tests give the app.
+        let shortcut = home.buttons.matching(NSPredicate(format: "label IN %@", ["New recipe", "Nueva receta"])).firstMatch
+        XCTAssertTrue(shortcut.waitForExistence(timeout: 10), "No shortcut:\n\(home.debugDescription)")
+        keep("15-shortcut")
+        pause(2) // The menu is still opening: a tap now gets lost.
+        shortcut.tap()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "The shortcut does not open the app")
+        pause(8)
+        keep("16-opened-by-the-shortcut")
+    }
+
+    /// A recipe as a picture and as a PDF: the app draws them and offers to share or save the file.
+    func test5PictureAndPdfOfARecipe() {
+        tap("Cocina del mundo: México", timeout: 60)
+        tap("Guacamole")
+        XCTAssertTrue(element("Ingredientes").waitForExistence(timeout: 20), "The recipe is not shown")
+        for (format, file, name) in [("Imagen", "Guacamole.jpg", "17-picture"), ("PDF", "Guacamole.pdf", "18-pdf")] {
+            tap("Compartir")
+            tap(format)
+            XCTAssertTrue(element(file).waitForExistence(timeout: 60), "\(format): no file\n\(app.debugDescription)")
+            keep(name)
+            tap("Cerrar")
+        }
+    }
+
+    /// The automatic backup: a folder chosen in Files, and a backup made there at once.
+    func test6AutomaticBackup() {
+        tap("Ajustes", timeout: 60)
+        tap("Copia de seguridad")
+        let turnOn = element("Hacer copias automáticas")
+        XCTAssertTrue(turnOn.waitForExistence(timeout: 20), "No automatic backup in the settings:\n\(app.debugDescription)")
+        if !turnOn.isHittable { app.swipeUp() }
+        pause(2)
+        turnOn.tap()
+        // Files opens to choose the folder: the one it shows will do.
+        let open = app.buttons.matching(NSPredicate(format: "label IN %@", ["Abrir", "Open"])).firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 30), "No folder picker:\n\(app.debugDescription)")
+        // It starts in "Recents", where there is nothing to open: the folder is the phone's own, under "Browse".
+        let browse = app.buttons.matching(NSPredicate(format: "label IN %@", ["Explorar", "Browse"])).firstMatch
+        if browse.waitForExistence(timeout: 5) { browse.tap() }
+        pause(2)
+        let phone = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label IN %@", ["En mi iPhone", "On My iPhone", "En mi iPad", "On My iPad"])).firstMatch
+        if !open.isEnabled && phone.waitForExistence(timeout: 5) { phone.tap() }
+        pause(2)
+        keep("19-backup-folder")
+        XCTAssertTrue(open.isEnabled, "No folder to open:\n\(app.debugDescription)")
+        open.tap()
+        XCTAssertTrue(element("Cada cuánto").waitForExistence(timeout: 20), "The folder was not kept:\n\(app.debugDescription)")
+        pause(2)
+        keep("20-backup-settings")
+        // The button is at the end of a long screen: what is far below is not there to be found yet.
+        let now = element("Hacer copia ahora")
+        for _ in 1...4 where !(now.exists && now.isHittable) {
+            app.swipeUp()
+            pause(1)
+        }
+        XCTAssertTrue(now.exists, "No button to back up now:\n\(app.debugDescription)")
+        pause(2)
+        now.tap()
+        XCTAssertTrue(element("Última copia").waitForExistence(timeout: 60), "No backup was made:\n\(app.debugDescription)")
+        keep("21-automatic-backup")
     }
 
     /// The first connection of a simulator that has just started may not get through.
@@ -109,6 +193,12 @@ final class TourTests: XCTestCase {
         }
         pause(2) // The start screen and the transitions: a tap during one gets lost.
         found.tap()
+    }
+
+    private func swipeBack() {
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+        edge.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)))
+        pause(2)
     }
 
     private func pause(_ seconds: UInt32) { sleep(seconds) }

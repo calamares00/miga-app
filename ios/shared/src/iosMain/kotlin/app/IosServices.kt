@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import okio.Path.Companion.toPath
+import org.calamares.miga.data.export.IosRecipePrinter
 import org.calamares.miga.data.export.RecipePrinter
 import org.calamares.miga.data.local.AppDatabase
 import org.calamares.miga.data.local.SettingsRepository
@@ -16,6 +17,8 @@ import org.calamares.miga.data.support.AppDispatchers
 import org.calamares.miga.data.sync.SyncEngine
 import org.calamares.miga.data.update.AppStore
 import org.calamares.miga.data.update.CrashReports
+import org.calamares.miga.data.backup.AutoBackupPlatform
+import org.calamares.miga.data.backup.IosAutoBackup
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSUserDomainMask
@@ -46,12 +49,17 @@ internal object IosServices : AppServices {
 
     private val syncEngine: SyncEngine by lazy { SyncEngine(repository) }
 
-    override val printer: RecipePrinter? = null
+    override val printer: RecipePrinter = IosRecipePrinter
     override val store: AppStore = object : AppStore {}
     override val crashReports: CrashReports? = null
     override val languages: LanguageChoice? = null
+    override val autoBackup: AutoBackupPlatform = IosAutoBackup
 
     fun start() {
         scope.launch { prepareData() }
+    }
+
+    fun backUpIfDue() {
+        scope.launch { IosAutoBackup.runIfDue() }
     }
 }

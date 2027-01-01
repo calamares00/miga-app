@@ -17,9 +17,24 @@ val copyIcons = tasks.named("copyIcons")
 apply(from = "../../gradle/texts.gradle.kts")
 val convertTexts = tasks.named("convertTexts")
 
+/** The version of the Android app, for Xcode (see iosApp/Version.xcconfig). */
+val writeVersion = tasks.register("writeVersion") {
+    val source = rootDir.resolve("../app/build.gradle.kts")
+    val target = layout.buildDirectory.file("Version.xcconfig")
+    inputs.file(source)
+    outputs.file(target)
+    doLast {
+        val text = source.readText()
+        fun value(pattern: String) = Regex(pattern).find(text)?.groupValues?.get(1) ?: error("No $pattern in $source")
+        val name = value("""versionName\s*=\s*"([^"]+)"""")
+        val code = value("""versionCode\s*=\s*(\d+)""")
+        target.get().asFile.writeText("MARKETING_VERSION = $name\nCURRENT_PROJECT_VERSION = $code\n")
+    }
+}
+
 /** Everything the app bundle takes from here: the texts and icons, and the documents, tips and release notes of the Android app. */
 tasks.register<Sync>("bundleContent") {
-    dependsOn(convertTexts)
+    dependsOn(convertTexts, writeVersion)
     from(rootDir.resolve("../app/src/main/assets"))
     into(layout.buildDirectory.dir("bundle/content/assets"))
 }

@@ -1,6 +1,7 @@
 name: iPhone proof
 
-# Opens the iPhone app (ios/) in a simulator, walks through it and keeps screenshots and a video. Publishes nothing.
+# The iPhone app (ios/): the tests of the shared code, a walk through the app in a simulator (with
+# screenshots and a video) and the build for a real iPhone, kept as an unsigned .ipa. Publishes nothing.
 on:
   push:
     branches-ignore:
@@ -11,6 +12,7 @@ on:
       - "shared/**"
       - "gradle/*.gradle.kts"
       - ".github/workflows/ios-proof.yml"
+      - ".github/workflows/ios-ipa.yml"
   workflow_dispatch: {}
 
 permissions:
@@ -21,6 +23,38 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  tests:
+    name: Tests of the shared code
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Tests of the shared code
+        run: ./gradlew -Pmiga.ios=true :shared:iosSimulatorArm64Test --console=plain
+
+      # The PDF and the picture of a recipe as the iPhone draws them (IosRecipePrinterTest).
+      - name: Keep what the tests drew
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-drawn-by-the-tests
+          path: /tmp/miga-ios-proof
+          if-no-files-found: ignore
+          retention-days: 14
+
   simulator:
     name: Simulator
     runs-on: macos-26
@@ -40,10 +74,7 @@ jobs:
       - name: Gradle
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
-      - name: Tests of the shared code
-        run: ./gradlew -Pmiga.ios=true :shared:iosSimulatorArm64Test --console=plain
-
-      - name: Texts, icons and documents
+      - name: Texts, icons, documents and version
         run: ./gradlew -p ios :shared:bundleContent
 
       - name: Compile and link Kotlin
@@ -104,6 +135,27 @@ jobs:
           cp "$HOME"/Library/Logs/DiagnosticReports/Miga* "$RUNNER_TEMP/out/" 2>/dev/null || true
           exit "$status"
 
+      # The same app on a tablet: the start, a recipe, the tabs, large letters and the screen on its side.
+      - name: Walk through the app on an iPad
+        run: |
+          set -euo pipefail
+          xcrun simctl shutdown "$SIMULATOR" || true
+          ipad=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          found = [d for runtime, devices in json.load(sys.stdin)["devices"].items() if "iOS" in runtime for d in devices]
+          print([d for d in found if d["name"].startswith("iPad")][-1]["udid"])')
+          xcrun simctl boot "$ipad"
+          xcrun simctl bootstatus "$ipad"
+          status=0
+          xcodebuild test-without-building -project ios/iosApp/Miga.xcodeproj -scheme Miga \
+            -destination "id=$ipad" -derivedDataPath "$RUNNER_TEMP/derived" \
+            -only-testing:MigaUITests/TourTests/test1WelcomePackAndCookingMode \
+            -only-testing:MigaUITests/TourTests/test3Tabs \
+            -only-testing:MigaUITests/TourWithOtherSizesTests \
+            -resultBundlePath "$RUNNER_TEMP/ipad.xcresult" | tail -60 || status=$?
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/ipad.xcresult" --output-path "$RUNNER_TEMP/out/screens-ipad" || true
+          exit "$status"
+
       - name: Keep the screenshots and the video
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -112,3 +164,8 @@ jobs:
           path: ${{ runner.temp }}/out
           if-no-files-found: ignore
           retention-days: 14
+
+  # What a real iPhone runs, unsigned (see ios-ipa.yml).
+  device:
+    name: iPhone build
+    uses: ./.github/workflows/ios-ipa.yml

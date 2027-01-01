@@ -1,0 +1,5 @@
+What's new in version 1.4.0:
+• With the phone on its side, a book's list is no longer squeezed next to the recipe.
+• With large text, the names of the bottom tabs no longer break into two lines.
+• The automatic backup settings and the rest of the app share more code inside; nothing you have saved changes.
+• Privacy policy updated.
