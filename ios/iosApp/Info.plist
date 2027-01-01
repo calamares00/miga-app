@@ -33,7 +33,11 @@
 	</array>
 	<!-- What each permission is for; in Spanish in es.lproj/InfoPlist.strings. -->
 	<key>NSCameraUsageDescription</key>
-	<string>To take photos of your dishes and recipes.</string>
+	<string>To take photos of your dishes and recipes, and to read QR codes and barcodes.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>To dictate recipes and shopping items with your voice.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>To turn what you dictate into text.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>To open Miga when you have the lock on.</string>
 	<key>NSLocalNetworkUsageDescription</key>

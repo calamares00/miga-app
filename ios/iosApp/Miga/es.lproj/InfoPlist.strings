@@ -1,4 +1,6 @@
-"NSCameraUsageDescription" = "Para hacer fotos de tus platos y recetas.";
+"NSCameraUsageDescription" = "Para hacer fotos de tus platos y recetas, y para leer códigos QR y de barras.";
+"NSMicrophoneUsageDescription" = "Para dictar recetas y productos de la compra con tu voz.";
+"NSSpeechRecognitionUsageDescription" = "Para convertir en texto lo que dictas.";
 "NSFaceIDUsageDescription" = "Para abrir Miga cuando tienes puesto el bloqueo.";
 "NSLocalNetworkUsageDescription" = "Para sincronizar con tu propio servidor de Miga cuando está en tu red.";
 "New recipe" = "Nueva receta";
