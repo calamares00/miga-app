@@ -1,20 +1,22 @@
 package org.calamares.miga.ui.common
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
-import org.calamares.miga.L10n
-import org.calamares.miga.R
 import org.calamares.miga.data.support.QrCode
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.ImageInfo
 
-/** Reading codes with the camera is not on iPhone yet. */
 @Composable
-actual fun rememberCodeScanner(kind: CodeKind, prompt: String, onCode: (String) -> Unit): () -> Unit =
-    { showNotice(L10n.str(R.string.no_camera_app)) }
+actual fun rememberCodeScanner(kind: CodeKind, prompt: String, onCode: (String) -> Unit): () -> Unit {
+    val found by rememberUpdatedState(onCode)
+    return remember(kind, prompt) { { openCodeScanner(kind, prompt) { found(it) } } }
+}
 
 actual fun qrImage(text: String, sizePx: Int): ImageBitmap? {
     val code = QrCode.of(text) ?: return null

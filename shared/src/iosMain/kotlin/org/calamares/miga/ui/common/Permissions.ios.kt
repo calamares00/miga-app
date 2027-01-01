@@ -4,12 +4,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import org.calamares.miga.data.voice.SpeechDictation
+import platform.AVFAudio.AVAudioSession
+import platform.AVFAudio.AVAudioSessionRecordPermissionUndetermined
 import platform.AVFoundation.AVAuthorizationStatusAuthorized
 import platform.AVFoundation.AVAuthorizationStatusNotDetermined
 import platform.AVFoundation.AVCaptureDevice
 import platform.AVFoundation.AVMediaTypeVideo
 import platform.AVFoundation.authorizationStatusForMediaType
 import platform.AVFoundation.requestAccessForMediaType
+import platform.Speech.SFSpeechRecognizer
+import platform.Speech.SFSpeechRecognizerAuthorizationStatus
 import platform.UserNotifications.UNAuthorizationOptionAlert
 import platform.UserNotifications.UNAuthorizationOptionSound
 import platform.UserNotifications.UNAuthorizationStatusAuthorized
@@ -18,8 +23,8 @@ import platform.UserNotifications.UNUserNotificationCenter
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
 
-/** Alarms need none, and there is no dictation on iPhone yet. */
-actual val PHONE_PERMISSIONS: List<PhonePermission> = listOf(PhonePermission.NOTIFICATIONS, PhonePermission.CAMERA)
+/** Alarms need none. */
+actual val PHONE_PERMISSIONS: List<PhonePermission> = listOf(PhonePermission.NOTIFICATIONS, PhonePermission.MICROPHONE, PhonePermission.CAMERA)
 
 @Composable
 actual fun rememberPermissions(onAnswer: () -> Unit): Permissions {
@@ -49,7 +54,8 @@ private class ApplePermissions(private val onAnswer: () -> Unit) : Permissions {
         // Looked at again for the next time: it can change in the phone's settings.
         PhonePermission.NOTIFICATIONS -> (notificationStatus == UNAuthorizationStatusAuthorized).also { readNotificationStatus() }
         PhonePermission.CAMERA -> AVCaptureDevice.authorizationStatusForMediaType(AVMediaTypeVideo) == AVAuthorizationStatusAuthorized
-        PhonePermission.ALARMS, PhonePermission.MICROPHONE -> true
+        PhonePermission.MICROPHONE -> SpeechDictation.isAllowed()
+        PhonePermission.ALARMS -> true
     }
 
     /** The system asks once; after that the answer can only be changed in the phone's settings. */
@@ -60,6 +66,12 @@ private class ApplePermissions(private val onAnswer: () -> Unit) : Permissions {
         PhonePermission.CAMERA ->
             if (AVCaptureDevice.authorizationStatusForMediaType(AVMediaTypeVideo) != AVAuthorizationStatusNotDetermined) openAppSettings()
             else AVCaptureDevice.requestAccessForMediaType(AVMediaTypeVideo) { onAnswer() }
-        PhonePermission.ALARMS, PhonePermission.MICROPHONE -> Unit
+        PhonePermission.MICROPHONE ->
+            if (microphoneAnswered()) openAppSettings() else askForDictation { onAnswer() }
+        PhonePermission.ALARMS -> Unit
     }
+
+    private fun microphoneAnswered() =
+        AVAudioSession.sharedInstance().recordPermission != AVAudioSessionRecordPermissionUndetermined &&
+            SFSpeechRecognizer.authorizationStatus() != SFSpeechRecognizerAuthorizationStatus.SFSpeechRecognizerAuthorizationStatusNotDetermined
 }
