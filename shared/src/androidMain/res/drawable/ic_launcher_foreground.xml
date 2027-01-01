@@ -13,13 +13,13 @@
         android:translateX="12.7"
         android:translateY="16.9">
         <path
-            android:strokeColor="@color/launcher_icon_foreground"
+            android:strokeColor="#FFF7F8F4"
             android:strokeWidth="12"
             android:strokeLineCap="butt"
             android:strokeLineJoin="round"
             android:pathData="M28,82V58a13,13 0,0 1,26 0V82M54,58a13,13 0,0 1,26 0V82M28,58V46" />
         <path
-            android:fillColor="@color/launcher_icon_accent"
+            android:fillColor="#FFD9F27A"
             android:pathData="M80,44C80,32 86,25 96,24C96,35 91,42 80,44Z" />
     </group>
 </vector>

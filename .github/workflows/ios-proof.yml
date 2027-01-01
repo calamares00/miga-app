@@ -78,6 +78,12 @@ jobs:
           xcrun simctl launch --console "$SIMULATOR" org.calamares.miga -AppleLanguages "(es)" -AppleLocale es_ES > "$RUNNER_TEMP/out/console.txt" 2>&1 &
           sleep 40
           xcrun simctl io "$SIMULATOR" screenshot "$RUNNER_TEMP/out/first-start.png"
+          # The screen stays blank and the app closes minutes later, once it has written where it was.
+          if grep -q "Error was captured in composition" "$RUNNER_TEMP/out/console.txt"; then
+            for _ in $(seq 20); do grep -q "xception" "$RUNNER_TEMP/out/console.txt" && break; sleep 15; done
+            grep -v "^$" "$RUNNER_TEMP/out/console.txt" | head -60
+            exit 1
+          fi
           tail -60 "$RUNNER_TEMP/out/console.txt"
           xcrun simctl terminate "$SIMULATOR" org.calamares.miga || { echo "The app closed by itself"; exit 1; }
 

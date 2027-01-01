@@ -197,5 +197,7 @@ dependencies {
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.roborazzi)
+    // What reads the shared icons on iPhone.
+    testImplementation(libs.shared.compose.resources)
     debugImplementation(libs.compose.ui.test.manifest)
 }
