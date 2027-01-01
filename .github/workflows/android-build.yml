@@ -79,9 +79,11 @@ jobs:
           fi
           echo "Changed files:"; echo "$files" | sed 's/^/  /'
 
+          # Not `echo | grep -q`: with a long list grep leaves at the first match, echo fails writing
+          # the rest and pipefail turns the match into "no" (1.3.11 was not published for that).
           app=false; workflow=false
-          if echo "$files" | grep -qE '^(app/|shared/|gradle/|build\.gradle\.kts$|settings\.gradle\.kts$|gradle\.properties$|gradlew)'; then app=true; fi
-          if echo "$files" | grep -qE '^\.github/'; then workflow=true; fi
+          if grep -qE '^(app/|shared/|gradle/|build\.gradle\.kts$|settings\.gradle\.kts$|gradle\.properties$|gradlew)' <<< "$files"; then app=true; fi
+          if grep -qE '^\.github/' <<< "$files"; then workflow=true; fi
 
           now=$(code_of HEAD)
           before=$(code_of "${base:-HEAD}")
@@ -117,7 +119,7 @@ jobs:
           production=false
           if [ "$release" = "true" ]; then
             labels=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '.[].labels[].name' 2>/dev/null || true)
-            if echo "$labels" | grep -qx 'env/pro'; then production=true; fi
+            if grep -qx 'env/pro' <<< "$labels"; then production=true; fi
           fi
 
           echo "app=$app workflow=$workflow release=$release production=$production (versionCode $before -> $now, v$version)"
