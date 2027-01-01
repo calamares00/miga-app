@@ -65,7 +65,7 @@ network connections it makes (all optional).
 
 - `app/`: the Android app.
 - `shared/`: Kotlin Multiplatform code without Android, for Android and iPhone.
-- `ios/`: a proof of the app on iPhone, in the simulator (see its [README](ios/README.md)). Not
+- `ios/`: the app on iPhone, for now only in the simulator (see its [README](ios/README.md)). Not
   published.
 
 ## Building locally

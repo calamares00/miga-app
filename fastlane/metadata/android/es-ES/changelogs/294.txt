@@ -1,0 +1,4 @@
+Novedades de la versión 1.3.11:
+• Versión de mantenimiento: hemos reorganizado Miga por dentro para poder seguir mejorándola.
+• No cambia nada de lo que ves ni de lo que tienes guardado: tus recetas, listas, ajustes y copias de seguridad siguen igual.
+• Si notas algo raro después de actualizar, cuéntanoslo.
