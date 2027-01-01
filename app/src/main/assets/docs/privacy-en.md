@@ -1,6 +1,6 @@
 # Miga privacy policy
 
-Last updated: 20 December 2026.
+Last updated: 1 January 2027.
 
 Miga is a family recipe book and shopping list app. This document explains what data the app handles, where it goes and what control you have over it.
 
@@ -68,6 +68,19 @@ If you protect a backup with a password, it is encrypted on your device with AES
 Sharing a book or a recipe as a file ("Share book", "Share recipe") leaves out your favourites, ratings and journal notes. It does include the name you set in Settings → Your name (or type when sharing), so whoever receives it sees "Shared by …"; you can share without a name.
 
 With "Share link", the book or recipe (with that name) is encrypted on your device (AES-256-GCM) with a random key and uploaded encrypted to miga-share.calamares.org, where it is kept for 7 days and then deleted automatically. The key is only in the link itself, after the # sign, which browsers never send to the server: neither the server nor the developer can read the book, only whoever has the whole link. To limit the number of links per day, the server keeps an encrypted fingerprint of the date and the IP address that is deleted every day.
+
+## On iPhone and iPad
+
+The app for iPhone and iPad handles the same data and makes the same connections. What depends on the system changes:
+
+- **Dictation**: recognition is done by Apple's speech service. When the language allows it, it happens on the device itself; otherwise the audio is sent to Apple to be turned into text. Miga receives the text, does not store the audio and asks your permission for the microphone and for speech recognition.
+- **Camera**: barcodes and QR codes are read on the device; the image is neither stored nor sent.
+- **Face ID or Touch ID**: if you turn on the lock, verification is done by the system. Miga only receives a "yes" or a "no".
+- **API keys**: they are encrypted with a key kept in the device's keychain.
+- **Notifications**: only those of the cooking mode timers.
+- **System backups**: the iCloud backup, or the one you make on a computer, may include the app's data, as with any other app. Miga has no access to that backup.
+- **Automatic backup and sync**: you choose the backup folder in Files. The system decides when it lets the app work in the background; Miga then makes the backup or syncs with your server, or does so when you open it.
+- **Crash reports**: Miga keeps no report of its own. Diagnostic data is handled by the system according to your settings.
 
 ## Retention and deletion
 

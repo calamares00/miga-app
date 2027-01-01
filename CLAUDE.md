@@ -3,8 +3,8 @@
 Android recipe and shopping list app (`org.calamares.miga`): Kotlin, Jetpack Compose, Room.
 
 `shared/` is a Kotlin Multiplatform module with the code that also runs on iPhone; `app/` is the
-Android app on top of it and `ios/` the iPhone one (for now only in the simulator, see its
-README). Code moves from `app/` to `shared/` step by step, keeping its packages.
+Android app on top of it and `ios/` the iPhone and iPad one (unsigned `.ipa` in each release, no
+store; see `docs/iphone.md` and its README). Code moves from `app/` to `shared/` step by step, keeping its packages.
 
 The iPhone work is gathered in the `iphone` branch: its pull requests go there, without raising the
 version, and `iphone` goes to `main` when everything works, with one version and its release notes.
@@ -56,4 +56,10 @@ Bring `main` into it often.
   and bring the server in step (`tools/sync-app-mirror` there).
 - Units go through `UnitInflection` (singular/plural). `calamares00/miga-server` keeps a copy for
   its PDFs: keep both in step.
-- Publishing guides: `docs/google-play.md` and `docs/f-droid.md`.
+- What each system does differently goes behind an interface of `AppServices` (`AutoBackupPlatform`,
+  `RecipePrinter`...) or an `expect`; the screens stay in `commonMain`. The iPhone side is only
+  checked on GitHub's Macs (`ios-proof.yml`: tests in `shared/src/iosTest`, and a UI test that
+  walks through the app, `ios/iosApp/MigaUITests`): a new iPhone feature gets a step there.
+- `PRIVACY.md` and `app/src/main/assets/docs/privacy-*.md` are the same policy (and the website's,
+  in `calamares00/miga-web`); its "On iPhone and iPad" section says what differs there.
+- Publishing guides: `docs/google-play.md`, `docs/f-droid.md` and `docs/iphone.md`.

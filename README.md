@@ -65,8 +65,8 @@ network connections it makes (all optional).
 
 - `app/`: the Android app.
 - `shared/`: Kotlin Multiplatform code without Android, for Android and iPhone.
-- `ios/`: the app on iPhone, for now only in the simulator (see its [README](ios/README.md)). Not
-  published.
+- `ios/`: the app on iPhone and iPad (see its [README](ios/README.md)). Not in any store: each
+  release carries an unsigned `.ipa` (see [docs/iphone.md](docs/iphone.md)).
 
 ## Building locally
 
@@ -100,6 +100,12 @@ docs and the store listing. Then, in parallel:
 | Lint | the app changed | Lint of each flavor, one runner each |
 | Build | the app changed | R8 release APK (`fdroid`) and AAB (`play`) as checks; on `main` with a new version, the signed build |
 | Publish | new version on `main`, after the three above | GitHub Release (*pre-release*) with the APKs per architecture (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`, universal), the AAB and `SHA256SUMS.txt`, and upload to the Google Play open beta |
+
+`.github/workflows/ios-proof.yml` runs next to it on GitHub's Macs when `shared/` or `ios/` change
+(never on `main`): the tests of the shared code in a simulator, a walk through the app on iPhone and
+iPad, and the build for a real iPhone. With a new version on `main`, that build
+(`ios-ipa.yml`) also runs next to Android's and its unsigned `.ipa` is added to the Release
+afterwards; Android is published whether it works or not. See [docs/iphone.md](docs/iphone.md).
 
 A pull request only checks that an app change raises the version and has its
 release notes; the push of its branch runs everything else. The public gets a
@@ -138,6 +144,8 @@ as a *pre-release*.
 - Every GitHub Release includes APKs ready to install directly or through
   [Obtainium](https://github.com/ImranR98/Obtainium), and the `.aab` uploaded
   to Play Console.
+- The Release also gets `Miga-<version>-unsigned.ipa` for iPhone, a few minutes later
+  (see [docs/iphone.md](docs/iphone.md)).
 - `SHA256SUMS.txt`, in every Release, has the SHA-256 of each file. To check a
   download, put it in the same folder and run
   `sha256sum -c SHA256SUMS.txt --ignore-missing`.

@@ -19,6 +19,14 @@
 		<key>UIImageName</key>
 		<string>LaunchLogo</string>
 	</dict>
+	<!-- An iPad is held any way up (the iPhone's ways are in the project). -->
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
 	<!-- The turns the system gives with the app closed: the automatic backup and the sync servers (see BackgroundWork). -->
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>

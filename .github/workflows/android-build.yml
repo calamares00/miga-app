@@ -589,3 +589,38 @@ jobs:
           tag="v${{ needs.build.outputs.version }}"
           git fetch -q origin "refs/tags/$tag:refs/tags/$tag"
           git tag "public-$tag" "$tag^{commit}" && git push origin "refs/tags/public-$tag"
+
+  # The iPhone app of a new version, built while Android is: nothing above waits for it, so
+  # Android is published even when this fails.
+  ipa:
+    name: iPhone build
+    needs: changes
+    if: needs.changes.outputs.release == 'true'
+    uses: ./.github/workflows/ios-ipa.yml
+
+  # Once the release exists, the unsigned .ipa joins its files (and SHA256SUMS.txt).
+  publish-ipa:
+    name: Add the iPhone build to the release
+    needs: [build, publish, ipa]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download the .ipa
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ios-ipa-unsigned
+          path: ipa
+
+      - name: Add it to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          cd ipa
+          ls -l
+          test -f "Miga-${TAG#v}-unsigned.ipa" || { echo "Not the .ipa of $TAG"; exit 1; }
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS.txt
+          sha256sum *.ipa >> SHA256SUMS.txt
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber *.ipa SHA256SUMS.txt
