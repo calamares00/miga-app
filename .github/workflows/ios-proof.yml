@@ -65,20 +65,17 @@ jobs:
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       # The Kotlin/Native compiler and what it builds once per library (its caches of Compose and
-      # the rest), which is most of a debug link. Kept per set of library versions.
+      # the rest): with them a debug link takes half the time. A branch reads the copy that
+      # "iPhone compiler cache" keeps on main, and keeps its own when it changes the libraries.
       - name: Kotlin/Native compiler and library caches
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.konan
-          key: konan-${{ runner.os }}-${{ github.job }}-${{ hashFiles('gradle/libs.versions.toml', 'shared/build.gradle.kts', 'ios/shared/build.gradle.kts') }}
-          restore-keys: konan-${{ runner.os }}-${{ github.job }}-
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'shared/build.gradle.kts', 'ios/shared/build.gradle.kts') }}
+          restore-keys: konan-${{ runner.os }}-
 
       - name: Tests of the shared code
         run: ./gradlew -Pmiga.ios=true :shared:iosSimulatorArm64Test --console=plain
-
-      - name: Size of the Kotlin/Native folder
-        if: always()
-        run: du -sh ~/.konan ~/.konan/* ~/.konan/*/klib/cache ~/.gradle/caches 2>/dev/null || true
 
       # The PDF and the picture of a recipe as the iPhone draws them (IosRecipePrinterTest).
       - name: Keep what the tests drew
@@ -115,13 +112,14 @@ jobs:
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       # The Kotlin/Native compiler and what it builds once per library (its caches of Compose and
-      # the rest), which is most of a debug link. Kept per set of library versions.
+      # the rest): with them a debug link takes half the time. A branch reads the copy that
+      # "iPhone compiler cache" keeps on main, and keeps its own when it changes the libraries.
       - name: Kotlin/Native compiler and library caches
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.konan
-          key: konan-${{ runner.os }}-${{ github.job }}-${{ hashFiles('gradle/libs.versions.toml', 'shared/build.gradle.kts', 'ios/shared/build.gradle.kts') }}
-          restore-keys: konan-${{ runner.os }}-${{ github.job }}-
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'shared/build.gradle.kts', 'ios/shared/build.gradle.kts') }}
+          restore-keys: konan-${{ runner.os }}-
 
       - name: Texts, icons, documents and version
         run: ./gradlew -p ios :shared:bundleContent
@@ -129,10 +127,6 @@ jobs:
       - name: Compile and link Kotlin
         timeout-minutes: 30
         run: ./gradlew -p ios :shared:linkDebugFrameworkIosSimulatorArm64 --console=plain
-
-      - name: Size of the Kotlin/Native folder
-        if: always()
-        run: du -sh ~/.konan ~/.konan/* ~/.konan/*/klib/cache ~/.gradle/caches 2>/dev/null || true
 
       - name: Build
         run: |

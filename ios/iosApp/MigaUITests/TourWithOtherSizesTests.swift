@@ -29,16 +29,16 @@ final class TourWithOtherSizesTests: XCTestCase {
 
     private func openTheRecipe(keeping name: String) {
         let pack = element("Cocina del mundo: México")
-        XCTAssertTrue(pack.waitForExistence(timeout: 60), "The books are not shown:\n\(app.debugDescription)")
+        XCTAssertTrue(pack.appears(within: 60), "The books are not shown:\n\(app.debugDescription)")
         sleep(3)
         keep("\(name)-1-books")
         pack.tap()
         let recipe = element("Guacamole")
-        XCTAssertTrue(recipe.waitForExistence(timeout: 20), "The book does not open:\n\(app.debugDescription)")
+        XCTAssertTrue(recipe.appears(within: 20), "The book does not open:\n\(app.debugDescription)")
         sleep(2)
         keep("\(name)-2-book")
         recipe.tap()
-        XCTAssertTrue(element("Ingredientes").waitForExistence(timeout: 20), "The recipe is not shown:\n\(app.debugDescription)")
+        XCTAssertTrue(element("Ingredientes").appears(within: 20), "The recipe is not shown:\n\(app.debugDescription)")
         sleep(2)
         keep("\(name)-3-recipe")
     }

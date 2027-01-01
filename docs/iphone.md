@@ -53,6 +53,8 @@ iCloud Drive as the backup folder, and importing the recipe told in a real post'
   large letters and the screen on its side). The build for a real iPhone (`ios-ipa.yml`), kept as
   an artifact for 14 days, runs when a pull request into `main` is opened and when the workflow is
   run by hand.
+- `ios-cache.yml` keeps on `main` the Kotlin/Native compiler and what it builds once per library,
+  which the two jobs above read: with it their links take about half the time.
 - When a version is published (`android-build.yml`), the same build runs next to Android's and the
   `.ipa` is added to the GitHub Release once it exists. Android never waits for it: if the iPhone
   build fails, the release is there without the `.ipa`.
