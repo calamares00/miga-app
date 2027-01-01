@@ -4,6 +4,8 @@ import kotlinx.datetime.format.char
 import kotlinx.datetime.format.DateTimeFormat
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalDate
+import androidx.compose.runtime.Composable
+import kotlinx.coroutines.flow.Flow
 
 
 /** What a full backup includes besides the user's own books. All on by default. */
@@ -24,8 +26,9 @@ enum class BackupFrequency(val key: String, val days: Long) {
 
 /**
  * Settings > Backup > Automatic backup. [folderUri] is a folder the user picked through the system
- * picker (Storage Access Framework), with a persisted read/write grant; Miga only ever writes its
- * own files there. The password, when [encrypted], is kept apart (see SettingsRepository).
+ * picker, kept as each system does (see [AutoBackupPlatform]: a Storage Access Framework tree with
+ * a persisted read/write grant on Android, a bookmark on iPhone); Miga only ever writes its own
+ * files there. The password, when [encrypted], is kept apart (see SettingsRepository).
  */
 data class AutoBackupConfig(
     val enabled: Boolean = false,
@@ -51,6 +54,57 @@ data class AutoBackupStatus(
 ) {
     /** The last run failed (after the last success). */
     val failing: Boolean get() = lastErrorAt != null && (lastSuccessAt == null || lastErrorAt > lastSuccessAt)
+}
+
+/**
+ * Whether a backup is owed at [now] (milliseconds), for a system that does not run it on time by
+ * itself: none yet, or the last one is as old as the frequency says. After a failure it waits
+ * [RETRY_AFTER_MILLIS] instead of trying every time it is asked.
+ */
+fun AutoBackupConfig.isDue(status: AutoBackupStatus, now: Long): Boolean {
+    if (!enabled || folderUri == null) return false
+    val failedAt = status.lastErrorAt
+    if (status.failing && failedAt != null && now - failedAt in 0 until RETRY_AFTER_MILLIS) return false
+    return now >= nextAt(status)
+}
+
+/** When the next backup is owed: at once (0) when there is none yet. */
+fun AutoBackupConfig.nextAt(status: AutoBackupStatus): Long =
+    status.lastSuccessAt?.let { it + frequency.days * DAY_MILLIS } ?: 0L
+
+private const val DAY_MILLIS = 24 * 60 * 60 * 1000L
+const val RETRY_AFTER_MILLIS = 60 * 60 * 1000L
+
+/** What each system does for the automatic backup: where it is kept and when it runs. */
+interface AutoBackupPlatform {
+    /** A backup is being written right now (scheduled or on request). */
+    val running: Flow<Boolean>
+
+    /** Said under the switch where the system, not Miga, decides the moment; null where it runs on time. */
+    val timingNote: String? get() = null
+
+    /** The name of [folder] (as kept in [AutoBackupConfig.folderUri]), as the system shows it; null when it cannot be known. */
+    fun folderName(folder: String): String?
+
+    /**
+     * Opens the system's folder picker. [onPicked] gets the folder as it is kept in the settings,
+     * with access to it that lasts across restarts, or null when that folder cannot be kept; it is
+     * not called when the user picks nothing.
+     */
+    @Composable
+    fun rememberFolderPicker(onPicked: (folder: String?) -> Unit): () -> Unit
+
+    /** [folder] is no longer the one in use. */
+    fun release(folder: String) = Unit
+
+    /**
+     * Schedules [config] (or cancels it when off). Called when the settings change ([changed]) and
+     * when the app starts.
+     */
+    fun schedule(config: AutoBackupConfig, changed: Boolean = false)
+
+    /** A backup right now (the "Back up now" button), with the same checks. */
+    fun runNow()
 }
 
 /** File names of the automatic backups. Pure, so it can be unit tested. */

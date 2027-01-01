@@ -341,7 +341,7 @@ fun SettingsSectionScreen(
                     onClick = { pickRecipe() }
                 )
             }
-            appServices.AutoBackupSettings(onMessage = onExported)
+            appServices.autoBackup?.let { AutoBackupOptions(it, onMessage = onExported) }
                 }
                 SettingsSection.AI -> {
             SettingsCard(title = "") {

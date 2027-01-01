@@ -1021,6 +1021,7 @@
     <string name="auto_backup">"Automatic backup"</string>
     <string name="auto_backup_switch">"Back up automatically"</string>
     <string name="auto_backup_switch_desc">"A full backup in the folder you choose, without having to remember. Pick a folder your cloud app syncs to keep it off the phone too."</string>
+    <string name="auto_backup_ios_note">"On iPhone the system decides the moment: Miga backs up when it is due as you open it, or in the background when the system lets it."</string>
     <string name="auto_backup_folder">"Folder"</string>
     <string name="auto_backup_folder_unknown">"Folder not available"</string>
     <string name="auto_backup_change">"Change"</string>

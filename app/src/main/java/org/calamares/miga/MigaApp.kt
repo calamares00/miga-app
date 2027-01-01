@@ -1,7 +1,5 @@
 package org.calamares.miga
 
-import androidx.compose.runtime.Composable
-import org.calamares.miga.ui.settings.AutoBackupOptions
 import org.calamares.miga.data.export.AndroidRecipePrinter
 import org.calamares.miga.data.export.RecipePrinter
 import org.calamares.miga.data.ai.AiWorkNotice
@@ -28,7 +26,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
-import org.calamares.miga.data.backup.AutoBackupWorker
+import org.calamares.miga.data.backup.AndroidAutoBackup
+import org.calamares.miga.data.backup.AutoBackupPlatform
 
 private val Context.settingsDataStore by preferencesDataStore(name = "settings")
 
@@ -61,8 +60,7 @@ open class MigaApp : Application(), AppServices {
     override val crashReports: CrashReports get() = CrashReporter
     override val languages: LanguageChoice by lazy { AndroidLanguages(this) }
 
-    @Composable
-    override fun AutoBackupSettings(onMessage: (String) -> Unit) = AutoBackupOptions(onMessage)
+    override val autoBackup: AutoBackupPlatform by lazy { AndroidAutoBackup(this) }
 
     private val syncEngine: SyncEngine by lazy { SyncEngine(repository) }
 
@@ -97,7 +95,7 @@ open class MigaApp : Application(), AppServices {
      */
     protected open fun schedulePeriodicSync() {
         SyncWorker.enqueuePeriodic(this)
-        applicationScope.launch { AutoBackupWorker.schedule(this@MigaApp, settingsRepository.observeAutoBackupConfig().first()) }
+        applicationScope.launch { autoBackup.schedule(settingsRepository.observeAutoBackupConfig().first()) }
     }
 
     /**

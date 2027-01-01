@@ -19,6 +19,8 @@ final class TourTests: XCTestCase {
 
         // Compose shows its fields as text views.
         let search = app.textViews.firstMatch
+        // On a busy Mac the welcome is still sliding to its last page and the tap gets lost.
+        if !search.waitForExistence(timeout: 15) && element("Explorar packs de recetas").exists { tap("Explorar packs de recetas") }
         XCTAssertTrue(search.waitForExistence(timeout: 30), "No catalogue")
         waitForCatalogue()
         pause(3)
@@ -125,6 +127,45 @@ final class TourTests: XCTestCase {
             keep(name)
             tap("Cerrar")
         }
+    }
+
+    /// The automatic backup: a folder chosen in Files, and a backup made there at once.
+    func test6AutomaticBackup() {
+        tap("Ajustes", timeout: 60)
+        tap("Copia de seguridad")
+        let turnOn = element("Hacer copias automáticas")
+        XCTAssertTrue(turnOn.waitForExistence(timeout: 20), "No automatic backup in the settings:\n\(app.debugDescription)")
+        if !turnOn.isHittable { app.swipeUp() }
+        pause(2)
+        turnOn.tap()
+        // Files opens to choose the folder: the one it shows will do.
+        let open = app.buttons.matching(NSPredicate(format: "label IN %@", ["Abrir", "Open"])).firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 30), "No folder picker:\n\(app.debugDescription)")
+        // It starts in "Recents", where there is nothing to open: the folder is the phone's own, under "Browse".
+        let browse = app.buttons.matching(NSPredicate(format: "label IN %@", ["Explorar", "Browse"])).firstMatch
+        if browse.waitForExistence(timeout: 5) { browse.tap() }
+        pause(2)
+        let phone = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label IN %@", ["En mi iPhone", "On My iPhone", "En mi iPad", "On My iPad"])).firstMatch
+        if !open.isEnabled && phone.waitForExistence(timeout: 5) { phone.tap() }
+        pause(2)
+        keep("19-backup-folder")
+        XCTAssertTrue(open.isEnabled, "No folder to open:\n\(app.debugDescription)")
+        open.tap()
+        XCTAssertTrue(element("Cada cuánto").waitForExistence(timeout: 20), "The folder was not kept:\n\(app.debugDescription)")
+        pause(2)
+        keep("20-backup-settings")
+        // The button is at the end of a long screen: what is far below is not there to be found yet.
+        let now = element("Hacer copia ahora")
+        for _ in 1...4 where !(now.exists && now.isHittable) {
+            app.swipeUp()
+            pause(1)
+        }
+        XCTAssertTrue(now.exists, "No button to back up now:\n\(app.debugDescription)")
+        pause(2)
+        now.tap()
+        XCTAssertTrue(element("Última copia").waitForExistence(timeout: 60), "No backup was made:\n\(app.debugDescription)")
+        keep("21-automatic-backup")
     }
 
     /// The first connection of a simulator that has just started may not get through.

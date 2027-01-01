@@ -46,11 +46,11 @@ class AutoBackupShotsTest {
             app.settingsRepository.setAutoBackupConfig(AutoBackupConfig(enabled = true, frequency = BackupFrequency.WEEKLY, folderUri = "content://example/tree/Backups"))
             app.settingsRepository.recordAutoBackupSuccess("miga-auto-2026-12-01_030000.zip", System.currentTimeMillis() - 3 * 3_600_000L)
         }
-        val viewModel = AutoBackupViewModel(app)
+        val viewModel = AutoBackupViewModel(app.autoBackup)
         compose.setContent {
             MigaTheme(darkTheme = false) {
                 Surface(Modifier.fillMaxSize()) {
-                    Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) { AutoBackupOptions(onMessage = {}, viewModel = viewModel) }
+                    Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) { AutoBackupOptions(app.autoBackup, onMessage = {}, viewModel = viewModel) }
                 }
             }
         }
