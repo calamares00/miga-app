@@ -106,6 +106,7 @@ final class TourTests: XCTestCase {
         let shortcut = home.buttons.matching(NSPredicate(format: "label IN %@", ["New recipe", "Nueva receta"])).firstMatch
         XCTAssertTrue(shortcut.waitForExistence(timeout: 10), "No shortcut:\n\(home.debugDescription)")
         keep("15-shortcut")
+        pause(2) // The menu is still opening: a tap now gets lost.
         shortcut.tap()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "The shortcut does not open the app")
         pause(8)
