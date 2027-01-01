@@ -1,8 +1,9 @@
 name: iPhone build
 
 # What a real iPhone runs, as an unsigned .ipa: installing it needs a tool that signs it with one's
-# own Apple account (see docs/iphone.md). Called by "iPhone proof" on every branch and by the
-# Android workflow when a version is published, which adds the file to the release.
+# own Apple account (see docs/iphone.md). Called by "iPhone proof" when a pull request into main
+# is opened, and by the Android workflow when a version is published, which adds the file to the
+# release.
 on:
   workflow_call: {}
 

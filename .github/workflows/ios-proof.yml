@@ -1,7 +1,8 @@
 name: iPhone proof
 
-# The iPhone app (ios/): the tests of the shared code, a walk through the app in a simulator (with
-# screenshots and a video) and the build for a real iPhone, kept as an unsigned .ipa. Publishes nothing.
+# The iPhone app (ios/). On every push: the tests of the shared code and a walk through the app in
+# a simulator (with screenshots and a video). When a pull request into main is opened, and when run
+# by hand: the build for a real iPhone, kept as an unsigned .ipa. Publishes nothing.
 on:
   push:
     branches-ignore:
@@ -10,7 +11,27 @@ on:
       - "ios/**"
       - "app/src/main/assets/tips/**"
       - "shared/**"
-      - "gradle/*.gradle.kts"
+      # The versions of the libraries and of Gradle, which the iPhone build shares.
+      - "gradle/**"
+      - "*.gradle.kts"
+      - "gradle.properties"
+      - ".github/workflows/ios-proof.yml"
+      - ".github/workflows/ios-ipa.yml"
+  # The build for a real iPhone takes a Mac for half an hour: once per pull request into main, when
+  # it is opened, not on every push (there the Linux job "Shared code for iPhone" already compiles
+  # for a real iPhone, and the simulator job links and builds the app). Run it by hand to build it
+  # again after later pushes; publishing a version builds it anyway.
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+    branches:
+      - main
+    paths:
+      - "ios/**"
+      - "app/src/main/assets/tips/**"
+      - "shared/**"
+      - "gradle/**"
+      - "*.gradle.kts"
+      - "gradle.properties"
       - ".github/workflows/ios-proof.yml"
       - ".github/workflows/ios-ipa.yml"
   workflow_dispatch: {}
@@ -25,6 +46,7 @@ concurrency:
 jobs:
   tests:
     name: Tests of the shared code
+    if: github.event_name != 'pull_request'
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -57,6 +79,7 @@ jobs:
 
   simulator:
     name: Simulator
+    if: github.event_name != 'pull_request'
     runs-on: macos-26
     timeout-minutes: 60
     steps:
@@ -168,4 +191,5 @@ jobs:
   # What a real iPhone runs, unsigned (see ios-ipa.yml).
   device:
     name: iPhone build
+    if: github.event_name != 'push'
     uses: ./.github/workflows/ios-ipa.yml
