@@ -11,6 +11,26 @@
 		<string>en</string>
 		<string>es</string>
 	</array>
+	<!-- What is on screen while the app starts (Miga/Assets.xcassets). -->
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+		<key>UIImageName</key>
+		<string>LaunchLogo</string>
+	</dict>
+	<!-- A long press on the app's icon (see openShortcut); the title in Spanish is in es.lproj/InfoPlist.strings. -->
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>org.calamares.miga.new-recipe</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>New recipe</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>plus</string>
+		</dict>
+	</array>
 	<!-- What each permission is for; in Spanish in es.lproj/InfoPlist.strings. -->
 	<key>NSCameraUsageDescription</key>
 	<string>To take photos of your dishes and recipes.</string>

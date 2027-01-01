@@ -1,6 +1,7 @@
 name: iPhone proof
 
-# Opens the iPhone app (ios/) in a simulator, walks through it and keeps screenshots and a video. Publishes nothing.
+# The iPhone app (ios/): the tests of the shared code, a walk through the app in a simulator (with
+# screenshots and a video) and the build for a real iPhone, kept as an unsigned .ipa. Publishes nothing.
 on:
   push:
     branches-ignore:
@@ -21,6 +22,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  tests:
+    name: Tests of the shared code
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Tests of the shared code
+        run: ./gradlew -Pmiga.ios=true :shared:iosSimulatorArm64Test --console=plain
+
   simulator:
     name: Simulator
     runs-on: macos-26
@@ -40,10 +63,7 @@ jobs:
       - name: Gradle
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
-      - name: Tests of the shared code
-        run: ./gradlew -Pmiga.ios=true :shared:iosSimulatorArm64Test --console=plain
-
-      - name: Texts, icons and documents
+      - name: Texts, icons, documents and version
         run: ./gradlew -p ios :shared:bundleContent
 
       - name: Compile and link Kotlin
@@ -111,4 +131,61 @@ jobs:
           name: ios-proof
           path: ${{ runner.temp }}/out
           if-no-files-found: ignore
+          retention-days: 14
+
+  # What a real iPhone runs. Unsigned: installing it needs a tool that signs it with one's own Apple
+  # account (see ios/README.md).
+  device:
+    name: iPhone build
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Texts, icons, documents and version
+        run: ./gradlew -p ios :shared:bundleContent
+
+      - name: Compile and link Kotlin
+        timeout-minutes: 60
+        run: ./gradlew -p ios :shared:linkReleaseFrameworkIosArm64 --console=plain
+
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild build -project ios/iosApp/Miga.xcodeproj -scheme Miga -configuration Release \
+            -destination "generic/platform=iOS" -derivedDataPath "$RUNNER_TEMP/derived" CODE_SIGNING_ALLOWED=NO \
+            | tee "$RUNNER_TEMP/build.log" | grep -E "error|warning: |BUILD|^e: |FAILED" || { tail -80 "$RUNNER_TEMP/build.log"; exit 1; }
+
+      - name: Pack the .ipa
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/derived/Build/Products/Release-iphoneos/Miga.app"
+          version=$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")
+          build=$(plutil -extract CFBundleVersion raw "$app/Info.plist")
+          echo "Miga $version ($build)"
+          grep -q "versionName = \"$version\"" app/build.gradle.kts || { echo "Not the version of app/build.gradle.kts"; exit 1; }
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIcons" "$app/Info.plist" > /dev/null || { echo "No icon"; exit 1; }
+          test -f "$app/PrivacyInfo.xcprivacy" || { echo "No privacy manifest"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$app" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "Miga-$version-unsigned.ipa" Payload)
+          ls -lh "$RUNNER_TEMP/ipa"/*.ipa
+
+      - name: Keep the .ipa
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-ipa-unsigned
+          path: ${{ runner.temp }}/ipa/*.ipa
           retention-days: 14

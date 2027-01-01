@@ -1,14 +1,19 @@
 # Miga for iPhone
 
-The Android app's screens and data on iPhone. It opens in the simulator; it is not published
-anywhere yet. It is a separate Gradle build, so the Android builds never touch it.
+The Android app's screens and data on iPhone. It opens in the simulator and is built for a real
+iPhone, unsigned; it is not published anywhere yet. It is a separate Gradle build, so the Android builds never touch it.
 
 - `../shared/`: the code both apps share, which is nearly all of it. This build compiles it from the
   same files.
 - `shared/`: what is written only for this app: where its texts and data are (`IosServices`,
   `AppLocale`) and the entry point from Swift (`MigaIosApp`).
 - `iosApp/`: the Xcode project, and a UI test that walks through the app. The permission texts are in
-  `Info.plist` (English) and `Miga/*.lproj/InfoPlist.strings`.
+  `Info.plist` (English) and `Miga/*.lproj/InfoPlist.strings`; the icon and the start screen in
+  `Miga/Assets.xcassets` (the icon is the Android one, drawn at 1024 px); what Apple asks about
+  privacy in `Miga/PrivacyInfo.xcprivacy`.
+
+The version is the Android app's: `bundleContent` copies it from `app/build.gradle.kts` for Xcode
+(`iosApp/Version.xcconfig`).
 
 Not here yet: PDF and pictures of recipes, reading codes with the camera, dictation, the sound of a
 video, automatic backups, widgets, work going on with the app in the background.
@@ -16,11 +21,12 @@ video, automatic backups, widgets, work going on with the app in the background.
 ## Build
 
 Kotlin compiles on any system; linking, the simulator and the tests need a Mac (see
-`.github/workflows/ios-proof.yml`).
+`.github/workflows/ios-proof.yml`, which also keeps the build for a real iPhone as an unsigned
+`.ipa` for 14 days: installing it needs a tool that signs it with one's own Apple account).
 
 ```
 ./gradlew -p ios :shared:compileKotlinIosSimulatorArm64   # any system
-./gradlew -p ios :shared:bundleContent                    # texts, icons and documents
+./gradlew -p ios :shared:bundleContent                    # texts, icons, documents and version
 open ios/iosApp/Miga.xcodeproj                            # Mac
 ```
 

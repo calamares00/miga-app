@@ -1,7 +1,24 @@
 package org.calamares.miga.ui.common
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 
-/** The black photo viewer leaves the clock as it was: changing it belongs to the view controller of the app. */
+/** Whether a screen wants the status bar in white. The app's view controller obeys (see MigaViewController). */
+object StatusBar {
+    var light = false
+        private set
+    var onChange: () -> Unit = {}
+
+    internal fun set(light: Boolean) {
+        this.light = light
+        onChange()
+    }
+}
+
 @Composable
-actual fun LightSystemBars() = Unit
+actual fun LightSystemBars() {
+    DisposableEffect(Unit) {
+        StatusBar.set(true)
+        onDispose { StatusBar.set(false) }
+    }
+}
