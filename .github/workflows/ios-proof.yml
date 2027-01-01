@@ -82,6 +82,10 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: macos-26
     timeout-minutes: 60
+    env:
+      # What the log shows of a walk: each test and why it failed (the whole output, which ends with
+      # pages of what was on the screen, is kept with the screenshots).
+      SHOWN: "^Test (Case|Suite) |: error: |^Failing tests:|^[[:space:]]+Tour|Executed [0-9]+ tests|^\\*\\* TEST"
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -152,7 +156,7 @@ jobs:
           status=0
           xcodebuild test-without-building -project ios/iosApp/Miga.xcodeproj -scheme Miga \
             -destination "id=$SIMULATOR" -derivedDataPath "$RUNNER_TEMP/derived" \
-            -resultBundlePath "$RUNNER_TEMP/result.xcresult" | tail -60 || status=$?
+            -resultBundlePath "$RUNNER_TEMP/result.xcresult" | tee "$RUNNER_TEMP/out/tour.log" | grep -E "$SHOWN" || status=$?
           kill -INT "$video"; wait "$video" || true
           xcrun xcresulttool export attachments --path "$RUNNER_TEMP/result.xcresult" --output-path "$RUNNER_TEMP/out/screens" || true
           cp "$HOME"/Library/Logs/DiagnosticReports/Miga* "$RUNNER_TEMP/out/" 2>/dev/null || true
@@ -175,7 +179,7 @@ jobs:
             -only-testing:MigaUITests/TourTests/test1WelcomePackAndCookingMode \
             -only-testing:MigaUITests/TourTests/test3Tabs \
             -only-testing:MigaUITests/TourWithOtherSizesTests \
-            -resultBundlePath "$RUNNER_TEMP/ipad.xcresult" | tail -60 || status=$?
+            -resultBundlePath "$RUNNER_TEMP/ipad.xcresult" | tee "$RUNNER_TEMP/out/tour-ipad.log" | grep -E "$SHOWN" || status=$?
           xcrun xcresulttool export attachments --path "$RUNNER_TEMP/ipad.xcresult" --output-path "$RUNNER_TEMP/out/screens-ipad" || true
           exit "$status"
 
