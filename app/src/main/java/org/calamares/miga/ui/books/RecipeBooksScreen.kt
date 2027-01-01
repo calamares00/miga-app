@@ -210,7 +210,7 @@ fun RecipeBooksScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            BookFileIntents.event.filterNotNull().collect { viewModel.onIncomingFile(context, it) }
+            BookFileIntents.event.filterNotNull().collect { viewModel.onIncomingFile(it) }
         }
     }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -575,7 +575,7 @@ fun RecipeBooksScreen(
                         L10n.str(if (prompt.alreadyHere) R.string.shared_book_update_explanation else R.string.shared_book_new_explanation)
                 )
             },
-            confirmButton = { TextButton(onClick = { viewModel.importIncomingBook(context) }) { Text(L10n.str(R.string.import_action)) } },
+            confirmButton = { TextButton(onClick = { viewModel.importIncomingBook() }) { Text(L10n.str(R.string.import_action)) } },
             dismissButton = { TextButton(onClick = { viewModel.dismissIncomingBook() }) { Text(L10n.str(R.string.cancel)) } }
         )
     }
@@ -640,7 +640,7 @@ fun RecipeBooksScreen(
             // Several books go together in one file or link; a PDF or a copy is of one book.
             actions = if (selectedBooks.size == 1) listOf(ShareAction.SEND_FILE, ShareAction.LINK, ShareAction.PDF, ShareAction.SAVE_COPY)
             else listOf(ShareAction.SEND_FILE, ShareAction.LINK),
-            onAction = { action -> viewModel.shareSelectedAs(context, action) },
+            onAction = { action -> viewModel.shareSelectedAs(action) },
             onDismiss = { showShareSheet = false }
         )
     }
@@ -655,7 +655,7 @@ fun RecipeBooksScreen(
             confirmButton = {
                 TextButton(onClick = {
                     Toast.makeText(context, L10n.plural(R.plurals.updating_packs_x, updates.size), Toast.LENGTH_SHORT).show()
-                    viewModel.installPackUpdates(context) { message -> Toast.makeText(context, message, Toast.LENGTH_LONG).show() }
+                    viewModel.installPackUpdates { message -> Toast.makeText(context, message, Toast.LENGTH_LONG).show() }
                 }) { Text(L10n.str(R.string.update)) }
             },
             dismissButton = { TextButton(onClick = { viewModel.dismissPackUpdates() }) { Text(L10n.str(R.string.not_now)) } }

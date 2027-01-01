@@ -23,3 +23,6 @@ expect fun pasteText(): String?
 
 /** Offers the apps [text] can be sent with. [subject] goes to those that have one (mail); [title] names the panel on Android. */
 expect fun shareText(text: String, subject: String, title: String)
+
+/** Offers the apps a file of the app can be sent with. [title] names the panel on Android. */
+expect fun shareFile(uri: String, mimeType: String, title: String)

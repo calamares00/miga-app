@@ -1,5 +1,6 @@
 package org.calamares.miga.data.export
 
+import org.calamares.miga.data.local.AppContext
 import android.app.Application
 import android.content.Context
 import android.content.Intent
@@ -42,6 +43,7 @@ class SharedBookFlowTest {
 
     @Before
     fun setUp() {
+        AppContext.app = context
         sender = db()
         receiver = db()
     }
@@ -59,24 +61,24 @@ class SharedBookFlowTest {
         stepGroups = emptyList(), tags = emptyList(), utensils = emptyList(), updatedAt = updatedAt
     )
 
-    private suspend fun shareFrom(repository: RecipeRepository, bookId: Long, sharedBy: String? = "Ana"): java.io.File {
+    private suspend fun shareFrom(repository: RecipeRepository, bookId: Long, sharedBy: String? = "Ana"): String {
         val book = repository.books.getRecipeBookOnce(bookId)!!
-        val file = RecipeExporter.writeMigaFile(context, book.name, listOf(book), repository.getRecipesForBookOnce(bookId), singleRecipe = false, onPhoto = { _, _ -> }, forSharing = true, sharedBy = sharedBy)
-        assertTrue(file.name.endsWith(".miga"))
+        val file = RecipeExporter.writeMigaFile(book.name, listOf(book), repository.getRecipesForBookOnce(bookId), singleRecipe = false, onPhoto = { _, _ -> }, forSharing = true, sharedBy = sharedBy)
+        assertTrue(file.endsWith(".miga"))
         return file
     }
 
     /** What MainActivity does with "Open with Miga" from WhatsApp, then the books screen. */
-    private suspend fun receive(file: java.io.File, type: String = "application/zip"): LibraryImportParseResult.Success {
+    private suspend fun receive(file: String, type: String = "application/zip"): LibraryImportParseResult.Success {
         BookFileIntents.consume()
-        assertTrue(BookFileIntents.handle(context, Intent(Intent.ACTION_VIEW).setDataAndType(Uri.fromFile(file), type)))
+        assertTrue(BookFileIntents.handle(context, Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(file), type)))
         val event = withTimeout(5000) {
             while (BookFileIntents.event.value == null) delay(20)
             BookFileIntents.event.value!!
         }
         BookFileIntents.consume()
         val copy = (event as IncomingBookFile.Ready).file
-        val parsed = RecipeExporter.parseLibraryImport(context, Uri.fromFile(copy))
+        val parsed = RecipeExporter.parseLibraryImport(copy)
         assertTrue("parse: $parsed", parsed is LibraryImportParseResult.Success)
         return parsed as LibraryImportParseResult.Success
     }
@@ -89,7 +91,7 @@ class SharedBookFlowTest {
         senderRepo.saveRecipe(recipe("r1", "Paella", 1000).toDraft(bookId))
         senderRepo.saveRecipe(recipe("r2", "Tortilla", 1000).toDraft(bookId))
 
-        val first = RecipeExporter.importSharedBook(context, receive(shareFrom(senderRepo, bookId)), receiverRepo)
+        val first = RecipeExporter.importSharedBook(receive(shareFrom(senderRepo, bookId)), receiverRepo)
         assertTrue("import: $first", first is SharedBookImportResult.Success)
         first as SharedBookImportResult.Success
         assertEquals(2, first.added)
@@ -107,7 +109,7 @@ class SharedBookFlowTest {
         val paella = senderRepo.getRecipesForBookOnce(bookId).first { it.name == "Paella" }
         senderRepo.saveRecipe(recipe("r1", "Paella valenciana", 0).toDraft(bookId).copy(id = paella.id))
         senderRepo.saveRecipe(recipe("r3", "Gazpacho", 0).toDraft(bookId))
-        val second = RecipeExporter.importSharedBook(context, receive(shareFrom(senderRepo, bookId), "application/octet-stream"), receiverRepo)
+        val second = RecipeExporter.importSharedBook(receive(shareFrom(senderRepo, bookId), "application/octet-stream"), receiverRepo)
         second as SharedBookImportResult.Success
         assertEquals(first.bookId, second.bookId)
         assertEquals(1, second.added)
@@ -116,13 +118,13 @@ class SharedBookFlowTest {
         assertEquals(1, receiverRepo.books.getAllRecipeBooksOnce().size)
     }
 
-    private suspend fun shareRecipe(repository: RecipeRepository, recipeId: Long, sharedBy: String?): java.io.File {
+    private suspend fun shareRecipe(repository: RecipeRepository, recipeId: Long, sharedBy: String?): String {
         val recipe = repository.observeRecipe(recipeId).first()!!
-        return RecipeExporter.writeMigaFile(context, recipe.name, emptyList(), listOf(recipe), singleRecipe = true, onPhoto = { _, _ -> }, forSharing = true, sharedBy = sharedBy)
+        return RecipeExporter.writeMigaFile(recipe.name, emptyList(), listOf(recipe), singleRecipe = true, onPhoto = { _, _ -> }, forSharing = true, sharedBy = sharedBy)
     }
 
-    private suspend fun receiveRecipe(file: java.io.File): RecipeImportResult.Success {
-        val result = RecipeExporter.importRecipe(context, Uri.fromFile(file))
+    private suspend fun receiveRecipe(file: String): RecipeImportResult.Success {
+        val result = RecipeExporter.importRecipe(file)
         assertTrue("import: $result", result is RecipeImportResult.Success)
         return result as RecipeImportResult.Success
     }
@@ -169,9 +171,9 @@ class SharedBookFlowTest {
 
         val books = listOf(senderRepo.books.getRecipeBookOnce(familia)!!, senderRepo.books.getRecipeBookOnce(postres)!!)
         val recipes = senderRepo.getRecipesForBookOnce(familia) + senderRepo.getRecipesForBookOnce(postres)
-        val file = RecipeExporter.writeMigaFile(context, "2 libros", books, recipes, singleRecipe = false, onPhoto = { _, _ -> }, forSharing = true, sharedBy = "Ana")
+        val file = RecipeExporter.writeMigaFile("2 libros", books, recipes, singleRecipe = false, onPhoto = { _, _ -> }, forSharing = true, sharedBy = "Ana")
 
-        val result = RecipeExporter.importSharedBook(context, receive(file), receiverRepo)
+        val result = RecipeExporter.importSharedBook(receive(file), receiverRepo)
         result as SharedBookImportResult.Success
         assertEquals(2, result.bookCount)
         assertEquals(3, result.added)

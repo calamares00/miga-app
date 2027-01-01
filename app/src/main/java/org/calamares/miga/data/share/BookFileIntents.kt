@@ -2,6 +2,9 @@ package org.calamares.miga.data.share
 
 import android.content.ContentResolver
 import android.content.Context
+import org.calamares.miga.data.io.copyTo
+import org.calamares.miga.data.io.limitedTo
+import org.calamares.miga.data.local.AppFiles
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.IntentCompat
@@ -12,7 +15,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import org.calamares.miga.data.io.LimitedInputStream
 import org.calamares.miga.data.io.ReadLimits
 import org.calamares.miga.data.remote.ShareLink
 import org.calamares.miga.data.support.AppDispatchers
@@ -23,7 +25,7 @@ import org.calamares.miga.data.support.AppDispatchers
  */
 sealed interface IncomingBookFile {
     /** Copied to the app's cache: the other app's permission to read it does not last. */
-    data class Ready(val file: File) : IncomingBookFile
+    data class Ready(val file: String) : IncomingBookFile
     data object Unreadable : IncomingBookFile
 
     /** A book link (miga-share.calamares.org/s/<id>#<key>): downloaded and decrypted by the books screen. */
@@ -47,7 +49,7 @@ object BookFileIntents {
     fun handle(context: Context, intent: Intent?): Boolean {
         intent ?: return false
         if (intent.action == Intent.ACTION_VIEW) {
-            ShareLink.parse(intent.data)?.let {
+            ShareLink.parse(intent.dataString)?.let {
                 _event.value = IncomingBookFile.Link(it)
                 return true
             }
@@ -64,12 +66,11 @@ object BookFileIntents {
         val appContext = context.applicationContext
         scope.launch {
             _event.value = try {
-                val dir = File(appContext.cacheDir, "incoming").apply { mkdirs() }
-                dir.listFiles()?.forEach { it.delete() }
-                val file = File(dir, "${UUID.randomUUID()}.miga")
-                appContext.contentResolver.openInputStream(uri)?.use { input ->
-                    // Same bound as a downloaded pack: a book with its photos, never an endless stream.
-                    file.outputStream().use { LimitedInputStream(input, ReadLimits.SHARED_BOOK_BYTES).copyTo(it) }
+                File(appContext.cacheDir, "incoming").listFiles()?.forEach { it.delete() }
+                val file = AppFiles.cached("incoming", "${UUID.randomUUID()}.miga")
+                // Same bound as a downloaded pack: a book with its photos, never an endless stream.
+                AppFiles.source(uri.toString())?.use { input ->
+                    AppFiles.sink(file)?.use { input.limitedTo(ReadLimits.SHARED_BOOK_BYTES).copyTo(it) }
                 } ?: error("No stream")
                 IncomingBookFile.Ready(file)
             } catch (e: Exception) {

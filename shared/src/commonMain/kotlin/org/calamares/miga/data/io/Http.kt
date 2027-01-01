@@ -21,6 +21,12 @@ class HttpRequest(
     val method: String = "GET",
     val headers: Map<String, String> = emptyMap(),
     val body: ByteArray? = null,
+    /** Address of the file sent as the body, without loading it whole (see AppFiles). */
+    val bodyFile: String? = null,
+    /** Bytes of the body already gone, for a progress. Comes from another thread. */
+    val onSent: (sent: Long) -> Unit = {},
+    /** Address of the file a successful answer is written to as it arrives, instead of to [HttpResponse.bytes]. */
+    val saveTo: String? = null,
     val connectTimeoutMillis: Int,
     /** Longest time without receiving anything. */
     val readTimeoutMillis: Int = connectTimeoutMillis,

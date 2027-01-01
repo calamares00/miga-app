@@ -2,7 +2,6 @@ package org.calamares.miga.ui.settings
 
 import androidx.compose.foundation.selection.toggleable
 import org.calamares.miga.AppLocale
-import org.calamares.miga.android.BuildConfig
 import org.calamares.miga.data.backup.BackupContents
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.selectable
@@ -22,29 +21,16 @@ import androidx.compose.material3.SliderState
 import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.Tag
 import org.calamares.miga.data.model.ContentKind
-import org.calamares.miga.ui.theme.accentColorFor
-import org.calamares.miga.AppLanguage
-import android.content.ContextWrapper
-import android.content.Context
-import android.app.Activity
 import org.calamares.miga.L10n
 import org.calamares.miga.R
 import org.calamares.miga.data.remote.DEFAULT_PACKS_CATALOG
-import android.content.Intent
-import android.net.Uri
 import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.exclude
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,37 +40,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Backup
-import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Fingerprint
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Kitchen
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.RestaurantMenu
 import androidx.compose.material.icons.filled.Sell
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material.icons.filled.SystemUpdate
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -111,13 +81,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
@@ -126,17 +93,13 @@ import org.calamares.miga.data.export.LibraryImportParseResult
 import org.calamares.miga.data.export.RecipeExportDto
 import org.calamares.miga.data.export.RecipeImportResult
 import org.calamares.miga.data.voice.DictationLanguages
-import org.calamares.miga.data.model.ColorTheme
 import org.calamares.miga.data.model.RecipePhoto
-import org.calamares.miga.data.model.ThemeMode
-import org.calamares.miga.data.ai.AiProvider
 import org.calamares.miga.ui.common.BACKUP_MIME_TYPES
 import org.calamares.miga.ui.components.AdaptiveScaffold
 import org.calamares.miga.ui.components.rememberSettingText
 import org.calamares.miga.ui.components.ImportRecipesDialog
 import org.calamares.miga.ui.security.BiometricAuthenticator
 import kotlinx.coroutines.launch
-import java.util.Locale
 
 /**
  * Screen of one Settings category (see [SettingsSection]); the main screen is [SettingsHomeScreen].
@@ -207,12 +170,12 @@ fun SettingsSectionScreen(
     var exportContents by remember { mutableStateOf(BackupContents()) }
     val onExported: (String) -> Unit = { message -> scope.launch { snackbarHostState.showSnackbar(message) } }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
-        if (uri != null) viewModel.exportLibrary(context, uri, null, exportContents, onExported)
+        if (uri != null) viewModel.exportLibrary(uri.toString(), null, exportContents, onExported)
     }
     val encryptedExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         val password = exportPassword
         exportPassword = null
-        if (uri != null && password != null) viewModel.exportLibrary(context, uri, password, exportContents, onExported) else password?.fill('\u0000')
+        if (uri != null && password != null) viewModel.exportLibrary(uri.toString(), password, exportContents, onExported) else password?.fill('\u0000')
     }
     var pendingLibraryImport by remember { mutableStateOf<LibraryImportParseResult.Success?>(null) }
     var passwordPrompt by remember { mutableStateOf<LibraryImportParseResult.NeedsPassword?>(null) }
@@ -225,13 +188,13 @@ fun SettingsSectionScreen(
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            scope.launch { handleImportResult(viewModel.validateLibraryImport(context, uri)) }
+            scope.launch { handleImportResult(viewModel.validateLibraryImport(uri.toString())) }
         }
     }
     val importRecipeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             scope.launch {
-                when (val result = viewModel.parseRecipeJson(context, uri)) {
+                when (val result = viewModel.parseRecipeJson(uri.toString())) {
                     is RecipeImportResult.Error -> snackbarHostState.showSnackbar(L10n.str(R.string.couldnt_import_x, result.reason))
                     // An exported book or selection: as a new book or into one of the user's.
                     is RecipeImportResult.Collection -> pendingCollectionImport = result
@@ -585,7 +548,7 @@ fun SettingsSectionScreen(
             initialTarget = null,
             onConfirm = { target ->
                 pendingCollectionImport = null
-                viewModel.importCollection(context, collection, target) { message -> scope.launch { snackbarHostState.showSnackbar(message) } }
+                viewModel.importCollection(collection, target) { message -> scope.launch { snackbarHostState.showSnackbar(message) } }
             },
             onDismiss = { pendingCollectionImport = null }
         )
@@ -652,7 +615,7 @@ fun SettingsSectionScreen(
             wrongPassword = prompt.wrongPassword,
             onSubmit = { password ->
                 passwordPrompt = null
-                scope.launch { handleImportResult(viewModel.validateLibraryImport(context, prompt.source, password)) }
+                scope.launch { handleImportResult(viewModel.validateLibraryImport(prompt.source, password)) }
             },
             onDismiss = { passwordPrompt = null }
         )
@@ -671,7 +634,7 @@ fun SettingsSectionScreen(
                 TextButton(onClick = {
                     val toImport = parsed
                     pendingLibraryImport = null
-                    viewModel.confirmLibraryImport(context, toImport, wipeFirst = true) { message ->
+                    viewModel.confirmLibraryImport(toImport, wipeFirst = true) { message ->
                         scope.launch { snackbarHostState.showSnackbar(message) }
                     }
                 }) { Text(L10n.str(R.string.delete_everything_import), color = MaterialTheme.colorScheme.error) }
@@ -682,7 +645,7 @@ fun SettingsSectionScreen(
                     TextButton(onClick = {
                         val toImport = parsed
                         pendingLibraryImport = null
-                        viewModel.confirmLibraryImport(context, toImport, wipeFirst = false) { message ->
+                        viewModel.confirmLibraryImport(toImport, wipeFirst = false) { message ->
                             scope.launch { snackbarHostState.showSnackbar(message) }
                         }
                     }) { Text(L10n.str(R.string.add_without_deleting)) }

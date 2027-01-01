@@ -9,6 +9,7 @@ import platform.Foundation.NSCalendarUnitYear
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateComponents
 import platform.Foundation.NSDateFormatter
+import platform.Foundation.NSDateFormatterLongStyle
 import platform.Foundation.NSDateFormatterMediumStyle
 import platform.Foundation.NSDateFormatterNoStyle
 import platform.Foundation.NSLocale
@@ -23,6 +24,12 @@ actual fun mediumDate(millis: Long, utc: Boolean): String = NSDateFormatter().ap
     dateStyle = NSDateFormatterMediumStyle
     timeStyle = NSDateFormatterNoStyle
     if (utc) timeZone = NSTimeZone.timeZoneForSecondsFromGMT(0)
+}.stringFromDate(date(millis))
+
+actual fun longDate(millis: Long): String = NSDateFormatter().apply {
+    locale = appLocale()
+    dateStyle = NSDateFormatterLongStyle
+    timeStyle = NSDateFormatterNoStyle
 }.stringFromDate(date(millis))
 
 actual fun daysAgo(millis: Long): String {

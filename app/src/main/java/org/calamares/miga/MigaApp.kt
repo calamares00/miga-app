@@ -1,5 +1,7 @@
 package org.calamares.miga
 
+import org.calamares.miga.data.export.AndroidRecipePrinter
+import org.calamares.miga.data.export.RecipePrinter
 import org.calamares.miga.data.ai.AiWorkNotice
 import androidx.datastore.preferences.preferencesDataStore
 import org.calamares.miga.data.local.AppContext
@@ -51,6 +53,7 @@ open class MigaApp : Application(), AppServices {
         ) { connectionId -> triggerBackgroundSync(connectionId) }
     }
     override val settingsRepository: SettingsRepository by lazy { SettingsRepository(settingsDataStore) }
+    override val printer: RecipePrinter by lazy { AndroidRecipePrinter(this) }
 
     private val syncEngine: SyncEngine by lazy { SyncEngine(repository) }
 

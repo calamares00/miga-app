@@ -10,9 +10,12 @@ import java.util.Locale
 import org.calamares.miga.L10n
 import org.calamares.miga.data.local.AppContext
 
-actual fun mediumDate(millis: Long, utc: Boolean): String =
-    DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(appLocale())
-        .format(Instant.ofEpochMilli(millis).atZone(if (utc) ZoneOffset.UTC else ZoneId.systemDefault()))
+actual fun mediumDate(millis: Long, utc: Boolean): String = date(millis, FormatStyle.MEDIUM, if (utc) ZoneOffset.UTC else ZoneId.systemDefault())
+
+actual fun longDate(millis: Long): String = date(millis, FormatStyle.LONG, ZoneId.systemDefault())
+
+private fun date(millis: Long, style: FormatStyle, zone: ZoneId): String =
+    DateTimeFormatter.ofLocalizedDate(style).withLocale(appLocale()).format(Instant.ofEpochMilli(millis).atZone(zone))
 
 actual fun daysAgo(millis: Long): String =
     DateUtils.getRelativeTimeSpanString(millis, System.currentTimeMillis(), DateUtils.DAY_IN_MILLIS).toString()

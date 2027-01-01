@@ -37,3 +37,20 @@ actual fun inflate(bytes: ByteArray, maxBytes: Int): ByteArray? {
     }
     return out.toByteArray()
 }
+
+actual class Inflating actual constructor() {
+    private val inflater = Inflater(true)
+
+    actual val isFinished: Boolean get() = inflater.finished()
+    actual val unused: Int get() = inflater.remaining
+
+    actual fun feed(bytes: ByteArray) = inflater.setInput(bytes)
+
+    actual fun read(out: ByteArray): Int = try {
+        inflater.inflate(out)
+    } catch (e: DataFormatException) {
+        throw IOException(e.message)
+    }
+
+    actual fun end() = inflater.end()
+}

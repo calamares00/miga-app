@@ -60,6 +60,7 @@ kotlin {
                 api(libs.kotlinx.datetime)
                 api(libs.room.runtime)
                 api(libs.datastore.preferences.core)
+                api(libs.okio)
                 implementation(libs.shared.compose.ui)
                 implementation(libs.shared.compose.foundation)
                 implementation(libs.shared.compose.material3)
