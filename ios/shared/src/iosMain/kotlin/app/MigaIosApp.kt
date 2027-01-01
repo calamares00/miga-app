@@ -10,6 +10,7 @@ import org.calamares.miga.data.remote.ShareLink
 import org.calamares.miga.data.share.BookFiles
 import org.calamares.miga.data.share.IncomingBookFile
 import org.calamares.miga.ui.MigaRoot
+import org.calamares.miga.ui.common.setUpPhotos
 import platform.Foundation.NSBundle
 import platform.UIKit.UIViewController
 
@@ -20,6 +21,7 @@ fun MainViewController(): UIViewController {
     AppInfo.version = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString")?.toString().orEmpty()
     AppInfo.versionCode = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleVersion")?.toString()?.toIntOrNull() ?: 0
     appServices = IosServices
+    setUpPhotos()
     IosServices.start()
     return ComposeUIViewController {
         MigaRoot()

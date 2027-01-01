@@ -56,6 +56,8 @@ final class TourTests: XCTestCase {
     /// A favourite is written to the database and is still there after closing the app.
     func test2FavouriteSurvivesARestart() {
         tap("Cocina del mundo: México", timeout: 60)
+        // The first recipe of the list.
+        XCTAssertTrue(element("Guacamole").waitForExistence(timeout: 20), "The recipes are not shown")
         tap("Favorita")
         pause(2)
         app.terminate()
@@ -63,7 +65,7 @@ final class TourTests: XCTestCase {
         tap("Favoritos", timeout: 60)
         pause(3)
         keep("08-favourites")
-        XCTAssertTrue(element("Favorita").exists, "The favourite was lost")
+        XCTAssertTrue(element("Guacamole").exists, "The favourite was lost")
     }
 
     /// The other tabs open.
