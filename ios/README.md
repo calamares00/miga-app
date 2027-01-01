@@ -15,7 +15,7 @@ iPhone, unsigned; it is not published anywhere yet. It is a separate Gradle buil
 The version is the Android app's: `bundleContent` copies it from `app/build.gradle.kts` for Xcode
 (`iosApp/Version.xcconfig`).
 
-Not here yet: PDF and pictures of recipes, reading codes with the camera, dictation, the sound of a
+Not here yet: reading codes with the camera, dictation, the sound of a
 video, automatic backups, widgets, work going on with the app in the background.
 
 ## Build

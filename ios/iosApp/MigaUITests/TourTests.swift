@@ -112,6 +112,24 @@ final class TourTests: XCTestCase {
         keep("16-opened-by-the-shortcut")
     }
 
+    /// A recipe as a picture and as a PDF, handed to the share sheet of the phone.
+    func test5PictureAndPdfOfARecipe() {
+        tap("Cocina del mundo: México", timeout: 60)
+        tap("Guacamole")
+        XCTAssertTrue(element("Ingredientes").waitForExistence(timeout: 20), "The recipe is not shown")
+        for (format, name) in [("Imagen", "17-picture"), ("PDF", "18-pdf")] {
+            tap("Compartir")
+            tap(format)
+            let sheet = app.otherElements["ActivityListView"]
+            XCTAssertTrue(sheet.waitForExistence(timeout: 60), "\(format): nothing to share\n\(app.debugDescription)")
+            pause(3)
+            keep(name)
+            let close = app.buttons.matching(NSPredicate(format: "label IN %@", ["Close", "Cerrar"])).firstMatch
+            if close.exists { close.tap() } else { app.swipeDown(velocity: .fast) }
+            XCTAssertTrue(sheet.waitForNonExistence(timeout: 10), "The share sheet stays open")
+        }
+    }
+
     /// The first connection of a simulator that has just started may not get through.
     private func waitForCatalogue() {
         for attempt in 1...4 {
