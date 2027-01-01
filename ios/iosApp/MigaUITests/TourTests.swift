@@ -19,6 +19,8 @@ final class TourTests: XCTestCase {
 
         // Compose shows its fields as text views.
         let search = app.textViews.firstMatch
+        // On a busy Mac the welcome is still sliding to its last page and the tap gets lost.
+        if !search.waitForExistence(timeout: 15) && element("Explorar packs de recetas").exists { tap("Explorar packs de recetas") }
         XCTAssertTrue(search.waitForExistence(timeout: 30), "No catalogue")
         waitForCatalogue()
         pause(3)
@@ -139,8 +141,16 @@ final class TourTests: XCTestCase {
         // Files opens to choose the folder: the one it shows will do.
         let open = app.buttons.matching(NSPredicate(format: "label IN %@", ["Abrir", "Open"])).firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: 30), "No folder picker:\n\(app.debugDescription)")
+        // It starts in "Recents", where there is nothing to open: the folder is the phone's own, under "Browse".
+        let browse = app.buttons.matching(NSPredicate(format: "label IN %@", ["Explorar", "Browse"])).firstMatch
+        if browse.waitForExistence(timeout: 5) { browse.tap() }
+        pause(2)
+        let phone = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label IN %@", ["En mi iPhone", "On My iPhone", "En mi iPad", "On My iPad"])).firstMatch
+        if !open.isEnabled && phone.waitForExistence(timeout: 5) { phone.tap() }
         pause(2)
         keep("19-backup-folder")
+        XCTAssertTrue(open.isEnabled, "No folder to open:\n\(app.debugDescription)")
         open.tap()
         let now = element("Hacer copia ahora")
         XCTAssertTrue(now.waitForExistence(timeout: 20), "The folder was not kept:\n\(app.debugDescription)")
