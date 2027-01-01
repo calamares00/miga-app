@@ -15,9 +15,10 @@ iPhone, unsigned; it is not published anywhere yet. It is a separate Gradle buil
 The version is the Android app's: `bundleContent` copies it from `app/build.gradle.kts` for Xcode
 (`iosApp/Version.xcconfig`).
 
-Not here yet: the sound of a video, automatic backups, widgets, work going on with the app in the
-background. Reading codes with the camera and dictation are written but only tried in the simulator,
-which has no camera or microphone.
+Not here yet: automatic backups, widgets, work going on with the app in the background. Reading
+codes with the camera and dictation are written but only tried in the simulator, which has no
+camera or microphone. The sound of a video (a recipe only told aloud) is taken out with
+AVFoundation, as it is; the tests do it with a tiny video, no real post has been tried.
 
 ## Build
 
