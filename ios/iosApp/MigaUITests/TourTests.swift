@@ -112,6 +112,20 @@ final class TourTests: XCTestCase {
         keep("16-opened-by-the-shortcut")
     }
 
+    /// A recipe as a picture and as a PDF: the app draws them and offers to share or save the file.
+    func test5PictureAndPdfOfARecipe() {
+        tap("Cocina del mundo: México", timeout: 60)
+        tap("Guacamole")
+        XCTAssertTrue(element("Ingredientes").waitForExistence(timeout: 20), "The recipe is not shown")
+        for (format, file, name) in [("Imagen", "Guacamole.jpg", "17-picture"), ("PDF", "Guacamole.pdf", "18-pdf")] {
+            tap("Compartir")
+            tap(format)
+            XCTAssertTrue(element(file).waitForExistence(timeout: 60), "\(format): no file\n\(app.debugDescription)")
+            keep(name)
+            tap("Cerrar")
+        }
+    }
+
     /// The first connection of a simulator that has just started may not get through.
     private func waitForCatalogue() {
         for attempt in 1...4 {

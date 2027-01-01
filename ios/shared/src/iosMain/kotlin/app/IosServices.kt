@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import okio.Path.Companion.toPath
+import org.calamares.miga.data.export.IosRecipePrinter
 import org.calamares.miga.data.export.RecipePrinter
 import org.calamares.miga.data.local.AppDatabase
 import org.calamares.miga.data.local.SettingsRepository
@@ -46,7 +47,7 @@ internal object IosServices : AppServices {
 
     private val syncEngine: SyncEngine by lazy { SyncEngine(repository) }
 
-    override val printer: RecipePrinter? = null
+    override val printer: RecipePrinter = IosRecipePrinter
     override val store: AppStore = object : AppStore {}
     override val crashReports: CrashReports? = null
     override val languages: LanguageChoice? = null

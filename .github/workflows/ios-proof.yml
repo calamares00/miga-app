@@ -44,6 +44,16 @@ jobs:
       - name: Tests of the shared code
         run: ./gradlew -Pmiga.ios=true :shared:iosSimulatorArm64Test --console=plain
 
+      # The PDF and the picture of a recipe as the iPhone draws them (IosRecipePrinterTest).
+      - name: Keep what the tests drew
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-drawn-by-the-tests
+          path: /tmp/miga-ios-proof
+          if-no-files-found: ignore
+          retention-days: 14
+
   simulator:
     name: Simulator
     runs-on: macos-26
