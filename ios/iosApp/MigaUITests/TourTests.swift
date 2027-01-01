@@ -152,13 +152,20 @@ final class TourTests: XCTestCase {
         keep("19-backup-folder")
         XCTAssertTrue(open.isEnabled, "No folder to open:\n\(app.debugDescription)")
         open.tap()
+        XCTAssertTrue(element("Cada cuánto").waitForExistence(timeout: 20), "The folder was not kept:\n\(app.debugDescription)")
+        pause(2)
+        keep("20-backup-settings")
+        // The button is at the end of a long screen: what is far below is not there to be found yet.
         let now = element("Hacer copia ahora")
-        XCTAssertTrue(now.waitForExistence(timeout: 20), "The folder was not kept:\n\(app.debugDescription)")
-        if !now.isHittable { app.swipeUp() }
+        for _ in 1...4 where !(now.exists && now.isHittable) {
+            app.swipeUp()
+            pause(1)
+        }
+        XCTAssertTrue(now.exists, "No button to back up now:\n\(app.debugDescription)")
         pause(2)
         now.tap()
         XCTAssertTrue(element("Última copia").waitForExistence(timeout: 60), "No backup was made:\n\(app.debugDescription)")
-        keep("20-automatic-backup")
+        keep("21-automatic-backup")
     }
 
     /// The first connection of a simulator that has just started may not get through.
