@@ -11,6 +11,7 @@ import org.calamares.miga.data.local.AppFiles
 import platform.Foundation.NSURL
 import platform.UIKit.UIDocumentPickerDelegateProtocol
 import platform.UIKit.UIDocumentPickerViewController
+import platform.UniformTypeIdentifiers.UTTypeFolder
 import platform.UniformTypeIdentifiers.UTTypeItem
 import platform.darwin.NSObject
 
@@ -77,6 +78,18 @@ actual fun rememberFilePicker(onPicked: (uri: String) -> Unit): () -> Unit {
     return {
         // Any file: a backup that came by mail may not have its own type. The system gives a copy.
         val picker = UIDocumentPickerViewController(forOpeningContentTypes = listOf(UTTypeItem), asCopy = true)
+        picker.delegate = delegate
+        topController()?.presentViewController(picker, true, null)
+    }
+}
+
+/** Opens Files to choose a folder, which the app can go on reaching through a bookmark made of what [onPicked] gets. */
+@Composable
+fun rememberFolderPicker(onPicked: (NSURL) -> Unit): () -> Unit {
+    val picked by rememberUpdatedState(onPicked)
+    val delegate = remember { PickerDelegate { url -> url?.let { picked(it) } } }
+    return {
+        val picker = UIDocumentPickerViewController(forOpeningContentTypes = listOf(UTTypeFolder))
         picker.delegate = delegate
         topController()?.presentViewController(picker, true, null)
     }

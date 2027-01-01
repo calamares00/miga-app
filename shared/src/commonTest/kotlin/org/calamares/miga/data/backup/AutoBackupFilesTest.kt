@@ -46,4 +46,29 @@ class AutoBackupFilesTest {
         assertTrue(AutoBackupStatus(lastSuccessAt = 10, lastErrorAt = 20, lastError = "x").failing)
         assertFalse(AutoBackupStatus(lastSuccessAt = 30, lastErrorAt = 20, lastError = "x").failing)
     }
+
+    @Test
+    fun `a backup is owed when there is none or the last one is old enough`() {
+        val day = 24 * 60 * 60 * 1000L
+        val weekly = AutoBackupConfig(enabled = true, frequency = BackupFrequency.WEEKLY, folderUri = "folder")
+        assertTrue(weekly.isDue(AutoBackupStatus(), now = 50 * day))
+        assertFalse(weekly.isDue(AutoBackupStatus(lastSuccessAt = 44 * day), now = 50 * day))
+        assertTrue(weekly.isDue(AutoBackupStatus(lastSuccessAt = 43 * day), now = 50 * day))
+        assertEquals(51 * day, weekly.nextAt(AutoBackupStatus(lastSuccessAt = 44 * day)))
+        assertTrue(weekly.copy(frequency = BackupFrequency.DAILY).isDue(AutoBackupStatus(lastSuccessAt = 49 * day), now = 50 * day))
+        // Off, or with no folder: never.
+        assertFalse(weekly.copy(enabled = false).isDue(AutoBackupStatus(), now = 50 * day))
+        assertFalse(weekly.copy(folderUri = null).isDue(AutoBackupStatus(), now = 50 * day))
+    }
+
+    @Test
+    fun `after a failure it waits before trying again`() {
+        val day = 24 * 60 * 60 * 1000L
+        val daily = AutoBackupConfig(enabled = true, frequency = BackupFrequency.DAILY, folderUri = "folder")
+        val failed = AutoBackupStatus(lastSuccessAt = 40 * day, lastErrorAt = 50 * day, lastError = "x")
+        assertFalse(daily.isDue(failed, now = 50 * day + 10 * 60 * 1000L))
+        assertTrue(daily.isDue(failed, now = 50 * day + RETRY_AFTER_MILLIS))
+        // A failure older than the last success does not count.
+        assertTrue(daily.isDue(AutoBackupStatus(lastSuccessAt = 49 * day, lastErrorAt = 48 * day, lastError = "x"), now = 50 * day))
+    }
 }

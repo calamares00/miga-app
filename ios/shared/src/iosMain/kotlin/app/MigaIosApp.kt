@@ -29,15 +29,24 @@ import platform.UIKit.UIViewController
 import platform.UIKit.addChildViewController
 import platform.UIKit.didMoveToParentViewController
 
-/** Entry point from Swift (see iosApp/MigaApp.swift). */
-@Suppress("FunctionName", "unused")
-fun MainViewController(): UIViewController {
+/**
+ * Called from Swift as the app starts, before it finishes doing so: with a screen or, when the
+ * system gives it a turn in the background (see BackgroundWork), without one.
+ */
+@Suppress("unused")
+fun startMiga() {
     L10n.source = AppLocale
     AppInfo.version = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString")?.toString().orEmpty()
     AppInfo.versionCode = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleVersion")?.toString()?.toIntOrNull() ?: 0
     appServices = IosServices
     setUpPhotos()
     IosServices.start()
+    BackgroundWork.register()
+}
+
+/** The app's screen, for Swift (see iosApp/MigaApp.swift). */
+@Suppress("FunctionName", "unused")
+fun MainViewController(): UIViewController {
     lateinit var screen: MigaViewController
     val content = ComposeUIViewController {
         MigaRoot()
@@ -52,8 +61,18 @@ fun MainViewController(): UIViewController {
         }
         val lifecycleOwner = LocalLifecycleOwner.current
         DisposableEffect(lifecycleOwner) {
-            // Leaving the app: deletions still offering "Undo" happen now (see PendingDeletions).
-            val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) IosServices.repository.pendingDeletions.commitAll() }
+            val observer = LifecycleEventObserver { _, event ->
+                when (event) {
+                    // Coming to the app: the automatic backup, if one is owed (the system may not have given it a turn).
+                    Lifecycle.Event.ON_START -> IosServices.backUpIfDue()
+                    Lifecycle.Event.ON_STOP -> {
+                        // Leaving the app: deletions still offering "Undo" happen now (see PendingDeletions).
+                        IosServices.repository.pendingDeletions.commitAll()
+                        BackgroundWork.schedule()
+                    }
+                    else -> Unit
+                }
+            }
             lifecycleOwner.lifecycle.addObserver(observer)
             onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
         }

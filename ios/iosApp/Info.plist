@@ -19,6 +19,17 @@
 		<key>UIImageName</key>
 		<string>LaunchLogo</string>
 	</dict>
+	<!-- The turns the system gives with the app closed: the automatic backup and the sync servers (see BackgroundWork). -->
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>org.calamares.miga.backup</string>
+		<string>org.calamares.miga.sync</string>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+		<string>processing</string>
+	</array>
 	<!-- A long press on the app's icon (see openShortcut); the title in Spanish is in es.lproj/InfoPlist.strings. -->
 	<key>UIApplicationShortcutItems</key>
 	<array>

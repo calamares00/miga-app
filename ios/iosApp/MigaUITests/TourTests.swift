@@ -126,6 +126,30 @@ final class TourTests: XCTestCase {
         }
     }
 
+    /// The automatic backup: a folder chosen in Files, and a backup made there at once.
+    func test6AutomaticBackup() {
+        tap("Ajustes", timeout: 60)
+        tap("Copia de seguridad")
+        let turnOn = element("Hacer copias automáticas")
+        XCTAssertTrue(turnOn.waitForExistence(timeout: 20), "No automatic backup in the settings:\n\(app.debugDescription)")
+        if !turnOn.isHittable { app.swipeUp() }
+        pause(2)
+        turnOn.tap()
+        // Files opens to choose the folder: the one it shows will do.
+        let open = app.buttons.matching(NSPredicate(format: "label IN %@", ["Abrir", "Open"])).firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 30), "No folder picker:\n\(app.debugDescription)")
+        pause(2)
+        keep("19-backup-folder")
+        open.tap()
+        let now = element("Hacer copia ahora")
+        XCTAssertTrue(now.waitForExistence(timeout: 20), "The folder was not kept:\n\(app.debugDescription)")
+        if !now.isHittable { app.swipeUp() }
+        pause(2)
+        now.tap()
+        XCTAssertTrue(element("Última copia").waitForExistence(timeout: 60), "No backup was made:\n\(app.debugDescription)")
+        keep("20-automatic-backup")
+    }
+
     /// The first connection of a simulator that has just started may not get through.
     private func waitForCatalogue() {
         for attempt in 1...4 {

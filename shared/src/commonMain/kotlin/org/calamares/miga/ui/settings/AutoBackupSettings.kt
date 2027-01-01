@@ -1,13 +1,6 @@
 package org.calamares.miga.ui.settings
 
 import androidx.compose.ui.text.style.TextOverflow
-import android.app.Application
-import android.content.Intent
-import android.net.Uri
-import android.provider.DocumentsContract
-import android.text.format.DateUtils
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,38 +41,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.work.WorkInfo
-import androidx.work.WorkManager
-import kotlinx.coroutines.flow.Flow
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.calamares.miga.L10n
-import org.calamares.miga.MigaApp
 import org.calamares.miga.R
-import org.calamares.miga.bestEffort
+import org.calamares.miga.appServices
 import org.calamares.miga.data.backup.AutoBackupConfig
+import org.calamares.miga.data.backup.AutoBackupPlatform
 import org.calamares.miga.data.backup.AutoBackupStatus
-import org.calamares.miga.data.backup.AutoBackupWorker
 import org.calamares.miga.data.backup.BackupContents
 import org.calamares.miga.data.backup.BackupFrequency
 import org.calamares.miga.data.export.BackupCrypto
+import org.calamares.miga.ui.common.timeAgo
 import org.calamares.miga.ui.components.SecretField
 
 /** Settings > Backup > Automatic backup: what it saves, where, how often, and how it went. */
-class AutoBackupViewModel(application: Application) : AndroidViewModel(application) {
+class AutoBackupViewModel(private val platform: AutoBackupPlatform) : ViewModel() {
 
-    private val app = application as MigaApp
-    private val settings = app.settingsRepository
+    private val settings = appServices.settingsRepository
 
     val config: StateFlow<AutoBackupConfig?> = settings.observeAutoBackupConfig()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
@@ -88,53 +76,24 @@ class AutoBackupViewModel(application: Application) : AndroidViewModel(applicati
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AutoBackupStatus())
 
     /** A backup is being written right now (scheduled or on request). */
-    val running: StateFlow<Boolean> = workStates()
+    val running: StateFlow<Boolean> = platform.running
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
-    private fun workStates(): Flow<Boolean> = runCatching {
-        WorkManager.getInstance(app).getWorkInfosByTagFlow(AutoBackupWorker.WORK_TAG).map { infos -> infos.any { it.state == WorkInfo.State.RUNNING } }
-    }.getOrElse { flowOf(false) } // interface tests run without WorkManager
-
-    /**
-     * The chosen folder's name, as the system shows it; if the folder's app does not answer, its
-     * path ("primary:Download/Miga" gives "Download/Miga").
-     */
-    fun folderName(uri: String): String {
-        val tree = uri.toUri()
-        val treeId = runCatching { DocumentsContract.getTreeDocumentId(tree) }.getOrNull()
-        return runCatching {
-            val document = DocumentsContract.buildDocumentUriUsingTree(tree, treeId)
-            app.contentResolver.query(document, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { cursor ->
-                if (cursor.moveToFirst()) cursor.getString(0) else null
-            }
-        }.getOrNull()
-            ?: treeId?.substringAfter(':')?.takeIf { it.isNotBlank() }
-            ?: L10n.str(R.string.auto_backup_folder_unknown)
-    }
+    fun folderName(folder: String): String = platform.folderName(folder) ?: L10n.str(R.string.auto_backup_folder_unknown)
 
     private fun update(transform: (AutoBackupConfig) -> AutoBackupConfig) {
         viewModelScope.launch {
             val updated = transform(settings.observeAutoBackupConfig().first())
             settings.setAutoBackupConfig(updated)
-            AutoBackupWorker.schedule(app, updated, changed = true)
+            platform.schedule(updated, changed = true)
         }
     }
 
-    /**
-     * Turns it on with the folder the user picked, keeping the grant across restarts; false when
-     * that folder cannot be kept (some apps' folders do not allow it).
-     */
-    fun chooseFolder(uri: Uri): Boolean {
-        val resolver = app.contentResolver
-        val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-        if (runCatching { resolver.takePersistableUriPermission(uri, flags) }.isFailure) return false
+    /** Turns it on with the folder the user picked; only the folder in use stays shared with Miga. */
+    fun chooseFolder(folder: String) {
         val previous = config.value?.folderUri
-        // Only the folder in use stays shared with Miga.
-        if (previous != null && previous != uri.toString()) {
-            bestEffort { resolver.releasePersistableUriPermission(previous.toUri(), flags) }
-        }
-        update { it.copy(folderUri = uri.toString(), enabled = true) }
-        return true
+        if (previous != null && previous != folder) platform.release(previous)
+        update { it.copy(folderUri = folder, enabled = true) }
     }
 
     fun setEnabled(enabled: Boolean) = update { it.copy(enabled = enabled) }
@@ -147,27 +106,32 @@ class AutoBackupViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch { onDone(settings.setAutoBackupPassword(password)) }
     }
 
-    fun runNow() = AutoBackupWorker.runNow(app)
+    fun runNow() = platform.runNow()
 }
 
 /** The automatic backup's options, under the manual backup in Settings > Backup. */
 @Composable
-fun AutoBackupOptions(onMessage: (String) -> Unit, viewModel: AutoBackupViewModel = viewModel()) {
+fun AutoBackupOptions(
+    platform: AutoBackupPlatform,
+    onMessage: (String) -> Unit,
+    viewModel: AutoBackupViewModel = viewModel(factory = viewModelFactory { initializer { AutoBackupViewModel(platform) } })
+) {
     val config = viewModel.config.collectAsStateWithLifecycle().value ?: return
     val status by viewModel.status.collectAsStateWithLifecycle()
     val running by viewModel.running.collectAsStateWithLifecycle()
     var askPassword by rememberSaveable { mutableStateOf(false) }
-    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null && !viewModel.chooseFolder(uri)) onMessage(L10n.str(R.string.auto_backup_folder_not_allowed))
+    val pickFolder = platform.rememberFolderPicker { folder ->
+        if (folder != null) viewModel.chooseFolder(folder) else onMessage(L10n.str(R.string.auto_backup_folder_not_allowed))
     }
 
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(L10n.str(R.string.auto_backup), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         SwitchRow(L10n.str(R.string.auto_backup_switch), L10n.str(R.string.auto_backup_switch_desc), config.enabled) { on ->
             // The first time it needs a folder: picking one turns it on.
-            if (on && config.folderUri == null) folderPicker.launch(null) else viewModel.setEnabled(on)
+            if (on && config.folderUri == null) pickFolder() else viewModel.setEnabled(on)
         }
         if (!config.enabled) return@Column
+        platform.timingNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -179,7 +143,7 @@ fun AutoBackupOptions(onMessage: (String) -> Unit, viewModel: AutoBackupViewMode
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            TextButton(onClick = { folderPicker.launch(null) }) { Text(L10n.str(R.string.auto_backup_change)) }
+            TextButton(onClick = { pickFolder() }) { Text(L10n.str(R.string.auto_backup_change)) }
         }
 
         Choice(
@@ -246,7 +210,7 @@ private fun BackupStatus(status: AutoBackupStatus) {
         )
         lastSuccessAt != null -> Triple(
             Icons.Filled.CheckCircle,
-            L10n.str(R.string.auto_backup_last_x, DateUtils.getRelativeTimeSpanString(lastSuccessAt).toString()),
+            L10n.str(R.string.auto_backup_last_x, timeAgo(lastSuccessAt)),
             MaterialTheme.colorScheme.onSurfaceVariant
         )
         else -> Triple(Icons.Filled.CheckCircle, L10n.str(R.string.auto_backup_never), MaterialTheme.colorScheme.onSurfaceVariant)
