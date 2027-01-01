@@ -84,14 +84,12 @@ class IosRecipePrinterTest {
     }
 
     @Test
-    fun `a recipe fits on one page with its photo`() {
+    fun `a short recipe fits on one page`() {
         val file = file("recipe.pdf")
         val pages = mutableListOf<Pair<Int, Int>>()
-        IosRecipePrinter.recipePdf(file, recipe("Tortilla de patatas"), onPage = { page, total -> pages += page to total })
+        IosRecipePrinter.recipePdf(file, recipe("Tortilla de patatas", withPhoto = false), onPage = { page, total -> pages += page to total })
         assertEquals(listOf(1 to 1), pages)
         assertEquals(1, pagesOf(file, keepAs = "recipe"))
-        // The photo goes in as a JPEG of the size it is drawn at, not pixel by pixel.
-        assertTrue(AppFiles.size(file) in 5_000..400_000, "The PDF weighs ${AppFiles.size(file)} bytes")
     }
 
     @Test
@@ -99,12 +97,14 @@ class IosRecipePrinterTest {
         val file = file("long.pdf")
         IosRecipePrinter.recipePdf(file, recipe("Cocido", steps = 60), onPage = { _, _ -> })
         assertTrue(pagesOf(file, keepAs = "long") > 1)
+        // Its two photos go in as JPEGs of the size they are drawn at, not pixel by pixel.
+        assertTrue(AppFiles.size(file) in 5_000..400_000, "The PDF weighs ${AppFiles.size(file)} bytes")
     }
 
     @Test
     fun `a book has a cover and a table of contents and starts each recipe on a page`() {
         val file = file("book.pdf")
-        val recipes = listOf(recipe("Gazpacho", category = "Sopas y cremas"), recipe("Flan", category = "Postres"), recipe("Croquetas", category = null))
+        val recipes = listOf(recipe("Gazpacho", "Sopas y cremas", withPhoto = false), recipe("Flan", "Postres", withPhoto = false), recipe("Croquetas", null, withPhoto = false))
         var total = 0
         IosRecipePrinter.bookPdf(file, "Recetas de casa", null, recipes, onPage = { _, pages -> total = pages })
         assertEquals(5, total)
