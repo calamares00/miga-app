@@ -335,16 +335,20 @@ jobs:
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       # On any branch that will not run a real release build (which already compiles with
-      # isMinifyEnabled=true below), check here that the release APK still compiles with R8, so a
+      # isMinifyEnabled=true below), check here that the release APKs still compile with R8, so a
       # broken ProGuard rule is caught on that branch and not only after merging, and that the AAB
       # for Play can be built (a change that broke it was once only seen on main, with the ABI
-      # splits). Both in one Gradle run, which shares what they have in common. Unsigned (no
-      # keystore secrets in this step) and not published: test builds reach testers through the
+      # splits). In two Gradle runs, like the release below and for the same reason. Unsigned (no
+      # keystore secrets in these steps) and not published: test builds reach testers through the
       # Play open beta, never as APKs on GitHub (a debug key in a public repository would let
       # anyone sign an APK that updates them). The debug build is compiled by the tests and lint.
-      - name: Build release APK and AAB (check R8 and the Play bundle)
+      - name: Build release APKs (check R8 minification)
         if: steps.mode.outputs.mode != 'release'
-        run: ./gradlew :app:assembleFdroidRelease :app:bundlePlayRelease --stacktrace
+        run: ./gradlew :app:assembleFdroidRelease --stacktrace
+
+      - name: Build release AAB (check the Play bundle)
+        if: steps.mode.outputs.mode != 'release'
+        run: ./gradlew :app:bundlePlayRelease --stacktrace
 
       # --- push to main: full build (release per ABI + AAB) ---
       # The release keystore never lives in the repository: it is read from
@@ -360,15 +364,24 @@ jobs:
             echo "RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
           fi
 
-      # The APKs for GitHub and F-Droid (one per ABI and a universal one) and the AAB for Play,
-      # in one Gradle run.
-      - name: Build release APKs and AAB
+      # The APKs for GitHub and F-Droid (one per ABI and a universal one) and the AAB for Play, each
+      # in its own Gradle run: app/build.gradle.kts turns the ABI splits off when the run asks for
+      # a bundle, so one run for both leaves a single APK (1.4.1 was published like that).
+      - name: Build release APKs (per ABI + universal)
         if: steps.mode.outputs.mode == 'release'
         env:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew :app:assembleFdroidRelease :app:bundlePlayRelease --stacktrace
+        run: ./gradlew :app:assembleFdroidRelease --stacktrace
+
+      - name: Build release AAB (Play Store)
+        if: steps.mode.outputs.mode == 'release'
+        env:
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: ./gradlew :app:bundlePlayRelease --stacktrace
 
       - name: Normalize output file names
         if: steps.mode.outputs.mode == 'release'
@@ -413,6 +426,13 @@ jobs:
               cp "$f" "dist/${SLUG}-v${VERSION}-release${aab_suffix}.aab"
             done
           fi
+
+          # What a release is made of: the universal APK (the one F-Droid and the docs point to),
+          # one per ABI and the AAB. Anything else is not published.
+          for abi in universal arm64-v8a armeabi-v7a x86 x86_64; do
+            ls dist/${SLUG}-v${VERSION}-${abi}-release*.apk > /dev/null || { echo "::error::No $abi APK in dist/"; ls -la dist; exit 1; }
+          done
+          ls dist/${SLUG}-v${VERSION}-release*.aab > /dev/null || { echo "::error::No AAB in dist/"; exit 1; }
 
           # Checksums of everything published, so a download can be checked with
           # `sha256sum -c SHA256SUMS.txt --ignore-missing`.
@@ -501,7 +521,7 @@ jobs:
       # the latest Release when it reaches production.
       - name: Create GitHub Release
         if: needs.build.outputs.mode == 'release'
-        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           tag_name: v${{ needs.build.outputs.version }}
           name: Miga v${{ needs.build.outputs.version }}
