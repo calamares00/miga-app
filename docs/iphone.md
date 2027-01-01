@@ -47,10 +47,12 @@ iCloud Drive as the backup folder, and importing the recipe told in a real post'
 
 ## How it is built and checked
 
-- `ios-proof.yml` runs on every branch that touches `shared/` or `ios/`, on GitHub's Macs, in
-  parallel with the Android workflow: the tests of the shared code in the simulator, a walk through
-  the app with screenshots and a video (iPhone, then an iPad, with large letters and the screen on
-  its side), and the build for a real iPhone (`ios-ipa.yml`), kept as an artifact for 14 days.
+- `ios-proof.yml` runs on every branch that touches `shared/`, `ios/` or the Gradle files, on
+  GitHub's Macs, in parallel with the Android workflow: the tests of the shared code in the
+  simulator and a walk through the app with screenshots and a video (iPhone, then an iPad, with
+  large letters and the screen on its side). The build for a real iPhone (`ios-ipa.yml`), kept as
+  an artifact for 14 days, runs when a pull request into `main` is opened and when the workflow is
+  run by hand.
 - When a version is published (`android-build.yml`), the same build runs next to Android's and the
   `.ipa` is added to the GitHub Release once it exists. Android never waits for it: if the iPhone
   build fails, the release is there without the `.ipa`.

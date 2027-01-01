@@ -21,6 +21,7 @@ jobs:
   dependencies:
     name: Dependency graph and review
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       # Submitting the dependency graph needs write access.
       contents: write

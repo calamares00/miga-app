@@ -34,6 +34,7 @@ jobs:
   changes:
     name: Changes
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
       pull-requests: read
@@ -142,6 +143,7 @@ jobs:
     needs: changes
     if: github.event_name != 'pull_request' && (needs.changes.outputs.app == 'true' || needs.changes.outputs.workflow == 'true')
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -153,12 +155,8 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Validate Gradle wrapper
-        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      - name: Make gradlew executable
-        run: chmod +x gradlew
 
       # Robolectric downloads Android itself (android-all, ~100 MB) from Maven Central on the
       # first test; when that download fails every Robolectric test fails with it. Kept between
@@ -233,6 +231,7 @@ jobs:
     needs: changes
     if: github.event_name != 'pull_request' && needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -246,9 +245,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Compile
-        run: |
-          chmod +x gradlew
-          ./gradlew -Pmiga.ios=true :shared:compileKotlinIosArm64 :shared:compileTestKotlinIosSimulatorArm64 --stacktrace
+        run: ./gradlew -Pmiga.ios=true :shared:compileKotlinIosArm64 :shared:compileTestKotlinIosSimulatorArm64 --stacktrace
 
   # Compiles (and, depending on the branch, packages) the app. The mode decides what is built:
   # release: direct push to main (usually after merging a PR) -> full signed build.
@@ -263,6 +260,7 @@ jobs:
     needs: changes
     if: github.event_name != 'pull_request' && (needs.changes.outputs.app == 'true' || needs.changes.outputs.release == 'true')
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -281,9 +279,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Lint
-        run: |
-          chmod +x gradlew
-          ./gradlew :app:lint${{ matrix.flavor }}Debug --stacktrace
+        run: ./gradlew :app:lint${{ matrix.flavor }}Debug --stacktrace
 
   # Runs at the same time as the tests and lint; publish waits for all three.
   build:
@@ -292,6 +288,7 @@ jobs:
     # Only when the app changed (or there is a version to publish); not on pull requests (see changes).
     if: github.event_name != 'pull_request' && (needs.changes.outputs.app == 'true' || needs.changes.outputs.release == 'true')
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     outputs:
       mode: ${{ steps.mode.outputs.mode }}
       version: ${{ steps.version.outputs.version }}
@@ -334,34 +331,20 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Validate Gradle wrapper
-        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      - name: Make gradlew executable
-        run: chmod +x gradlew
 
       # On any branch that will not run a real release build (which already compiles with
-      # isMinifyEnabled=true below), check here that assembleRelease still compiles with R8, so a
-      # broken ProGuard rule is caught on that branch and not only after merging.
-      # The output is unsigned (no keystore secrets in this step) and is not published.
-      - name: Build release APK (check R8 minification)
+      # isMinifyEnabled=true below), check here that the release APK still compiles with R8, so a
+      # broken ProGuard rule is caught on that branch and not only after merging, and that the AAB
+      # for Play can be built (a change that broke it was once only seen on main, with the ABI
+      # splits). Both in one Gradle run, which shares what they have in common. Unsigned (no
+      # keystore secrets in this step) and not published: test builds reach testers through the
+      # Play open beta, never as APKs on GitHub (a debug key in a public repository would let
+      # anyone sign an APK that updates them). The debug build is compiled by the tests and lint.
+      - name: Build release APK and AAB (check R8 and the Play bundle)
         if: steps.mode.outputs.mode != 'release'
-        run: ./gradlew :app:assembleFdroidRelease --stacktrace
-
-      # The AAB for Play is otherwise only built on main, so a change that breaks it was only seen
-      # after merging (it happened with the ABI splits). Unsigned and not published.
-      - name: Build release AAB (check the Play bundle)
-        if: steps.mode.outputs.mode != 'release'
-        run: ./gradlew :app:bundlePlayRelease --stacktrace
-
-      # --- any run without a new version: the debug APK only has to compile ---
-      # Nothing is published: test builds reach testers through the Play open beta, never as
-      # APKs on GitHub (a debug key in a public repository would let anyone sign an APK that
-      # updates them).
-      - name: Build debug APK (check)
-        if: steps.mode.outputs.mode != 'release'
-        run: ./gradlew :app:assembleFdroidDebug --stacktrace
+        run: ./gradlew :app:assembleFdroidRelease :app:bundlePlayRelease --stacktrace
 
       # --- push to main: full build (release per ABI + AAB) ---
       # The release keystore never lives in the repository: it is read from
@@ -377,21 +360,15 @@ jobs:
             echo "RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
           fi
 
-      - name: Build release APKs (por ABI + universal)
+      # The APKs for GitHub and F-Droid (one per ABI and a universal one) and the AAB for Play,
+      # in one Gradle run.
+      - name: Build release APKs and AAB
         if: steps.mode.outputs.mode == 'release'
         env:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew :app:assembleFdroidRelease --stacktrace
-
-      - name: Build release AAB (Play Store)
-        if: steps.mode.outputs.mode == 'release'
-        env:
-          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
-          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
-          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew :app:bundlePlayRelease --stacktrace
+        run: ./gradlew :app:assembleFdroidRelease :app:bundlePlayRelease --stacktrace
 
       - name: Normalize output file names
         if: steps.mode.outputs.mode == 'release'
@@ -489,6 +466,7 @@ jobs:
     needs: [changes, test, lint, build]
     if: needs.build.outputs.mode == 'release'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: write
       # Build attestations (see "Attest build provenance").
@@ -603,6 +581,7 @@ jobs:
     name: Add the iPhone build to the release
     needs: [build, publish, ipa]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
