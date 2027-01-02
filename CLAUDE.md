@@ -6,9 +6,9 @@ Android recipe and shopping list app (`org.calamares.miga`): Kotlin, Jetpack Com
 Android app on top of it and `ios/` the iPhone and iPad one (unsigned `.ipa` in each release, no
 store; see `docs/iphone.md` and its README). Code moves from `app/` to `shared/` step by step, keeping its packages.
 
-The iPhone work is gathered in the `iphone` branch: its pull requests go there, without raising the
-version, and `iphone` goes to `main` when everything works, with one version and its release notes.
-Bring `main` into it often.
+The iPhone app is in `main` since 1.4.0 and there is no `iphone` branch any more: its pull requests
+go to `main` like any other. One that only touches `ios/` and the workflows needs no new version;
+one that changes `shared/` or `app/` does.
 
 ## Conventions
 
