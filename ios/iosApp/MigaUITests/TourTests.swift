@@ -20,8 +20,8 @@ final class TourTests: XCTestCase {
         // Compose shows its fields as text views.
         let search = app.textViews.firstMatch
         // On a busy Mac the welcome is still sliding to its last page and the tap gets lost.
-        if !search.waitForExistence(timeout: 15) && element("Explorar packs de recetas").exists { tap("Explorar packs de recetas") }
-        XCTAssertTrue(search.waitForExistence(timeout: 30), "No catalogue")
+        if !search.appears(within: 15) && element("Explorar packs de recetas").exists { tap("Explorar packs de recetas") }
+        XCTAssertTrue(search.appears(within: 30), "No catalogue")
         waitForCatalogue()
         pause(3)
         keep("02-catalogue")
@@ -30,17 +30,17 @@ final class TourTests: XCTestCase {
         openThePack("Cocina del mundo: México")
         tap("Instalar")
         // Back in the catalogue once it is installed.
-        XCTAssertTrue(app.textViews.firstMatch.waitForExistence(timeout: 120), "The pack was not installed")
+        XCTAssertTrue(app.textViews.firstMatch.appears(within: 120), "The pack was not installed")
         pause(3)
         keep("03-installed")
         tap("Volver")
 
         tap("Cocina del mundo: México")
-        XCTAssertTrue(element("Birria de res").waitForExistence(timeout: 20), "The recipes are not shown")
+        XCTAssertTrue(element("Birria de res").appears(within: 20), "The recipes are not shown")
         pause(3)
         keep("04-recipes")
         tap("Birria de res")
-        XCTAssertTrue(element("Ingredientes").waitForExistence(timeout: 20), "The recipe is not shown")
+        XCTAssertTrue(element("Ingredientes").appears(within: 20), "The recipe is not shown")
         pause(3)
         keep("05-recipe")
         app.swipeUp(velocity: .slow)
@@ -48,7 +48,7 @@ final class TourTests: XCTestCase {
         keep("06-recipe-scrolled")
 
         tap("Modo cocina")
-        XCTAssertTrue(element("Cerrar modo cocina").waitForExistence(timeout: 20), "No cooking mode")
+        XCTAssertTrue(element("Cerrar modo cocina").appears(within: 20), "No cooking mode")
         tap("Siguiente")
         pause(2)
         keep("07-cooking-mode")
@@ -58,7 +58,7 @@ final class TourTests: XCTestCase {
         XCTAssertTrue(element("Cerrar modo cocina").waitForNonExistence(timeout: 10), "The swipe does not close the cooking mode")
         XCTAssertTrue(element("Modo cocina").exists, "The swipe closed the recipe too")
         swipeBack()
-        XCTAssertTrue(element("Guacamole").waitForExistence(timeout: 10), "The swipe does not go back to the recipes")
+        XCTAssertTrue(element("Guacamole").appears(within: 10), "The swipe does not go back to the recipes")
         keep("08-back-with-a-swipe")
     }
 
@@ -66,7 +66,7 @@ final class TourTests: XCTestCase {
     func test2FavouriteSurvivesARestart() {
         tap("Cocina del mundo: México", timeout: 60)
         // The first recipe of the list.
-        XCTAssertTrue(element("Guacamole").waitForExistence(timeout: 20), "The recipes are not shown")
+        XCTAssertTrue(element("Guacamole").appears(within: 20), "The recipes are not shown")
         tap("Favorita")
         pause(2)
         app.terminate()
@@ -99,14 +99,14 @@ final class TourTests: XCTestCase {
         let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         XCUIDevice.shared.press(.home)
         let icon = home.icons["Miga"]
-        XCTAssertTrue(icon.waitForExistence(timeout: 20), "No icon on the home screen")
+        XCTAssertTrue(icon.appears(within: 20), "No icon on the home screen")
         if !icon.isHittable { home.swipeLeft() }
         pause(2)
         keep("14-icon")
         icon.press(forDuration: 1.5)
         // The home screen speaks the language of the phone, not the one the tests give the app.
         let shortcut = home.buttons.matching(NSPredicate(format: "label IN %@", ["New recipe", "Nueva receta"])).firstMatch
-        XCTAssertTrue(shortcut.waitForExistence(timeout: 10), "No shortcut:\n\(home.debugDescription)")
+        XCTAssertTrue(shortcut.appears(within: 10), "No shortcut:\n\(home.debugDescription)")
         keep("15-shortcut")
         pause(2) // The menu is still opening: a tap now gets lost.
         shortcut.tap()
@@ -119,11 +119,11 @@ final class TourTests: XCTestCase {
     func test5PictureAndPdfOfARecipe() {
         tap("Cocina del mundo: México", timeout: 60)
         tap("Guacamole")
-        XCTAssertTrue(element("Ingredientes").waitForExistence(timeout: 20), "The recipe is not shown")
+        XCTAssertTrue(element("Ingredientes").appears(within: 20), "The recipe is not shown")
         for (format, file, name) in [("Imagen", "Guacamole.jpg", "17-picture"), ("PDF", "Guacamole.pdf", "18-pdf")] {
             tap("Compartir")
             tap(format)
-            XCTAssertTrue(element(file).waitForExistence(timeout: 60), "\(format): no file\n\(app.debugDescription)")
+            XCTAssertTrue(element(file).appears(within: 60), "\(format): no file\n\(app.debugDescription)")
             keep(name)
             tap("Cerrar")
         }
@@ -134,25 +134,25 @@ final class TourTests: XCTestCase {
         tap("Ajustes", timeout: 60)
         tap("Copia de seguridad")
         let turnOn = element("Hacer copias automáticas")
-        XCTAssertTrue(turnOn.waitForExistence(timeout: 20), "No automatic backup in the settings:\n\(app.debugDescription)")
+        XCTAssertTrue(turnOn.appears(within: 20), "No automatic backup in the settings:\n\(app.debugDescription)")
         if !turnOn.isHittable { app.swipeUp() }
         pause(2)
         turnOn.tap()
         // Files opens to choose the folder: the one it shows will do.
         let open = app.buttons.matching(NSPredicate(format: "label IN %@", ["Abrir", "Open"])).firstMatch
-        XCTAssertTrue(open.waitForExistence(timeout: 30), "No folder picker:\n\(app.debugDescription)")
+        XCTAssertTrue(open.appears(within: 30), "No folder picker:\n\(app.debugDescription)")
         // It starts in "Recents", where there is nothing to open: the folder is the phone's own, under "Browse".
         let browse = app.buttons.matching(NSPredicate(format: "label IN %@", ["Explorar", "Browse"])).firstMatch
-        if browse.waitForExistence(timeout: 5) { browse.tap() }
+        if browse.appears(within: 5) { browse.tap() }
         pause(2)
         let phone = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label IN %@", ["En mi iPhone", "On My iPhone", "En mi iPad", "On My iPad"])).firstMatch
-        if !open.isEnabled && phone.waitForExistence(timeout: 5) { phone.tap() }
+        if !open.isEnabled && phone.appears(within: 5) { phone.tap() }
         pause(2)
         keep("19-backup-folder")
         XCTAssertTrue(open.isEnabled, "No folder to open:\n\(app.debugDescription)")
         open.tap()
-        XCTAssertTrue(element("Cada cuánto").waitForExistence(timeout: 20), "The folder was not kept:\n\(app.debugDescription)")
+        XCTAssertTrue(element("Cada cuánto").appears(within: 20), "The folder was not kept:\n\(app.debugDescription)")
         pause(2)
         keep("20-backup-settings")
         // The button is at the end of a long screen: what is far below is not there to be found yet.
@@ -164,14 +164,14 @@ final class TourTests: XCTestCase {
         XCTAssertTrue(now.exists, "No button to back up now:\n\(app.debugDescription)")
         pause(2)
         now.tap()
-        XCTAssertTrue(element("Última copia").waitForExistence(timeout: 60), "No backup was made:\n\(app.debugDescription)")
+        XCTAssertTrue(element("Última copia").appears(within: 60), "No backup was made:\n\(app.debugDescription)")
         keep("21-automatic-backup")
     }
 
     /// The first connection of a simulator that has just started may not get through.
     private func waitForCatalogue() {
         for attempt in 1...4 {
-            if element("Cocina").waitForExistence(timeout: 30) { return }
+            if element("Cocina").appears(within: 30) { return }
             keep("catalogue-attempt-\(attempt)")
             let retry = element("Reintentar")
             if retry.exists { retry.tap() }
@@ -184,7 +184,7 @@ final class TourTests: XCTestCase {
     private func openThePack(_ name: String) {
         for attempt in 1...4 {
             tap(name)
-            if element("Instalar").waitForExistence(timeout: 20) { return }
+            if element("Instalar").appears(within: 20) { return }
             keep("pack-attempt-\(attempt)")
             tap("Volver")
         }
@@ -199,7 +199,7 @@ final class TourTests: XCTestCase {
 
     private func tap(_ text: String, timeout: TimeInterval = 20) {
         let found = element(text)
-        if !found.waitForExistence(timeout: timeout) {
+        if !found.appears(within: timeout) {
             keep("missing-\(text)")
             XCTFail("\"\(text)\" is not shown:\n\(app.debugDescription)")
         }
@@ -220,5 +220,13 @@ final class TourTests: XCTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+}
+
+extension XCUIElement {
+    /// On a busy Mac one look at the screen can take longer than the whole wait, which then ends
+    /// without having seen what is there: one more look before giving up.
+    func appears(within timeout: TimeInterval) -> Bool {
+        waitForExistence(timeout: timeout) || exists
     }
 }

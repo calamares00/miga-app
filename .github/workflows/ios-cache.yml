@@ -1,0 +1,64 @@
+name: iPhone compiler cache
+
+# Keeps on main what "iPhone proof" reads on every branch: the Kotlin/Native compiler and what it
+# builds once per library. A branch can only read the caches of main and its own, and that
+# workflow never runs on main, so this one writes them: when the libraries change, and once a week
+# in case GitHub dropped them (it drops what nothing has read for seven days). Publishes nothing.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "gradle/libs.versions.toml"
+      - "shared/build.gradle.kts"
+      - "ios/shared/build.gradle.kts"
+      - ".github/workflows/ios-cache.yml"
+  schedule:
+    - cron: "23 5 * * 3"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-cache
+  cancel-in-progress: true
+
+jobs:
+  cache:
+    name: Kotlin/Native compiler and library caches
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The same key as in ios-proof.yml.
+      - name: Kotlin/Native compiler and library caches
+        id: konan
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'shared/build.gradle.kts', 'ios/shared/build.gradle.kts') }}
+
+      - name: Java
+        if: steps.konan.outputs.cache-hit != 'true'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Gradle
+        if: steps.konan.outputs.cache-hit != 'true'
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      # The two links of "iPhone proof": the tests of the shared code and the app for the simulator.
+      - name: Link the tests of the shared code
+        if: steps.konan.outputs.cache-hit != 'true'
+        run: ./gradlew -Pmiga.ios=true :shared:linkDebugTestIosSimulatorArm64 --console=plain
+
+      - name: Link the app for the simulator
+        if: steps.konan.outputs.cache-hit != 'true'
+        run: ./gradlew -p ios :shared:linkDebugFrameworkIosSimulatorArm64 --console=plain
